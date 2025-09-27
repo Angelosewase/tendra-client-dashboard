@@ -44,6 +44,23 @@ export interface refreshTokenResponse {
   access_token: string;
 }
 
+export interface forgotPasswordDto {
+  email: string;
+}
+
+export interface forgotPasswordResponse {
+  message: string;
+}
+
+export interface resetPasswordDto {
+  otp: string;
+  password: string;
+}
+
+export interface resetPasswordResponse {
+  message: string;
+}
+
 export class AuthService {
   async login(dto: loginDto): Promise<loginResponse> {
     try {
@@ -73,6 +90,30 @@ export class AuthService {
     try {
       const response = await api.post<refreshTokenResponse>(
         "/auth/refresh-token"
+      );
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async forgotPassword(dto: forgotPasswordDto): Promise<forgotPasswordResponse> {
+    try {
+      const response = await api.post<forgotPasswordResponse>(
+        "/auth/forgot-password",
+        dto
+      );
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async resetPassword(dto: resetPasswordDto): Promise<resetPasswordResponse> {
+    try {
+      const response = await api.post<resetPasswordResponse>(
+        "/auth/reset-password",
+        dto
       );
       return response.data;
     } catch (error) {

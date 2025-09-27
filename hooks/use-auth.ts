@@ -2,7 +2,13 @@
 
 import { toast } from "react-toastify";
 import { useAuthContext } from "../contexts/auth-context";
-import { AuthService, loginDto, registerDto } from "../services/auth.service";
+import { 
+  AuthService, 
+  loginDto, 
+  registerDto, 
+  forgotPasswordDto, 
+  resetPasswordDto 
+} from "../services/auth.service";
 
 const authService = new AuthService();
 export const useAuth = () => {
@@ -83,6 +89,34 @@ export const useAuth = () => {
     }
   };
 
+  const forgotPassword = async (credentials: forgotPasswordDto): Promise<boolean> => {
+    try {
+      const response = await authService.forgotPassword(credentials);
+      toast.success(response.message || "Password reset instructions sent to your email.");
+      return true;
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message ||
+        "Failed to send reset instructions. Please try again.";
+      toast.error(errorMessage);
+      return false;
+    }
+  };
+
+  const resetPassword = async (credentials: resetPasswordDto): Promise<boolean> => {
+    try {
+      const response = await authService.resetPassword(credentials);
+      toast.success(response.message || "Password reset successfully. Please log in with your new password.");
+      return true;
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message ||
+        "Failed to reset password. Please try again.";
+      toast.error(errorMessage);
+      return false;
+    }
+  };
+
   // Enhanced logout with toast notification
   const logout = () => {
     authContext.logout();
@@ -96,5 +130,7 @@ export const useAuth = () => {
     logout,
     refreshToken,
     getProfile,
+    forgotPassword,
+    resetPassword,
   };
 };
