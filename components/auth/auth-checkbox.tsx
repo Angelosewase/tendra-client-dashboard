@@ -32,8 +32,8 @@ export function AuthCheckbox({
           className={cn(
             "w-5 h-5 rounded border-2 cursor-pointer transition-all duration-200 flex items-center justify-center",
             checked
-              ? "bg-blue-600 border-blue-600"
-              : "bg-white border-gray-300 hover:border-gray-400"
+              ? "bg-blue-600 border-blue-600 dark:bg-blue-500 dark:border-blue-500"
+              : "bg-background border-input hover:border-muted-foreground dark:bg-background dark:border-input dark:hover:border-muted-foreground"
           )}
           onClick={() => onChange(!checked)}
         >
@@ -56,7 +56,7 @@ export function AuthCheckbox({
       </div>
       <label
         htmlFor={id}
-        className="text-sm text-gray-700 cursor-pointer select-none"
+        className="text-sm text-foreground cursor-pointer select-none"
       >
         {label}
       </label>

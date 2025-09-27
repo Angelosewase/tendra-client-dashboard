@@ -17,7 +17,7 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(
     return (
       <div className="space-y-2">
         {label && (
-          <label className="text-sm font-medium text-gray-700">
+          <label className="text-sm font-medium text-foreground">
             {label}
           </label>
         )}
@@ -25,8 +25,9 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(
           <input
             type={inputType}
             className={cn(
-              "flex h-12 w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm placeholder:text-gray-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-50",
-              error && "border-red-500 focus:border-red-500 focus:ring-red-500/20",
+              "flex h-12 w-full rounded-lg border border-input bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-50 transition-colors",
+              "dark:border-input dark:bg-background dark:text-foreground dark:placeholder:text-muted-foreground dark:focus:border-blue-400 dark:focus:ring-blue-400/20",
+              error && "border-red-500 focus:border-red-500 focus:ring-red-500/20 dark:border-red-400 dark:focus:border-red-400 dark:focus:ring-red-400/20",
               className
             )}
             ref={ref}
@@ -35,7 +36,7 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(
           {showPasswordToggle && (
             <button
               type="button"
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+              className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground transition-colors"
               onClick={() => setShowPassword(!showPassword)}
             >
               {showPassword ? (
@@ -52,7 +53,7 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(
           )}
         </div>
         {error && (
-          <p className="text-sm text-red-600">{error}</p>
+          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
         )}
       </div>
     );

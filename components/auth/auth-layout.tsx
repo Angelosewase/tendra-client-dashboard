@@ -3,6 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { AuthFeatures } from "./auth-features";
+import { Logo } from "@/components/ui/logo";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 interface AuthLayoutProps {
   children: React.ReactNode;
@@ -18,16 +20,23 @@ export function AuthLayout({
   showBackButton = false 
 }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex bg-background">
       {/* Left side - Form */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-white">
+      <div className="flex-1 flex items-center justify-center p-8 bg-background">
         <div className="w-full max-w-md space-y-6">
           {/* Header */}
-          <div className="space-y-2">
+          <div className="space-y-6">
+            {/* Logo and Theme Toggle */}
+            <div className="flex items-center justify-between">
+              <Logo width={140} height={45} priority />
+              <ThemeToggle />
+            </div>
+
+            {/* Navigation */}
             {showBackButton && (
               <Link 
                 href="/" 
-                className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 mb-4"
+                className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-4"
               >
                 <svg 
                   className="w-4 h-4 mr-2" 
@@ -45,10 +54,14 @@ export function AuthLayout({
                 Go back
               </Link>
             )}
-            <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
-            {subtitle && (
-              <p className="text-gray-600">{subtitle}</p>
-            )}
+
+            {/* Title and Subtitle */}
+            <div className="space-y-2">
+              <h1 className="text-3xl font-bold text-foreground">{title}</h1>
+              {subtitle && (
+                <p className="text-muted-foreground">{subtitle}</p>
+              )}
+            </div>
           </div>
 
           {/* Form Content */}
@@ -57,8 +70,8 @@ export function AuthLayout({
       </div>
 
       {/* Right side - Gradient Background */}
-      <div className="hidden lg:flex flex-1 relative overflow-hidden  bg-white">
-        <div className="absolute top-2 left-2 right-3 bottom-2 inset-0 bg-gradient-to-br from-blue-400 via-blue-500 to-blue-800 rounded-3xl">
+      <div className="hidden lg:flex flex-1 relative overflow-hidden bg-background">
+        <div className="absolute top-2 left-2 right-3 bottom-2 inset-0 bg-gradient-to-br from-blue-400 via-blue-500 to-blue-800 dark:from-blue-600 dark:via-blue-700 dark:to-blue-900 rounded-3xl">
           {/* Geometric Shapes */}
           <div className="absolute inset-0">
             {/* Large triangle shapes */}
