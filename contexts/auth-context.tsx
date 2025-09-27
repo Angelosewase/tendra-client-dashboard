@@ -5,7 +5,8 @@ import { createContext, useContext } from "react";
 export interface User {
   id: string;
   email: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   role?: string;
 }
 
