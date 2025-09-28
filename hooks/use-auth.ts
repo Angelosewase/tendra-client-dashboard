@@ -9,6 +9,7 @@ import {
   forgotPasswordDto, 
   resetPasswordDto 
 } from "../services/auth.service";
+import SecureStorage from "@/lib/secure-storage";
 
 const authService = new AuthService();
 export const useAuth = () => {
@@ -106,15 +107,36 @@ export const useAuth = () => {
   const resetPassword = async (credentials: resetPasswordDto): Promise<boolean> => {
     try {
       const response = await authService.resetPassword(credentials);
-      toast.success(response.message || "Password reset successfully. Please log in with your new password.");
+      toast.success(
+        response.message ||
+          "Password reset successfully. Please log in with your new password."
+      );
+      // Invalidate any stored reset session data on success
+      SecureStorage.invalidateResetSession("password reset success");
       return true;
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message ||
         "Failed to reset password. Please try again.";
       toast.error(errorMessage);
+
+      // If the error suggests the OTP/token/email is invalid or expired, clear the session
+      const lower = String(errorMessage).toLowerCase();
+      if (
+        lower.includes("invalid otp") ||
+        lower.includes("invalid token") ||
+        lower.includes("expired") ||
+        lower.includes("too many attempts") ||
+        lower.includes("reset session")
+      ) {
+        SecureStorage.invalidateResetSession("reset error requires new session");
+      }
       return false;
     }
+  };
+
+  const clearResetSession = (reason?: string) => {
+    SecureStorage.invalidateResetSession(reason || "manual clear");
   };
 
   // Enhanced logout with toast notification
@@ -132,5 +154,6 @@ export const useAuth = () => {
     getProfile,
     forgotPassword,
     resetPassword,
+    clearResetSession,
   };
 };

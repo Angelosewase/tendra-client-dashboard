@@ -7,6 +7,7 @@ import { AuthLayout, AuthInput } from "@/components/auth";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import SecureStorage from "@/lib/secure-storage";
+import { toast } from "react-toastify";
 
 export default function ResetPasswordPage() {
   const [otp, setOtp] = useState("");
@@ -14,10 +15,10 @@ export default function ResetPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [storedEmail, setStoredEmail] = useState<string | null>(null);
-  const [errors, setErrors] = useState<{ 
-    otp?: string; 
-    password?: string; 
-    confirmPassword?: string 
+  const [errors, setErrors] = useState<{
+    otp?: string;
+    password?: string;
+    confirmPassword?: string;
   }>({});
 
   const { resetPassword } = useAuth();
@@ -35,10 +36,10 @@ export default function ResetPasswordPage() {
   }, [router]);
 
   const validateForm = () => {
-    const newErrors: { 
-      otp?: string; 
-      password?: string; 
-      confirmPassword?: string 
+    const newErrors: {
+      otp?: string;
+      password?: string;
+      confirmPassword?: string;
     } = {};
 
     if (!otp) {
@@ -68,10 +69,17 @@ export default function ResetPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm() || !storedEmail) return;
+    const email = SecureStorage.getResetEmail();
+
+    if (!email) {
+      toast.error("No valid reset session found");
+      router.push("/forgot-password");
+      return;
+    }
 
     setIsLoading(true);
     try {
-      const success = await resetPassword({ otp, password });
+      const success = await resetPassword({ otp, password, email });
       if (success) {
         // Clear stored reset data after successful reset
         SecureStorage.clearResetData();
@@ -84,13 +92,15 @@ export default function ResetPasswordPage() {
     }
   };
 
-
   // Helper function to mask email for display
   const maskEmail = (email: string) => {
-    const [localPart, domain] = email.split('@');
-    const maskedLocal = localPart.length > 2 
-      ? localPart[0] + '*'.repeat(localPart.length - 2) + localPart[localPart.length - 1]
-      : localPart;
+    const [localPart, domain] = email.split("@");
+    const maskedLocal =
+      localPart.length > 2
+        ? localPart[0] +
+          "*".repeat(localPart.length - 2) +
+          localPart[localPart.length - 1]
+        : localPart;
     return `${maskedLocal}@${domain}`;
   };
 
@@ -146,7 +156,7 @@ export default function ResetPasswordPage() {
           placeholder="Enter 6-digit OTP"
           value={otp}
           onChange={(e) => {
-            const value = e.target.value.replace(/\D/g, '').slice(0, 6);
+            const value = e.target.value.replace(/\D/g, "").slice(0, 6);
             setOtp(value);
           }}
           error={errors.otp}

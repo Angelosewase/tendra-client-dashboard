@@ -77,6 +77,16 @@ class SecureStorage {
     }
   }
 
+  static invalidateResetSession(reason?: string): void {
+    try {
+      if (reason) {
+        console.debug("Invalidating reset session:", reason);
+      }
+    } catch {
+    }
+    this.clearResetData();
+  }
+
   // Generate a secure random token for session tracking
   private static generateSecureToken(): string {
     const array = new Uint8Array(32);

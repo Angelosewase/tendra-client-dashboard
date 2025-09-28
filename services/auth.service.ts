@@ -55,6 +55,7 @@ export interface forgotPasswordResponse {
 export interface resetPasswordDto {
   otp: string;
   password: string;
+  email: string;
 }
 
 export interface resetPasswordResponse {
@@ -97,7 +98,9 @@ export class AuthService {
     }
   }
 
-  async forgotPassword(dto: forgotPasswordDto): Promise<forgotPasswordResponse> {
+  async forgotPassword(
+    dto: forgotPasswordDto
+  ): Promise<forgotPasswordResponse> {
     try {
       const response = await api.post<forgotPasswordResponse>(
         "/auth/forgot-password",

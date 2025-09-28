@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tendra Client Dashboard",
+  title: "Tendra  Dashboard",
   description: "Secure client dashboard for Tendra platform",
 };
 

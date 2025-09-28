@@ -18,8 +18,6 @@ export function ProtectedRoute({ children, fallback }: ProtectedRouteProps) {
       router.push("/login");
     }
   }, [isAuthenticated, isLoading, router]);
-
-  // Show loading state
   if (isLoading) {
     return (
       fallback || (
@@ -32,12 +30,8 @@ export function ProtectedRoute({ children, fallback }: ProtectedRouteProps) {
       )
     );
   }
-
-  // Show nothing while redirecting
   if (!isAuthenticated) {
     return null;
   }
-
-  // Show protected content
   return <>{children}</>;
 }
