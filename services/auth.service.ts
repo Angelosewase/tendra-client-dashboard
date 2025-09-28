@@ -53,13 +53,22 @@ export interface forgotPasswordResponse {
 }
 
 export interface resetPasswordDto {
-  otp: string;
+  token: string;
   password: string;
   email: string;
 }
 
 export interface resetPasswordResponse {
   message: string;
+}
+
+export interface sendLoginOpt {
+  email: string;
+}
+
+export interface verifyLoginOpt {
+  email: string;
+  otp: string;
 }
 
 export class AuthService {
@@ -98,26 +107,36 @@ export class AuthService {
     }
   }
 
-  async forgotPassword(
-    dto: forgotPasswordDto
-  ): Promise<forgotPasswordResponse> {
+  async sendLoginOpt(dto: sendLoginOpt): Promise<any> {
     try {
-      const response = await api.post<forgotPasswordResponse>(
-        "/auth/forgot-password",
-        dto
-      );
+      const response = await api.post<any>("/auth/login/otp/send", dto);
       return response.data;
     } catch (error) {
       throw error;
     }
   }
 
-  async resetPassword(dto: resetPasswordDto): Promise<resetPasswordResponse> {
+  async verifyLoginOpt(dto: verifyLoginOpt): Promise<loginResponse> {
     try {
-      const response = await api.post<resetPasswordResponse>(
-        "/auth/reset-password",
-        dto
-      );
+      const response = await api.post<loginResponse>("/auth/login/otp/verify", dto);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async requestPasswordReset(dto: forgotPasswordDto): Promise<any> {
+    try {
+      const response = await api.post<any>("/auth/password/reset/request", dto);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async verifyPasswordReset(dto: resetPasswordDto): Promise<any> {
+    try {
+      const response = await api.post<any>("/auth/password/reset/confirm", dto);
       return response.data;
     } catch (error) {
       throw error;

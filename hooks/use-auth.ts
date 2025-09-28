@@ -2,12 +2,14 @@
 
 import { toast } from "react-toastify";
 import { useAuthContext } from "../contexts/auth-context";
-import { 
-  AuthService, 
-  loginDto, 
-  registerDto, 
-  forgotPasswordDto, 
-  resetPasswordDto 
+import {
+  AuthService,
+  loginDto,
+  registerDto,
+  forgotPasswordDto,
+  resetPasswordDto,
+  sendLoginOpt,
+  verifyLoginOpt,
 } from "../services/auth.service";
 import SecureStorage from "@/lib/secure-storage";
 
@@ -90,10 +92,57 @@ export const useAuth = () => {
     }
   };
 
-  const forgotPassword = async (credentials: forgotPasswordDto): Promise<boolean> => {
+  const sendLoginOptRequest = async (
+    payload: sendLoginOpt
+  ): Promise<boolean> => {
     try {
-      const response = await authService.forgotPassword(credentials);
-      toast.success(response.message || "Password reset instructions sent to your email.");
+      const response = await authService.sendLoginOpt(payload);
+      toast.success(
+        response?.message ||
+          "A login code has been sent. Please check your email or phone."
+      );
+      return true;
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message ||
+        "Failed to send login code. Please try again.";
+      toast.error(errorMessage);
+      return false;
+    }
+  };
+
+  const verifyLoginOptCode = async (
+    payload: verifyLoginOpt
+  ): Promise<boolean> => {
+    try {
+      const response = await authService.verifyLoginOpt(payload);
+      const userData = {
+        id: response.user._id,
+        email: response.user.email,
+        firstName: response.user.firstName,
+        lastName: response.user.lastName,
+      };
+
+      authContext.setAuth(userData, response.access_token);
+      toast.success(`Welcome back, ${response.user.firstName}!`);
+      return true;
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message ||
+        "Invalid or expired login code. Please request a new one.";
+      toast.error(errorMessage);
+      return false;
+    }
+  };
+
+  const forgotPassword = async (
+    credentials: forgotPasswordDto
+  ): Promise<boolean> => {
+    try {
+      const response = await authService.requestPasswordReset(credentials);
+      toast.success(
+        response?.message || "Password reset instructions sent to your email."
+      );
       return true;
     } catch (error: any) {
       const errorMessage =
@@ -104,11 +153,13 @@ export const useAuth = () => {
     }
   };
 
-  const resetPassword = async (credentials: resetPasswordDto): Promise<boolean> => {
+  const resetPassword = async (
+    credentials: resetPasswordDto
+  ): Promise<boolean> => {
     try {
-      const response = await authService.resetPassword(credentials);
+      const response = await authService.verifyPasswordReset(credentials);
       toast.success(
-        response.message ||
+        response?.message ||
           "Password reset successfully. Please log in with your new password."
       );
       // Invalidate any stored reset session data on success
@@ -154,6 +205,8 @@ export const useAuth = () => {
     getProfile,
     forgotPassword,
     resetPassword,
+    sendLoginOpt: sendLoginOptRequest,
+    verifyLoginOpt: verifyLoginOptCode,
     clearResetSession,
   };
 };

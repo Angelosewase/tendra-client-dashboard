@@ -21,7 +21,11 @@ export default function LoginPage() {
     otp?: string 
   }>({});
 
-  const { login } = useAuth();
+  const {
+    login,
+    sendLoginOpt: requestOtpLogin,
+    verifyLoginOpt: confirmOtpLogin,
+  } = useAuth();
   const router = useRouter();
 
   const validateForm = () => {
@@ -62,11 +66,10 @@ export default function LoginPage() {
 
     setIsLoading(true);
     try {
-      // In a real app, you'd verify the OTP and then log the user in
-      // For now, we'll simulate OTP verification
-      console.log("OTP verification:", { email, otp });
-      // Simulate successful OTP login
-      router.push("/dashboard");
+      const success = await confirmOtpLogin({ email, otp });
+      if (success) {
+        router.push("/dashboard");
+      }
     } catch (error) {
       console.error("OTP verification error:", error);
     } finally {
@@ -97,11 +100,11 @@ export default function LoginPage() {
 
     setIsLoading(true);
     try {
-      // Simulate sending OTP code
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      // In a real app, you'd call an API to send the OTP
-      console.log("OTP code sent to:", email);
-      setShowOtpForm(true);
+      const success = await requestOtpLogin({ email });
+      if (success) {
+        setShowPasswordForm(false);
+        setShowOtpForm(true);
+      }
     } catch (error) {
       console.error("Send OTP error:", error);
     } finally {
