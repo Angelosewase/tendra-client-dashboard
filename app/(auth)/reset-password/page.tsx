@@ -79,7 +79,7 @@ export default function ResetPasswordPage() {
 
     setIsLoading(true);
     try {
-      const success = await resetPassword({ otp, password, email });
+      const success = await resetPassword({ token: otp, password, email });
       if (success) {
         // Clear stored reset data after successful reset
         SecureStorage.clearResetData();
