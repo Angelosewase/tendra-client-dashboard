@@ -36,7 +36,7 @@ const data = {
     },
     {
       title: "Business Profile",
-      url: "#",
+      url: "/business-profile",
       icon: BookOpen,
     },
     {

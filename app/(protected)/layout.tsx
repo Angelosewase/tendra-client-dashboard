@@ -39,7 +39,7 @@ export default function ProtectedLayout({
     <ProtectedRoute>
       <SidebarProvider>
         <AppSidebar />
-        <SidebarInset className="border-0 shadow-none">
+        <SidebarInset className="border-0 shadow-none overflow-x-auto">
           <header className="flex h-12 shrink-0 items-center gap-2 px-4 border-b">
             <SidebarTrigger className="-ml-1" />
             <div className="flex items-center">
@@ -109,7 +109,7 @@ export default function ProtectedLayout({
               </DropdownMenu>
             </div>
           </header>
-          {children}
+          <div className="p-4 w-full h-full">{children}</div>
         </SidebarInset>
       </SidebarProvider>
     </ProtectedRoute>
