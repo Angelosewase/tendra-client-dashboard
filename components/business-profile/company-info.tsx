@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { format } from "date-fns";
 import {
   Building2,
   MapPin,
@@ -48,6 +49,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { DatePicker } from "@/components/ui/date-picker";
 
 const CompanyInformationTab = () => {
   const [companyData, setCompanyData] = useState({
@@ -279,7 +281,7 @@ const CompanyInformationTab = () => {
                 Edit
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Edit Basic Information</DialogTitle>
                 <DialogDescription>
@@ -326,16 +328,17 @@ const CompanyInformationTab = () => {
                   <Label htmlFor="edit-registrationDate">
                     Registration Date *
                   </Label>
-                  <Input
-                    id="edit-registrationDate"
-                    type="date"
-                    value={tempData.registrationDate || ""}
-                    onChange={(e) =>
+                  <DatePicker
+                    value={tempData.registrationDate || undefined}
+                    onChange={(date) =>
                       setTempData({
                         ...tempData,
-                        registrationDate: e.target.value,
+                        registrationDate: date
+                          ? format(date, "yyyy-MM-dd")
+                          : "",
                       })
                     }
+                    placeholder="Select registration date"
                   />
                 </div>
                 <div className="space-y-2">
@@ -346,7 +349,7 @@ const CompanyInformationTab = () => {
                       setTempData({ ...tempData, businessType: value })
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -366,7 +369,7 @@ const CompanyInformationTab = () => {
                       setTempData({ ...tempData, industry: value })
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -482,7 +485,7 @@ const CompanyInformationTab = () => {
                 Edit
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Edit Contact & Location</DialogTitle>
                 <DialogDescription>
@@ -662,7 +665,7 @@ const CompanyInformationTab = () => {
                 Edit
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Edit Ownership & Structure</DialogTitle>
                 <DialogDescription>
@@ -679,7 +682,7 @@ const CompanyInformationTab = () => {
                         setTempData({ ...tempData, ownershipType: value })
                       }
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -922,7 +925,7 @@ const CompanyInformationTab = () => {
                 Edit
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Edit Registration & Licensing</DialogTitle>
                 <DialogDescription>
@@ -965,16 +968,17 @@ const CompanyInformationTab = () => {
                     <Label htmlFor="edit-licenseExpiry">
                       License Expiry Date *
                     </Label>
-                    <Input
-                      id="edit-licenseExpiry"
-                      type="date"
-                      value={tempData.businessLicenseExpiry || ""}
-                      onChange={(e) =>
+                    <DatePicker
+                      value={tempData.businessLicenseExpiry || undefined}
+                      onChange={(date) =>
                         setTempData({
                           ...tempData,
-                          businessLicenseExpiry: e.target.value,
+                          businessLicenseExpiry: date
+                            ? format(date, "yyyy-MM-dd")
+                            : "",
                         })
                       }
+                      placeholder="Select license expiry date"
                     />
                   </div>
                 </div>
@@ -1118,7 +1122,7 @@ const CompanyInformationTab = () => {
                 Edit
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Edit Banking Information</DialogTitle>
                 <DialogDescription>
@@ -1253,7 +1257,7 @@ const CompanyInformationTab = () => {
                 Edit
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Edit Business Capacity</DialogTitle>
                 <DialogDescription>
@@ -1269,7 +1273,7 @@ const CompanyInformationTab = () => {
                       setTempData({ ...tempData, annualTurnover: value })
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

@@ -11,7 +11,7 @@ import {
   Settings,
   ToolCase,
 } from "lucide-react";
-import CompanyInformationTab from "@/app/(protected)/business-profile/company-info";
+import CompanyInformationTab from "@/components/business-profile/company-info";
 
 const tabs = [
   {
