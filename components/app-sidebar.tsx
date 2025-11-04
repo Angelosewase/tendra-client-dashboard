@@ -30,9 +30,8 @@ const data = {
   navMain: [
     {
       title: "Dashboard",
-      url: "#",
+      url: "/dashboard",
       icon: PieChart,
-      isActive: true,
     },
     {
       title: "Business Profile",

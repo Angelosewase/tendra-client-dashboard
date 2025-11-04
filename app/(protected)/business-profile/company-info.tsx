@@ -106,7 +106,15 @@ const CompanyInformationTab = () => {
   });
 
   const [editDialogOpen, setEditDialogOpen] = useState(null);
-  const [tempData, setTempData] = useState({});
+  const [tempData, setTempData] = useState<any>({
+    businessName: "",
+    tradingName: "",
+    registrationNumber: "",
+    registrationDate: "",
+    businessType: "",
+    industry: "",
+    description: "",
+  });
 
   const openEditDialog = (section: any) => {
     setTempData({ ...companyData });
@@ -136,7 +144,7 @@ const CompanyInformationTab = () => {
   const removeDirector = (index: any) => {
     setTempData({
       ...tempData,
-      directors: tempData.directors.filter((_, i) => i !== index),
+      directors: tempData.directors.filter((_: any, i: number) => i !== index),
     });
   };
 
@@ -156,7 +164,9 @@ const CompanyInformationTab = () => {
   const removeShareholder = (index: any) => {
     setTempData({
       ...tempData,
-      shareholders: tempData.shareholders.filter((_, i) => i !== index),
+      shareholders: tempData.shareholders.filter(
+        (_: any, i: number) => i !== index
+      ),
     });
   };
 
@@ -198,7 +208,15 @@ const CompanyInformationTab = () => {
     "5m+": "$5M+",
   };
 
-  const InfoRow = ({ label, value, className = "" }) => (
+  const InfoRow = ({
+    label,
+    value,
+    className = "",
+  }: {
+    label: string;
+    value: any;
+    className?: string;
+  }) => (
     <div className={`${className}`}>
       <dt className="text-sm font-medium text-gray-500">{label}</dt>
       <dd className="mt-1 text-sm text-gray-900">{value || "—"}</dd>
@@ -206,7 +224,7 @@ const CompanyInformationTab = () => {
   );
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -233,9 +251,9 @@ const CompanyInformationTab = () => {
       </div>
 
       {/* Basic Information */}
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4">
-          <div className="flex items-center space-x-2">
+      <Card className="bg-transparent  border-0">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4 ">
+          <div className="flex items-center space-x-2 ">
             <Building2 className="w-5 h-5 text-blue-600 flex-shrink-0" />
             <div>
               <CardTitle className="text-lg sm:text-xl">
@@ -396,7 +414,7 @@ const CompanyInformationTab = () => {
             </DialogContent>
           </Dialog>
         </CardHeader>
-        <CardContent>
+        <CardContent >
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             <InfoRow label="Business Name" value={companyData.businessName} />
             <InfoRow label="Trading Name" value={companyData.tradingName} />
@@ -412,11 +430,19 @@ const CompanyInformationTab = () => {
             />
             <InfoRow
               label="Business Type"
-              value={businessTypeLabels[companyData.businessType]}
+              value={
+                businessTypeLabels[
+                  companyData.businessType as keyof typeof businessTypeLabels
+                ]
+              }
             />
             <InfoRow
               label="Industry"
-              value={industryLabels[companyData.industry]}
+              value={
+                industryLabels[
+                  companyData.industry as keyof typeof industryLabels
+                ]
+              }
             />
             <InfoRow
               label="Description"
@@ -428,7 +454,7 @@ const CompanyInformationTab = () => {
       </Card>
 
       {/* Contact & Location */}
-      <Card>
+      <Card className="bg-transparent  border-0">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4">
           <div className="flex items-center space-x-2">
             <MapPin className="w-5 h-5 text-blue-600 flex-shrink-0" />
@@ -608,7 +634,7 @@ const CompanyInformationTab = () => {
       </Card>
 
       {/* Ownership & Structure */}
-      <Card>
+      <Card className="bg-transparent  border-0">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4">
           <div className="flex items-center space-x-2">
             <Users className="w-5 h-5 text-blue-600 flex-shrink-0" />
@@ -695,7 +721,7 @@ const CompanyInformationTab = () => {
                       Add Director
                     </Button>
                   </div>
-                  {tempData.directors?.map((director, index) => (
+                  {tempData.directors?.map((director: any, index: number) => (
                     <Card key={index} className="p-4">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Input
@@ -755,42 +781,44 @@ const CompanyInformationTab = () => {
                       Add Shareholder
                     </Button>
                   </div>
-                  {tempData.shareholders?.map((shareholder, index) => (
-                    <Card key={index} className="p-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Input
-                          placeholder="Shareholder Name"
-                          value={shareholder.name}
-                          onChange={(e) =>
-                            updateShareholder(index, "name", e.target.value)
-                          }
-                        />
-                        <Input
-                          placeholder="Ownership %"
-                          type="number"
-                          value={shareholder.percentage}
-                          onChange={(e) =>
-                            updateShareholder(
-                              index,
-                              "percentage",
-                              e.target.value
-                            )
-                          }
-                        />
-                      </div>
-                      {tempData.shareholders.length > 1 && (
-                        <Button
-                          onClick={() => removeShareholder(index)}
-                          variant="ghost"
-                          size="sm"
-                          className="mt-2 text-red-600"
-                        >
-                          <Trash2 className="w-4 h-4 mr-2" />
-                          Remove
-                        </Button>
-                      )}
-                    </Card>
-                  ))}
+                  {tempData.shareholders?.map(
+                    (shareholder: any, index: number) => (
+                      <Card key={index} className="p-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <Input
+                            placeholder="Shareholder Name"
+                            value={shareholder.name}
+                            onChange={(e) =>
+                              updateShareholder(index, "name", e.target.value)
+                            }
+                          />
+                          <Input
+                            placeholder="Ownership %"
+                            type="number"
+                            value={shareholder.percentage}
+                            onChange={(e) =>
+                              updateShareholder(
+                                index,
+                                "percentage",
+                                e.target.value
+                              )
+                            }
+                          />
+                        </div>
+                        {tempData.shareholders.length > 1 && (
+                          <Button
+                            onClick={() => removeShareholder(index)}
+                            variant="ghost"
+                            size="sm"
+                            className="mt-2 text-red-600"
+                          >
+                            <Trash2 className="w-4 h-4 mr-2" />
+                            Remove
+                          </Button>
+                        )}
+                      </Card>
+                    )
+                  )}
                 </div>
               </div>
               <DialogFooter className="flex-col sm:flex-row gap-2">
@@ -816,7 +844,11 @@ const CompanyInformationTab = () => {
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             <InfoRow
               label="Ownership Type"
-              value={ownershipTypeLabels[companyData.ownershipType]}
+              value={
+                ownershipTypeLabels[
+                  companyData.ownershipType as keyof typeof ownershipTypeLabels
+                ]
+              }
             />
             <InfoRow
               label="Number of Employees"
@@ -862,7 +894,7 @@ const CompanyInformationTab = () => {
       </Card>
 
       {/* Registration & Licensing */}
-      <Card>
+      <Card className="bg-transparent  border-0">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4">
           <div className="flex items-center space-x-2">
             <FileText className="w-5 h-5 text-blue-600 flex-shrink-0" />
@@ -1058,7 +1090,7 @@ const CompanyInformationTab = () => {
       </Card>
 
       {/* Banking Information */}
-      <Card>
+      <Card className="bg-transparent  border-0">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4">
           <div className="flex items-center space-x-2">
             <CreditCard className="w-5 h-5 text-blue-600 flex-shrink-0" />
@@ -1193,7 +1225,7 @@ const CompanyInformationTab = () => {
       </Card>
 
       {/* Business Capacity */}
-      <Card>
+      <Card className="bg-transparent  border-0">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4">
           <div className="flex items-center space-x-2">
             <BarChart3 className="w-5 h-5 text-blue-600 flex-shrink-0" />
@@ -1318,7 +1350,11 @@ const CompanyInformationTab = () => {
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             <InfoRow
               label="Annual Turnover"
-              value={turnoverLabels[companyData.annualTurnover]}
+              value={
+                turnoverLabels[
+                  companyData.annualTurnover as keyof typeof turnoverLabels
+                ]
+              }
             />
             <InfoRow
               label="Years in Operation"

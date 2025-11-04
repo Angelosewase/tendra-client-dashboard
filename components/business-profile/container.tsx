@@ -52,7 +52,7 @@ export default function BusinessProfileContainer() {
         Business Profile
       </h1>
 
-      <Tabs defaultValue="company-information" className="w-full rounded-none">
+      <Tabs defaultValue="company-information" className="w-full rounded-none p-0 ">
         <div className="relative">
           <div
             ref={tabsContainerRef}
@@ -63,7 +63,7 @@ export default function BusinessProfileContainer() {
             }`}
             style={{ scrollbarWidth: "none" }}
           >
-            <TabsList className="flex-nowrap bg-sidebar  rounded-none p-1 h-auto min-w-min w-full">
+            <TabsList className="flex-nowrap bg-transparent  rounded-none p-1 h-auto min-w-min w-full">
               {tabs.map((tab) => (
                 <TabsTrigger
                   key={tab.id}
@@ -79,7 +79,7 @@ export default function BusinessProfileContainer() {
         </div>
 
         {tabs.map((tab) => (
-          <TabsContent key={tab.id} value={tab.id} className="p-4 border ">
+          <TabsContent key={tab.id} value={tab.id} className=" p-0 ">
             {tab.component ? (
               React.createElement(tab.component)
             ) : (
