@@ -124,7 +124,7 @@ export default function ProtectedLayout({
     <ProtectedRoute>
       <SidebarProvider>
         <AppSidebar />
-        <SidebarInset className="border-0 shadow-none overflow-x-auto">
+        <SidebarInset className="border border-gray-100 dark:border-black shadow-none overflow-x-auto ">
           <header className="flex h-12 shrink-0 items-center gap-2 px-4 border-b">
             <SidebarTrigger className="-ml-1" />
 

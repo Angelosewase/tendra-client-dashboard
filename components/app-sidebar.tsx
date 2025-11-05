@@ -1,12 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { 
-  PieChart, 
-  Settings2, 
-  BookOpen, 
-  Frame 
-} from "lucide-react";
+import { PieChart, Settings2, BookOpen, Frame, Folder } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
 import { NavProjects } from "@/components/nav-projects";
@@ -29,14 +24,19 @@ const data = {
       icon: PieChart,
     },
     {
-      title: "Business Profile",
-      url: "/business-profile",
-      icon: BookOpen,
+      title: "Projects",
+      url: "/projects",
+      icon: Folder,
     },
     {
       title: "Analytics",
       url: "#",
       icon: Frame,
+    },
+    {
+      title: "Business Profile",
+      url: "/business-profile",
+      icon: BookOpen,
     },
     {
       title: "Settings",
@@ -76,11 +76,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuthContext();
 
   // Transform user data to match NavUser component's expected format
-  const userData = user ? {
-    name: `${user.firstName} ${user.lastName}`.trim(),
-    email: user.email,
-    avatar: "", // Will use initials fallback
-  } : null;
+  const userData = user
+    ? {
+        name: `${user.firstName} ${user.lastName}`.trim(),
+        email: user.email,
+        avatar: "", // Will use initials fallback
+      }
+    : null;
 
   return (
     <Sidebar variant="inset" collapsible="icon" {...props}>
