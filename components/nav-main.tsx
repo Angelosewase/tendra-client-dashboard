@@ -8,6 +8,7 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import Link from "next/link"
 
@@ -22,6 +23,8 @@ export function NavMain({
   }[]
 }) {
   const pathname = usePathname()
+  const { state } = useSidebar()
+  const isCollapsed = state === "collapsed"
 
   return (
     <SidebarGroup>
@@ -41,10 +44,18 @@ export function NavMain({
           
           return (
             <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton asChild tooltip={item.title} isActive={isActive} size={isActive ? "lg" : "default"}>
-                <Link href={item.url} className="flex items-center gap-2">
-                  <item.icon className={isActive ? "h-10" : "size-4"} />
-                  <span>{item.title}</span>
+              <SidebarMenuButton 
+                asChild 
+                tooltip={item.title} 
+                isActive={isActive} 
+                size={isActive && !isCollapsed ? "lg" : "default"}
+              >
+                <Link 
+                  href={item.url} 
+                  className={`flex items-center min-w-0 w-full overflow-hidden ${isCollapsed ? 'justify-center gap-0' : 'gap-2'}`}
+                >
+                  <item.icon className={isActive && !isCollapsed ? "h-10 shrink-0" : "size-4 shrink-0"} />
+                  {!isCollapsed ? <span className="truncate min-w-0 flex-1">{item.title}</span> : null}
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

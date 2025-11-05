@@ -15,18 +15,13 @@ import { NavUser } from "@/components/nav-user";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { useAuthContext } from "@/contexts/auth-context";
 
 const data = {
-  user: {
-    name: "shadcn",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
-  },
   navMain: [
     {
       title: "Dashboard",
@@ -78,13 +73,21 @@ const data = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { user } = useAuthContext();
+
+  // Transform user data to match NavUser component's expected format
+  const userData = user ? {
+    name: `${user.firstName} ${user.lastName}`.trim(),
+    email: user.email,
+    avatar: "", // Will use initials fallback
+  } : null;
+
   return (
-    <Sidebar variant="inset" {...props}>
+    <Sidebar variant="inset" collapsible="icon" {...props}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <NavUser user={data.user} />
-            
+            {userData && <NavUser user={userData} />}
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
