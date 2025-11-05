@@ -12,6 +12,7 @@ import {
   ToolCase,
 } from "lucide-react";
 import CompanyInformationTab from "@/components/business-profile/company-info";
+import LegalInfo from "@/components/business-profile/legal-info";
 
 const tabs = [
   {
@@ -20,7 +21,12 @@ const tabs = [
     icon: Building2,
     component: CompanyInformationTab,
   },
-  { id: "legal-and-compliance-documents", label: "Legal", icon: FileText },
+  {
+    id: "legal-and-compliance-documents",
+    label: "Legal",
+    icon: FileText,
+    component: LegalInfo,
+  },
   { id: "financial-capacity", label: "Financial", icon: Wallet },
   { id: "key-staff", label: "Staff", icon: Users },
   { id: "equipments-and-assets", label: "Equipments", icon: ToolCase },
@@ -52,7 +58,10 @@ export default function BusinessProfileContainer() {
         Business Profile
       </h1>
 
-      <Tabs defaultValue="company-information" className="w-full rounded-none p-0 ">
+      <Tabs
+        defaultValue="company-information"
+        className="w-full rounded-none p-0 "
+      >
         <div className="relative">
           <div
             ref={tabsContainerRef}

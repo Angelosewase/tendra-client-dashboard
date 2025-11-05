@@ -21,7 +21,7 @@ export const useAuth = () => {
     try {
       const response = await authService.login(credentials);
       const userData = {
-        id: response.user._id,
+        id: response.user.id,
         email: response.user.email,
         firstName: response.user.firstName,
         lastName: response.user.lastName,
@@ -117,7 +117,7 @@ export const useAuth = () => {
     try {
       const response = await authService.verifyLoginOpt(payload);
       const userData = {
-        id: response.user._id,
+        id: response.user.id,
         email: response.user.email,
         firstName: response.user.firstName,
         lastName: response.user.lastName,

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { AuthProvider, ToastProvider, ThemeProvider } from "@/providers";
+import { AuthProvider, ToastProvider, ThemeProvider, QueryProvider } from "@/providers";
 import { Inter } from "next/font/google";
 
 const inter = Inter({
@@ -28,9 +28,11 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <ToastProvider>
-            <AuthProvider>{children}</AuthProvider>
-          </ToastProvider>
+          <QueryProvider>
+            <ToastProvider>
+              <AuthProvider>{children}</AuthProvider>
+            </ToastProvider>
+          </QueryProvider>
         </ThemeProvider>
       </body>
     </html>

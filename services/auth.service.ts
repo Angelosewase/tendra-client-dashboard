@@ -20,10 +20,10 @@ export interface profileResponse {
 export interface loginResponse {
   access_token: string;
   user: {
+    id: string;
     firstName: string;
     lastName: string;
     email: string;
-    _id: string;
   };
 }
 

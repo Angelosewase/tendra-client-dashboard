@@ -1,5 +1,7 @@
-import React, { useState } from "react";
-import { format } from "date-fns";
+import React, { useState, useMemo } from "react";
+import { format, parseISO } from "date-fns";
+import { useCompanyProfile, useUpdateCompanyInfo, useCreateCompany } from "@/hooks/use-company-info";
+import type { Director, Shareholder } from "@/services/business.service";
 import {
   Building2,
   MapPin,
@@ -51,80 +53,173 @@ import {
 } from "@/components/ui/dialog";
 import { DatePicker } from "@/components/ui/date-picker";
 
+
+export const InfoRow = ({
+  label,
+  value,
+  className = "",
+}: {
+  label: string;
+  value: any;
+  className?: string;
+}) => (
+  <div className={`${className}`}>
+    <dt className="text-sm font-medium text-gray-500">{label}</dt>
+    <dd className="mt-1 text-sm text-gray-900">{value || "—"}</dd>
+  </div>
+);
+
+
 const CompanyInformationTab = () => {
-  const [companyData, setCompanyData] = useState({
-    businessName: "Tech Innovations Ltd",
-    tradingName: "TechInno",
-    registrationNumber: "RW-2021-12345",
-    registrationDate: "2021-03-15",
-    businessType: "limited",
-    industry: "ict",
-    description:
-      "A leading technology solutions provider specializing in custom software development, cloud infrastructure, and digital transformation services for enterprises across East Africa.",
-    addressLine1: "KN 4 Ave, Nyarugenge",
-    addressLine2: "Kigali Heights Building, 5th Floor",
-    city: "Kigali",
-    region: "Kigali City",
-    postalCode: "4285",
-    country: "Rwanda",
-    email: "info@techinno.rw",
-    phoneNumber: "+250 788 123 456",
-    website: "https://www.techinno.rw",
-    ownershipType: "private",
-    numberOfEmployees: "45",
-    directors: [
-      {
-        name: "Jean Claude Uwimana",
-        position: "CEO",
-        idNumber: "1198012345678901",
-        nationality: "Rwandan",
-      },
-      {
-        name: "Sarah Mutesi",
-        position: "CTO",
-        idNumber: "1199023456789012",
-        nationality: "Rwandan",
-      },
-    ],
-    shareholders: [
-      { name: "Jean Claude Uwimana", percentage: "60" },
-      { name: "Sarah Mutesi", percentage: "40" },
-    ],
-    taxIdentificationNumber: "100123456",
-    businessLicenseNumber: "BL-2021-5678",
-    businessLicenseExpiry: "2026-03-15",
-    bankName: "Bank of Kigali",
-    accountName: "Tech Innovations Ltd",
-    accountNumber: "4001234567890",
-    branch: "Kigali Main Branch",
-    swiftCode: "BKIGRWRW",
-    annualTurnover: "500k-1m",
-    yearsInOperation: "4",
-    mainClients:
-      "Ministry of ICT, Rwanda Development Board, Private sector companies",
-    coreCompetencies:
-      "Custom Software Development, Cloud Solutions (AWS, Azure), Mobile App Development, IT Consulting, Digital Transformation",
-    verificationStatus: "verified",
-  });
+  const { data: companyProfile, isLoading, error } = useCompanyProfile();
+  const updateMutation = useUpdateCompanyInfo();
+  const createMutation = useCreateCompany();
 
-  const [editDialogOpen, setEditDialogOpen] = useState(null);
-  const [tempData, setTempData] = useState<any>({
-    businessName: "",
-    tradingName: "",
-    registrationNumber: "",
-    registrationDate: "",
-    businessType: "",
-    industry: "",
-    description: "",
-  });
+  // Transform backend data to frontend format
+  const companyData = useMemo(() => {
+    if (!companyProfile) {
+      return {
+        businessName: "",
+        tradingName: "",
+        registrationNumber: "",
+        registrationDate: "",
+        businessType: "",
+        industry: "",
+        description: "",
+        addressLine1: "",
+        addressLine2: "",
+        city: "",
+        region: "",
+        postalCode: "",
+        country: "",
+        email: "",
+        phoneNumber: "",
+        website: "",
+        ownershipType: "",
+        numberOfEmployees: "",
+        directors: [],
+        shareholders: [],
+        taxIdentificationNumber: "",
+        businessLicenseNumber: "",
+        businessLicenseExpiry: "",
+        bankName: "",
+        accountName: "",
+        accountNumber: "",
+        branch: "",
+        swiftCode: "",
+        annualTurnover: "",
+        yearsInOperation: "",
+        mainClients: "",
+        coreCompetencies: "",
+        verificationStatus: "pending",
+      };
+    }
 
-  const openEditDialog = (section: any) => {
+    const data = companyProfile as any;
+    return {
+      _id: data._id,
+      businessName: data.name || data.businessName || "",
+      tradingName: data.tradingName || "",
+      registrationNumber: data.registrationNumber || "",
+      registrationDate: data.registrationDate
+        ? typeof data.registrationDate === "string"
+          ? data.registrationDate
+          : format(new Date(data.registrationDate), "yyyy-MM-dd")
+        : "",
+      businessType: data.businessType || "",
+      industry: data.industry || "",
+      description: data.description || "",
+      addressLine1: data.addressLine1 || "",
+      addressLine2: data.addressLine2 || "",
+      city: data.city || "",
+      region: data.region || "",
+      postalCode: data.postalCode || "",
+      country: data.country || "",
+      email: data.email || "",
+      phoneNumber: data.phoneNumber || "",
+      website: data.website || "",
+      ownershipType: data.ownershipType || "",
+      numberOfEmployees: data.numberOfEmployees || "",
+      directors: data.directors || [],
+      shareholders: data.shareholders || [],
+      taxIdentificationNumber: data.taxIdentificationNumber || "",
+      businessLicenseNumber: data.businessLicenseNumber || "",
+      businessLicenseExpiry: data.businessLicenseExpiry
+        ? typeof data.businessLicenseExpiry === "string"
+          ? data.businessLicenseExpiry
+          : format(new Date(data.businessLicenseExpiry), "yyyy-MM-dd")
+        : "",
+      bankName: data.bankingInfo?.bankName || "",
+      accountName: data.bankingInfo?.accountName || "",
+      accountNumber: data.bankingInfo?.accountNumber || "",
+      branch: data.bankingInfo?.branch || "",
+      swiftCode: data.bankingInfo?.swiftCode || "",
+      annualTurnover: data.annualTurnover || "",
+      yearsInOperation: data.yearsInOperation || "",
+      mainClients: data.mainClients || "",
+      coreCompetencies: data.coreCompetencies || "",
+      verificationStatus: data.verificationStatus || "pending",
+    };
+  }, [companyProfile]);
+
+  const [editDialogOpen, setEditDialogOpen] = useState<string | null>(null);
+  const [tempData, setTempData] = useState<any>({});
+
+  const openEditDialog = (section: string) => {
     setTempData({ ...companyData });
     setEditDialogOpen(section);
   };
 
-  const handleSave = () => {
-    setCompanyData({ ...tempData } as any);
+  const handleSave = async () => {
+    if (!companyData._id) {
+      // Create new business if doesn't exist
+      const createData = {
+        name: tempData.businessName,
+        ...tempData,
+        bankingInfo: tempData.bankName
+          ? {
+              bankName: tempData.bankName,
+              accountName: tempData.accountName,
+              accountNumber: tempData.accountNumber,
+              branch: tempData.branch,
+              swiftCode: tempData.swiftCode,
+            }
+          : undefined,
+      };
+      delete createData.bankName;
+      delete createData.accountName;
+      delete createData.accountNumber;
+      delete createData.branch;
+      delete createData.swiftCode;
+      await createMutation.mutateAsync(createData);
+    } else {
+      // Update existing business
+      const updateData: any = { ...tempData };
+      // Transform banking info
+      if (updateData.bankName || updateData.accountName) {
+        updateData.bankingInfo = {
+          bankName: updateData.bankName,
+          accountName: updateData.accountName,
+          accountNumber: updateData.accountNumber,
+          branch: updateData.branch,
+          swiftCode: updateData.swiftCode,
+        };
+        delete updateData.bankName;
+        delete updateData.accountName;
+        delete updateData.accountNumber;
+        delete updateData.branch;
+        delete updateData.swiftCode;
+      }
+      // Map businessName to name for backend
+      if (updateData.businessName) {
+        updateData.name = updateData.businessName;
+        delete updateData.businessName;
+      }
+      await updateMutation.mutateAsync({
+        id: companyData._id,
+        data: updateData,
+      });
+    }
     setEditDialogOpen(null);
   };
 
@@ -210,20 +305,30 @@ const CompanyInformationTab = () => {
     "5m+": "$5M+",
   };
 
-  const InfoRow = ({
-    label,
-    value,
-    className = "",
-  }: {
-    label: string;
-    value: any;
-    className?: string;
-  }) => (
-    <div className={`${className}`}>
-      <dt className="text-sm font-medium text-gray-500">{label}</dt>
-      <dd className="mt-1 text-sm text-gray-900">{value || "—"}</dd>
-    </div>
-  );
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-500">Loading company information...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Failed to load company information. Please try again.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -329,7 +434,13 @@ const CompanyInformationTab = () => {
                     Registration Date *
                   </Label>
                   <DatePicker
-                    value={tempData.registrationDate || undefined}
+                    value={
+                      tempData.registrationDate
+                        ? typeof tempData.registrationDate === "string"
+                          ? parseISO(tempData.registrationDate)
+                          : tempData.registrationDate
+                        : undefined
+                    }
                     onChange={(date) =>
                       setTempData({
                         ...tempData,
@@ -408,10 +519,13 @@ const CompanyInformationTab = () => {
                 </Button>
                 <Button
                   onClick={handleSave}
+                  disabled={updateMutation.isPending || createMutation.isPending}
                   className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
                 >
                   <Check className="w-4 h-4 mr-2" />
-                  Save Changes
+                  {updateMutation.isPending || createMutation.isPending
+                    ? "Saving..."
+                    : "Save Changes"}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -597,10 +711,13 @@ const CompanyInformationTab = () => {
                 </Button>
                 <Button
                   onClick={handleSave}
+                  disabled={updateMutation.isPending || createMutation.isPending}
                   className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
                 >
                   <Check className="w-4 h-4 mr-2" />
-                  Save Changes
+                  {updateMutation.isPending || createMutation.isPending
+                    ? "Saving..."
+                    : "Save Changes"}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -834,10 +951,13 @@ const CompanyInformationTab = () => {
                 </Button>
                 <Button
                   onClick={handleSave}
+                  disabled={updateMutation.isPending || createMutation.isPending}
                   className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
                 >
                   <Check className="w-4 h-4 mr-2" />
-                  Save Changes
+                  {updateMutation.isPending || createMutation.isPending
+                    ? "Saving..."
+                    : "Save Changes"}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -864,7 +984,7 @@ const CompanyInformationTab = () => {
               Directors
             </h4>
             <div className="space-y-2">
-              {companyData.directors.map((director, index) => (
+              {companyData.directors.map((director: Director, index: number) => (
                 <div key={index} className="p-3 bg-gray-50 rounded-lg">
                   <p className="font-medium text-sm">
                     {director.name} - {director.position}
@@ -882,7 +1002,7 @@ const CompanyInformationTab = () => {
               Shareholders
             </h4>
             <div className="space-y-2">
-              {companyData.shareholders.map((shareholder, index) => (
+              {companyData.shareholders.map((shareholder: Shareholder, index: number) => (
                 <div
                   key={index}
                   className="p-3 bg-gray-50 rounded-lg flex justify-between items-center"
@@ -896,202 +1016,6 @@ const CompanyInformationTab = () => {
         </CardContent>
       </Card>
 
-      {/* Registration & Licensing */}
-      <Card className="bg-transparent  border-0">
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4">
-          <div className="flex items-center space-x-2">
-            <FileText className="w-5 h-5 text-blue-600 flex-shrink-0" />
-            <div>
-              <CardTitle className="text-lg sm:text-xl">
-                Registration & Licensing
-              </CardTitle>
-              <CardDescription className="text-sm">
-                Legal documentation and compliance
-              </CardDescription>
-            </div>
-          </div>
-          <Dialog
-            open={editDialogOpen === "licensing"}
-            onOpenChange={(open) => !open && handleCancel()}
-          >
-            <DialogTrigger asChild>
-              <Button
-                onClick={() => openEditDialog("licensing")}
-                variant="outline"
-                size="sm"
-                className="w-full sm:w-auto"
-              >
-                <Edit className="w-4 h-4 mr-2" />
-                Edit
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Edit Registration & Licensing</DialogTitle>
-                <DialogDescription>
-                  Update legal documentation and compliance information
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-6 py-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="edit-taxId">
-                      Tax Identification Number *
-                    </Label>
-                    <Input
-                      id="edit-taxId"
-                      value={tempData.taxIdentificationNumber || ""}
-                      onChange={(e) =>
-                        setTempData({
-                          ...tempData,
-                          taxIdentificationNumber: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="edit-businessLicense">
-                      Business License Number *
-                    </Label>
-                    <Input
-                      id="edit-businessLicense"
-                      value={tempData.businessLicenseNumber || ""}
-                      onChange={(e) =>
-                        setTempData({
-                          ...tempData,
-                          businessLicenseNumber: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="edit-licenseExpiry">
-                      License Expiry Date *
-                    </Label>
-                    <DatePicker
-                      value={tempData.businessLicenseExpiry || undefined}
-                      onChange={(date) =>
-                        setTempData({
-                          ...tempData,
-                          businessLicenseExpiry: date
-                            ? format(date, "yyyy-MM-dd")
-                            : "",
-                        })
-                      }
-                      placeholder="Select license expiry date"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <Label className="text-base">Document Uploads</Label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Card className="p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium">
-                          Certificate of Incorporation
-                        </span>
-                        <Badge variant="outline" className="text-xs">
-                          Required
-                        </Badge>
-                      </div>
-                      <Button variant="outline" size="sm" className="w-full">
-                        <Upload className="w-4 h-4 mr-2" />
-                        Upload PDF
-                      </Button>
-                    </Card>
-                    <Card className="p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium">
-                          Tax Compliance Certificate
-                        </span>
-                        <Badge variant="outline" className="text-xs">
-                          Required
-                        </Badge>
-                      </div>
-                      <Button variant="outline" size="sm" className="w-full">
-                        <Upload className="w-4 h-4 mr-2" />
-                        Upload PDF
-                      </Button>
-                    </Card>
-                  </div>
-                </div>
-              </div>
-              <DialogFooter className="flex-col sm:flex-row gap-2">
-                <Button
-                  onClick={handleCancel}
-                  variant="outline"
-                  className="w-full sm:w-auto"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleSave}
-                  className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
-                >
-                  <Check className="w-4 h-4 mr-2" />
-                  Save Changes
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-            <InfoRow
-              label="Tax Identification Number"
-              value={companyData.taxIdentificationNumber}
-            />
-            <InfoRow
-              label="Business License Number"
-              value={companyData.businessLicenseNumber}
-            />
-            <InfoRow
-              label="License Expiry Date"
-              value={new Date(
-                companyData.businessLicenseExpiry
-              ).toLocaleDateString()}
-            />
-          </dl>
-
-          <div>
-            <h4 className="text-sm font-medium text-gray-500 mb-3">
-              Documents
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <Check className="w-4 h-4 text-green-600" />
-                  <span className="text-sm font-medium">
-                    Certificate of Incorporation
-                  </span>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-blue-600 text-xs"
-                >
-                  View
-                </Button>
-              </div>
-              <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <Check className="w-4 h-4 text-green-600" />
-                  <span className="text-sm font-medium">
-                    Tax Compliance Certificate
-                  </span>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-blue-600 text-xs"
-                >
-                  View
-                </Button>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Banking Information */}
       <Card className="bg-transparent  border-0">
@@ -1201,10 +1125,13 @@ const CompanyInformationTab = () => {
                 </Button>
                 <Button
                   onClick={handleSave}
+                  disabled={updateMutation.isPending || createMutation.isPending}
                   className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
                 >
                   <Check className="w-4 h-4 mr-2" />
-                  Save Changes
+                  {updateMutation.isPending || createMutation.isPending
+                    ? "Saving..."
+                    : "Save Changes"}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -1341,10 +1268,13 @@ const CompanyInformationTab = () => {
                 </Button>
                 <Button
                   onClick={handleSave}
+                  disabled={updateMutation.isPending || createMutation.isPending}
                   className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
                 >
                   <Check className="w-4 h-4 mr-2" />
-                  Save Changes
+                  {updateMutation.isPending || createMutation.isPending
+                    ? "Saving..."
+                    : "Save Changes"}
                 </Button>
               </DialogFooter>
             </DialogContent>
