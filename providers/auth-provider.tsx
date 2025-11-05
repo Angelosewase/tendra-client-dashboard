@@ -21,12 +21,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     const initializeAuth = async () => {
       try {
-        const storedToken = localStorage.getItem("token");
-        const storedUser = localStorage.getItem("user");
+        // Ensure localStorage is available (client-side only)
+        if (typeof window !== "undefined" && window.localStorage) {
+          const storedToken = localStorage.getItem("token");
+          const storedUser = localStorage.getItem("user");
 
-        if (storedToken && storedUser) {
-          setToken(storedToken);
-          setUser(JSON.parse(storedUser));
+          if (storedToken && storedUser) {
+            setToken(storedToken);
+            setUser(JSON.parse(storedUser));
+          }
         }
       } catch (error) {
         console.error("Error initializing auth:", error);
@@ -39,9 +42,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const setAuth = (userData: User, userToken: string) => {
-    // Store in localStorage
-    localStorage.setItem("token", userToken);
-    localStorage.setItem("user", JSON.stringify(userData));
+    // Ensure localStorage is available before storing
+    if (typeof window !== "undefined" && window.localStorage) {
+      // Store in localStorage
+      localStorage.setItem("token", userToken);
+      localStorage.setItem("user", JSON.stringify(userData));
+    }
     
     // Update state
     setToken(userToken);
@@ -49,9 +55,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   const logout = () => {
-    // Clear localStorage
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    // Clear localStorage if available
+    if (typeof window !== "undefined" && window.localStorage) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+    }
     
     // Clear state
     setToken(null);
