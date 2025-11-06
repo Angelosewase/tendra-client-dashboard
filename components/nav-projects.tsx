@@ -45,7 +45,8 @@ export function NavProjects({
     url: string;
   }[];
 }) {
-  const { isMobile } = useSidebar();
+  const { isMobile, state } = useSidebar();
+  const isCollapsed = state === "collapsed";
 
   return (
     <SidebarGroup>
@@ -53,18 +54,18 @@ export function NavProjects({
       <SidebarMenu>
         {projects.map((project) => (
           <SidebarMenuItem key={project.name}>
-            <SidebarMenuButton asChild className="py-3 min-h-10  my-0.5" >
-              <a href={project.url} className="flex items-center gap-2 ">
+            <SidebarMenuButton asChild tooltip={project.name} className="py-3 min-h-10 my-0.5">
+              <a href={project.url} className="flex items-center gap-2">
                 {/* Avatar */}
                 <div
-                  className="w-5 h-5 flex items-center justify-center text-lg rounded font-bold text-white min-h-8 min-w-8"
+                  className="w-5 h-5 flex items-center justify-center text-lg rounded font-bold text-white min-h-8 min-w-8 shrink-0"
                   style={{
                     backgroundColor: stringToColor(project.name),
                   }}
                 >
                   {getInitials(project.name)}
                 </div>
-                <span>{project.name}</span>
+                <span className={isCollapsed ? "hidden" : ""}>{project.name}</span>
               </a>
             </SidebarMenuButton>
             <DropdownMenu>
@@ -94,11 +95,9 @@ export function NavProjects({
         ))}
         {/* Add New Project button */}
         <SidebarMenuItem>
-          <SidebarMenuButton asChild>
-            <button className="flex items-center gap-2 text-primary">
-              <span className="text-lg font-bold">+</span>
-              <span>Add New Project</span>
-            </button>
+          <SidebarMenuButton tooltip="Add New Project" onClick={() => {}}>
+            <span className="text-lg font-bold">+</span>
+            <span className={isCollapsed ? "hidden" : ""}>Add New Project</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
