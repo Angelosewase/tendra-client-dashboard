@@ -1,15 +1,13 @@
+"use client";
+
 import TenderLifecycleTabs from "@/components/tender/tender-lifecycle-tabs";
 import { TenderDetails } from "@/components/tender/types";
+import { useParams } from "next/navigation";
 
-interface ProjectPageProps {
-  params: {
-    id: string;
-  };
-}
-
-export default function ProjectPage({ params }: ProjectPageProps) {
+export default function ProjectPage() {
+  const params = useParams();
   const tender: TenderDetails = {
-    id: params.id,
+    id: params.id as string,
     title: "Sample Tender Title",
     referenceCode: "TND-REF-001",
     client: "Sample Procuring Entity",
