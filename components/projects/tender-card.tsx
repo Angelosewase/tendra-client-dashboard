@@ -1,22 +1,22 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
+import * as React from "react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible"
+} from "@/components/ui/collapsible";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
 import {
   Calendar,
   DollarSign,
@@ -37,38 +37,39 @@ import {
   Play,
   Paperclip,
   CheckCheck,
-} from "lucide-react"
+} from "lucide-react";
+import Link from "next/link";
 
 export interface Tender {
-  id: string
-  title: string
-  referenceCode: string
-  procuringEntity: string
-  sector: string
-  publishedDate: string
-  submissionDeadline: string
-  daysLeft: number
-  estimatedValue: number
-  currency: string
-  status: string
-  progress: number
-  nextStep?: string
-  documentsCount: number
-  requiredDocuments: string[]
-  notes?: string
+  id: string;
+  title: string;
+  referenceCode: string;
+  procuringEntity: string;
+  sector: string;
+  publishedDate: string;
+  submissionDeadline: string;
+  daysLeft: number;
+  estimatedValue: number;
+  currency: string;
+  status: string;
+  progress: number;
+  nextStep?: string;
+  documentsCount: number;
+  requiredDocuments: string[];
+  notes?: string;
 }
 
 interface TenderCardProps {
-  tender: Tender
-  isSelected: boolean
-  onSelect: (id: string, selected: boolean) => void
-  statusColors: Record<string, string>
-  onView: (id: string) => void
-  onEdit: (id: string) => void
-  onComplete: (id: string) => void
-  onDelete: (id: string) => void
-  onUploadDocument?: (id: string) => void
-  onStartNextStep?: (id: string) => void
+  tender: Tender;
+  isSelected: boolean;
+  onSelect: (id: string, selected: boolean) => void;
+  statusColors: Record<string, string>;
+  onView: (id: string) => void;
+  onEdit: (id: string) => void;
+  onComplete: (id: string) => void;
+  onDelete: (id: string) => void;
+  onUploadDocument?: (id: string) => void;
+  onStartNextStep?: (id: string) => void;
 }
 
 export function TenderCard({
@@ -83,28 +84,38 @@ export function TenderCard({
   onUploadDocument,
   onStartNextStep,
 }: TenderCardProps) {
-  const [isExpanded, setIsExpanded] = React.useState(false)
+  const [isExpanded, setIsExpanded] = React.useState(false);
 
   // Determine urgency level
   const getUrgencyLevel = () => {
-    if (tender.status === "Awarded" || tender.status === "Lost" || tender.status === "Archived" || tender.status === "Trashed") {
-      return null
+    if (
+      tender.status === "Awarded" ||
+      tender.status === "Lost" ||
+      tender.status === "Archived" ||
+      tender.status === "Trashed"
+    ) {
+      return null;
     }
-    if (tender.daysLeft < 0) return "overdue"
-    if (tender.daysLeft <= 3) return "critical"
-    if (tender.daysLeft <= 7) return "urgent"
-    if (tender.daysLeft <= 14) return "warning"
-    return null
-  }
+    if (tender.daysLeft < 0) return "overdue";
+    if (tender.daysLeft <= 3) return "critical";
+    if (tender.daysLeft <= 7) return "urgent";
+    if (tender.daysLeft <= 14) return "warning";
+    return null;
+  };
 
-  const urgencyLevel = getUrgencyLevel()
-  const hasDocumentGap = tender.documentsCount < tender.requiredDocuments.length
-  const isActive = tender.status !== "Awarded" && tender.status !== "Lost" && tender.status !== "Archived" && tender.status !== "Trashed"
+  const urgencyLevel = getUrgencyLevel();
+  const hasDocumentGap =
+    tender.documentsCount < tender.requiredDocuments.length;
+  const isActive =
+    tender.status !== "Awarded" &&
+    tender.status !== "Lost" &&
+    tender.status !== "Archived" &&
+    tender.status !== "Trashed";
 
   // Calculate primary action
   const getPrimaryAction = () => {
-    if (!isActive) return null
-    
+    if (!isActive) return null;
+
     if (urgencyLevel === "overdue" || urgencyLevel === "critical") {
       if (hasDocumentGap) {
         return {
@@ -112,14 +123,14 @@ export function TenderCard({
           icon: Upload,
           action: () => onUploadDocument?.(tender.id),
           variant: "destructive" as const,
-        }
+        };
       }
       return {
         label: "Review & Submit",
         icon: CheckCircle,
         action: () => onComplete(tender.id),
         variant: "destructive" as const,
-      }
+      };
     }
 
     if (hasDocumentGap) {
@@ -128,7 +139,7 @@ export function TenderCard({
         icon: Paperclip,
         action: () => onUploadDocument?.(tender.id),
         variant: "default" as const,
-      }
+      };
     }
 
     if (tender.nextStep) {
@@ -137,17 +148,17 @@ export function TenderCard({
         icon: Play,
         action: () => onStartNextStep?.(tender.id),
         variant: "default" as const,
-      }
+      };
     }
 
-    return null
-  }
+    return null;
+  };
 
-  const primaryAction = getPrimaryAction()
+  const primaryAction = getPrimaryAction();
 
   // Get urgency indicator
   const getUrgencyIndicator = () => {
-    if (!urgencyLevel) return null
+    if (!urgencyLevel) return null;
 
     const configs = {
       overdue: {
@@ -178,12 +189,12 @@ export function TenderCard({
         bgColor: "bg-amber-50 dark:bg-amber-950/30",
         borderColor: "border-amber-200 dark:border-amber-800",
       },
-    }
+    };
 
-    return configs[urgencyLevel]
-  }
+    return configs[urgencyLevel];
+  };
 
-  const urgencyIndicator = getUrgencyIndicator()
+  const urgencyIndicator = getUrgencyIndicator();
 
   return (
     <Card
@@ -198,15 +209,22 @@ export function TenderCard({
         <div className={`${urgencyIndicator.bgColor} px-4 py-1.5`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <AlertCircle className={`h-4 w-4 ${urgencyIndicator.textColor}`} />
-              <span className={`text-sm font-medium ${urgencyIndicator.textColor}`}>
-                {urgencyIndicator.text === "Overdue" ? "Deadline Passed" : `Deadline: ${urgencyIndicator.text}`}
+              <AlertCircle
+                className={`h-4 w-4 ${urgencyIndicator.textColor}`}
+              />
+              <span
+                className={`text-sm font-medium ${urgencyIndicator.textColor}`}
+              >
+                {urgencyIndicator.text === "Overdue"
+                  ? "Deadline Passed"
+                  : `Deadline: ${urgencyIndicator.text}`}
               </span>
               {hasDocumentGap && (
                 <>
                   <span className={urgencyIndicator.textColor}>•</span>
                   <span className={`text-sm ${urgencyIndicator.textColor}`}>
-                    {tender.requiredDocuments.length - tender.documentsCount} documents missing
+                    {tender.requiredDocuments.length - tender.documentsCount}{" "}
+                    documents missing
                   </span>
                 </>
               )}
@@ -230,7 +248,9 @@ export function TenderCard({
         <div className="flex items-start gap-2.5">
           <Checkbox
             checked={isSelected}
-            onCheckedChange={(checked) => onSelect(tender.id, checked as boolean)}
+            onCheckedChange={(checked) =>
+              onSelect(tender.id, checked as boolean)
+            }
             className="mt-1"
             onClick={(e) => e.stopPropagation()}
           />
@@ -252,6 +272,26 @@ export function TenderCard({
                 >
                   {tender.status}
                 </Badge>
+                <Link
+                  href={`/projects/${tender.id}`}
+                  className="inline-flex items-center underline text-primary hover:text-primary/80 focus:outline-none focus:underline ml-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  View
+                  <svg
+                    className="ml-1 h-4 w-8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    viewBox="0 0 16 16"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M4 8h8m-3-3 3 3-3 3"
+                    />
+                  </svg>
+                </Link>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
@@ -268,7 +308,9 @@ export function TenderCard({
                       Edit
                     </DropdownMenuItem>
                     {onUploadDocument && isActive && (
-                      <DropdownMenuItem onClick={() => onUploadDocument(tender.id)}>
+                      <DropdownMenuItem
+                        onClick={() => onUploadDocument(tender.id)}
+                      >
                         <Upload className="h-4 w-4 mr-2" />
                         Upload Documents
                       </DropdownMenuItem>
@@ -315,14 +357,18 @@ export function TenderCard({
             <p className="font-medium text-sm">
               {new Date(tender.submissionDeadline).toLocaleDateString()}
             </p>
-            <p className={`text-xs font-medium ${
-              urgencyLevel === "overdue" || urgencyLevel === "critical"
-                ? "text-red-600 dark:text-red-400"
-                : urgencyLevel === "urgent"
-                ? "text-orange-600 dark:text-orange-400"
-                : "text-muted-foreground"
-            }`}>
-              {tender.daysLeft < 0 ? `${Math.abs(tender.daysLeft)} days overdue` : `${tender.daysLeft} days left`}
+            <p
+              className={`text-xs font-medium ${
+                urgencyLevel === "overdue" || urgencyLevel === "critical"
+                  ? "text-red-600 dark:text-red-400"
+                  : urgencyLevel === "urgent"
+                  ? "text-orange-600 dark:text-orange-400"
+                  : "text-muted-foreground"
+              }`}
+            >
+              {tender.daysLeft < 0
+                ? `${Math.abs(tender.daysLeft)} days overdue`
+                : `${tender.daysLeft} days left`}
             </p>
           </div>
 
@@ -348,15 +394,19 @@ export function TenderCard({
               {tender.documentsCount === tender.requiredDocuments.length ? (
                 <CheckCheck className="h-4 w-4 text-green-600" />
               ) : (
-                <Badge variant="outline" className="text-xs border-amber-500 text-amber-700 dark:text-amber-400">
-                  {tender.requiredDocuments.length - tender.documentsCount} missing
+                <Badge
+                  variant="outline"
+                  className="text-xs border-amber-500 text-amber-700 dark:text-amber-400"
+                >
+                  {tender.requiredDocuments.length - tender.documentsCount}{" "}
+                  missing
                 </Badge>
               )}
             </div>
             {tender.progress > 0 && (
               <div className="mt-1">
                 <div className="h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                  <div 
+                  <div
                     className="h-full bg-primary transition-all duration-300"
                     style={{ width: `${tender.progress}%` }}
                   />
@@ -373,8 +423,12 @@ export function TenderCard({
               <div className="flex items-center gap-2">
                 <ArrowRight className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 <div>
-                  <p className="text-xs text-blue-700 dark:text-blue-400 font-medium">Next Step</p>
-                  <p className="text-sm font-semibold text-blue-900 dark:text-blue-300">{tender.nextStep}</p>
+                  <p className="text-xs text-blue-700 dark:text-blue-400 font-medium">
+                    Next Step
+                  </p>
+                  <p className="text-sm font-semibold text-blue-900 dark:text-blue-300">
+                    {tender.nextStep}
+                  </p>
                 </div>
               </div>
               <Button
@@ -447,16 +501,19 @@ export function TenderCard({
             {tender.requiredDocuments.length > 0 && (
               <div className="space-y-2">
                 <div className="text-xs font-medium text-muted-foreground">
-                  Required Documents ({tender.documentsCount}/{tender.requiredDocuments.length} completed)
+                  Required Documents ({tender.documentsCount}/
+                  {tender.requiredDocuments.length} completed)
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {tender.requiredDocuments.map((doc, index) => (
-                    <Badge 
-                      key={doc} 
-                      variant={index < tender.documentsCount ? "default" : "outline"}
+                    <Badge
+                      key={doc}
+                      variant={
+                        index < tender.documentsCount ? "default" : "outline"
+                      }
                       className={`text-xs py-0.5 ${
-                        index < tender.documentsCount 
-                          ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 border-green-300" 
+                        index < tender.documentsCount
+                          ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 border-green-300"
                           : ""
                       }`}
                     >
@@ -480,5 +537,5 @@ export function TenderCard({
         </Collapsible>
       </CardContent>
     </Card>
-  )
+  );
 }
