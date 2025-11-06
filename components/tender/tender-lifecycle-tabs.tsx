@@ -96,8 +96,8 @@ export default function TenderLifecycleTabs({ tender }: TenderLifecycleTabsProps
   }, []);
 
   return (
-    <Tabs defaultValue={tabsConfig[0].id} className="inline-block">
-      <div className="relative">
+    <Tabs defaultValue={tabsConfig[0].id} className="inline-block w-full">
+      <div className="sticky top-20 z-30 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/75 py-1">
         <div
           ref={tabsContainerRef}
           className={`relative flex items-center gap-1 overflow-x-auto pb-2 scrollbar-hide ${

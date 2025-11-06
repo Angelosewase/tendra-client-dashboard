@@ -19,8 +19,19 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     status: "Draft",
     submissionDeadline: new Date().toISOString(),
     publishedDate: new Date().toISOString(),
+    clarificationDeadline: new Date().toISOString(),
+    openingDate: new Date().toISOString(),
+    evaluationDate: new Date().toISOString(),
+    awardDate: new Date().toISOString(),
+    tenderType: "Open Bidding",
+    country: "Rwanda",
+    region: "Kigali / Gasabo",
+    description:
+      "Procurement of services to deliver and support enterprise software for revenue management.",
     progress: 45,
     phase: "Planning",
+    notes:
+      "Engage finance team for budget validation before moving to submission stage.",
   };
 
   return (
