@@ -1,0 +1,31 @@
+export type TenderLifecycleStatus =
+  | "Draft"
+  | "Preparation"
+  | "Ready"
+  | "Submitted"
+  | "Awarded"
+  | "Lost"
+  | "Cancelled"
+  | "Archived"
+  | "Trashed";
+
+export interface TenderDetails {
+  id: string;
+  title: string;
+  referenceCode: string;
+  client: string;
+  category: string;
+  value: number;
+  currency: string;
+  status: TenderLifecycleStatus;
+  submissionDeadline: string;
+  publishedDate?: string;
+  progress?: number;
+  phase?: string;
+  notes?: string;
+}
+
+export interface TenderTabProps {
+  tender: TenderDetails;
+}
+
