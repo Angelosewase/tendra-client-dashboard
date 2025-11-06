@@ -26,6 +26,7 @@ import { Pagination } from "./pagination";
 import { BulkActionsBar } from "./bulk-actions-bar";
 import { TenderCard, Tender } from "./tender-card";
 import { TenderTableRow } from "./tender-table-row";
+import { useRouter } from "next/navigation";
 
 // Mock data - replace with actual data source
 const mockTenders: Tender[] = [
@@ -243,7 +244,7 @@ const Tenders = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-
+  const router = useRouter();
   // Get unique sectors from tenders
   const availableSectors = useMemo(() => {
     const sectors = new Set(mockTenders.map((t) => t.sector));
@@ -417,12 +418,16 @@ const Tenders = () => {
     // Implement create logic
   };
 
+  function handleCreateNewTender() {
+    router.push("/projects/create");
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container max-w-7xl mx-auto p-6 space-y-4">
         <div className="w-full flex justify-between">
           <h1 className="text-2xl font-bold">My tenders</h1>
-          <Button className="">
+          <Button className="" onClick={handleCreateNewTender}>
             <Plus className="h-4 w-4 mr-2" />
             Create New Tender
           </Button>
