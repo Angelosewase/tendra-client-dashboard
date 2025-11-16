@@ -58,15 +58,15 @@ const data = {
   ],
   projects: [
     {
-      name: "Design Engineering",
+      name: "Supply of it equipment",
       url: "#",
     },
     {
-      name: "Sales & Marketing",
+      name: "Road construction -souther province ",
       url: "#",
     },
     {
-      name: "Travel",
+      name: "Medical supplies and equipment",
       url: "#",
     },
   ],

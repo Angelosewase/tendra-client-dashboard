@@ -56,7 +56,6 @@ export function NavProjects({
           <SidebarMenuItem key={project.name}>
             <SidebarMenuButton asChild tooltip={project.name} className="py-3 min-h-10 my-0.5">
               <a href={project.url} className="flex items-center gap-2">
-                {/* Avatar */}
                 <div
                   className="w-5 h-5 flex items-center justify-center text-lg rounded font-bold text-white min-h-8 min-w-8 shrink-0"
                   style={{
