@@ -165,11 +165,8 @@ export function IssuesRisks({ items = defaultItems }: IssuesRisksProps) {
   ];
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Issues & Risks Register</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Card className="p-0 border-none shadow-none">
+      <CardContent className="p-0">
         <TableProvider columns={columns} data={items}>
           <TableHeader>
             {({ headerGroup }) => (

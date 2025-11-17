@@ -39,6 +39,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { SearchBar } from "@/components/projects/search-bar";
 import { Pagination } from "@/components/projects/pagination";
 import { DateRangeFilter } from "@/components/projects/date-range-filter";
@@ -162,6 +172,8 @@ export function MilestonesManager({ milestones: initialMilestones = defaultMiles
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editingMilestone, setEditingMilestone] = useState<Milestone | null>(null);
   const [formData, setFormData] = useState({
     title: "",
@@ -243,8 +255,15 @@ export function MilestonesManager({ milestones: initialMilestones = defaultMiles
   };
 
   const handleDeleteMilestone = (id: string) => {
-    if (confirm("Are you sure you want to delete this milestone?")) {
-      setMilestones(milestones.filter((m) => m.id !== id));
+    setDeletingId(id);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (deletingId) {
+      setMilestones(milestones.filter((m) => m.id !== deletingId));
+      setDeleteDialogOpen(false);
+      setDeletingId(null);
     }
   };
 
@@ -655,6 +674,23 @@ export function MilestonesManager({ milestones: initialMilestones = defaultMiles
           )}
         </div>
       </CardContent>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the milestone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setDeletingId(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }
