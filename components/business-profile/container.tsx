@@ -18,7 +18,7 @@ import StaffInfo from "@/components/business-profile/staff-info";
 
 const tabs = [
   {
-    id: "company-information",
+    id: "company-informa",
     label: "Company",
     icon: Building2,
     component: CompanyInformationTab,
