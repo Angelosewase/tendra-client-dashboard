@@ -44,15 +44,55 @@ import {
   type GanttFeature,
   type GanttStatus,
 } from "@/components/kibo-ui/gantt";
-import { BarChart3, TableIcon, Plus } from "lucide-react";
+import {
+  BarChart3,
+  TableIcon,
+  Plus,
+  Rocket,
+  ShoppingCart,
+  FileCheck,
+  Truck,
+  CheckCircle2,
+  FileText,
+  Shield,
+  CheckSquare,
+  Edit,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 
 interface ExecutionPhase extends GanttFeature {
   description?: string;
+  icon?: LucideIcon;
+  phaseColor?: string;
 }
 
 interface ExecutionRoadmapProps {
   phases?: ExecutionPhase[];
 }
+
+// Phase type configuration with icons and colors
+const phaseConfig: Record<string, { icon: LucideIcon; color: string }> = {
+  mobilization: { icon: Rocket, color: "#8b5cf6" },
+  procurement: { icon: ShoppingCart, color: "#3b82f6" },
+  "internal review": { icon: FileCheck, color: "#f59e0b" },
+  delivery: { icon: Truck, color: "#10b981" },
+  "user acceptance testing": { icon: CheckCircle2, color: "#06b6d4" },
+  reporting: { icon: FileText, color: "#6366f1" },
+  audit: { icon: Shield, color: "#ef4444" },
+  "close-out": { icon: CheckSquare, color: "#14b8a6" },
+};
+
+const getPhaseConfig = (phaseName: string) => {
+  const key = phaseName.toLowerCase();
+  return (
+    phaseConfig[key] ||
+    Object.entries(phaseConfig).find(([k]) => key.includes(k))?.[1] || {
+      icon: CheckSquare,
+      color: "#6b7280",
+    }
+  );
+};
 
 const defaultPhases: ExecutionPhase[] = [
   {
@@ -62,6 +102,7 @@ const defaultPhases: ExecutionPhase[] = [
     endAt: new Date(2024, 0, 30),
     status: { id: "completed", name: "Completed", color: "#22c55e" },
     description: "Initial setup and resource allocation",
+    ...getPhaseConfig("Mobilization"),
   },
   {
     id: "phase-2",
@@ -70,68 +111,89 @@ const defaultPhases: ExecutionPhase[] = [
     endAt: new Date(2024, 2, 15),
     status: { id: "in-progress", name: "In Progress", color: "#3b82f6" },
     description: "Sourcing and acquiring resources",
+    ...getPhaseConfig("Procurement"),
   },
   {
     id: "phase-3",
     name: "Internal Review",
     startAt: new Date(2024, 2, 12),
     endAt: new Date(2024, 2, 25),
-    status: { id: "pending", name: "Pending", color: "#e5e7eb" },
+    status: { id: "pending", name: "Pending", color: "#f59e0b" },
     description: "Internal quality checks and approvals",
+    ...getPhaseConfig("Internal Review"),
   },
   {
     id: "phase-4",
     name: "Delivery",
     startAt: new Date(2024, 2, 24),
     endAt: new Date(2024, 5, 30),
-    status: { id: "pending", name: "Pending", color: "#e5e7eb" },
+    status: { id: "pending", name: "Pending", color: "#10b981" },
     description: "Main delivery and implementation",
+    ...getPhaseConfig("Delivery"),
   },
   {
     id: "phase-5",
     name: "User Acceptance Testing",
     startAt: new Date(2024, 6, 1),
     endAt: new Date(2024, 6, 8),
-    status: { id: "pending", name: "Pending", color: "#e5e7eb" },
+    status: { id: "pending", name: "Pending", color: "#06b6d4" },
     description: "Client/user acceptance and validation",
+    ...getPhaseConfig("User Acceptance Testing"),
   },
   {
     id: "phase-6",
     name: "Reporting",
     startAt: new Date(2024, 6, 2),
     endAt: new Date(2024, 6, 15),
-    status: { id: "pending", name: "Pending", color: "#e5e7eb" },
+    status: { id: "pending", name: "Pending", color: "#6366f1" },
     description: "Progress reporting and documentation",
+    ...getPhaseConfig("Reporting"),
   },
   {
     id: "phase-7",
     name: "Audit",
     startAt: new Date(2024, 6, 10),
     endAt: new Date(2024, 6, 20),
-    status: { id: "pending", name: "Pending", color: "#e5e7eb" },
+    status: { id: "pending", name: "Pending", color: "#ef4444" },
     description: "External and internal audit of processes",
+    ...getPhaseConfig("Audit"),
   },
   {
     id: "phase-8",
     name: "Close-out",
     startAt: new Date(2024, 6, 21),
     endAt: new Date(2024, 6, 30),
-    status: { id: "pending", name: "Pending", color: "#e5e7eb" },
+    status: { id: "pending", name: "Pending", color: "#14b8a6" },
     description: "Final acceptance and closure",
+    ...getPhaseConfig("Close-out"),
   },
 ];
 
 const statusOptions: GanttStatus[] = [
-  { id: "pending", name: "Pending", color: "#e5e7eb" },
+  { id: "pending", name: "Pending", color: "#f59e0b" },
   { id: "in-progress", name: "In Progress", color: "#3b82f6" },
   { id: "completed", name: "Completed", color: "#22c55e" },
 ];
 
-export function ExecutionRoadmap({ phases: initialPhases = defaultPhases }: ExecutionRoadmapProps) {
+export function ExecutionRoadmap({
+  phases: initialPhases = defaultPhases,
+}: ExecutionRoadmapProps) {
   const [viewMode, setViewMode] = useState<"roadmap" | "table">("roadmap");
   const [phases, setPhases] = useState<ExecutionPhase[]>(initialPhases);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [selectedPhase, setSelectedPhase] = useState<ExecutionPhase | null>(
+    null
+  );
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [newPhase, setNewPhase] = useState({
+    name: "",
+    description: "",
+    startAt: "",
+    endAt: "",
+    statusId: "pending",
+  });
+  const [editPhase, setEditPhase] = useState({
     name: "",
     description: "",
     startAt: "",
@@ -156,7 +218,9 @@ export function ExecutionRoadmap({ phases: initialPhases = defaultPhases }: Exec
       return;
     }
 
-    const selectedStatus = statusOptions.find((s) => s.id === newPhase.statusId) || statusOptions[0];
+    const selectedStatus =
+      statusOptions.find((s) => s.id === newPhase.statusId) || statusOptions[0];
+    const config = getPhaseConfig(newPhase.name);
     const phase: ExecutionPhase = {
       id: `phase-${Date.now()}`,
       name: newPhase.name,
@@ -164,6 +228,7 @@ export function ExecutionRoadmap({ phases: initialPhases = defaultPhases }: Exec
       startAt: new Date(newPhase.startAt),
       endAt: new Date(newPhase.endAt),
       status: selectedStatus,
+      ...config,
     };
 
     setPhases([...phases, phase]);
@@ -175,6 +240,60 @@ export function ExecutionRoadmap({ phases: initialPhases = defaultPhases }: Exec
       statusId: "pending",
     });
     setIsAddDialogOpen(false);
+  };
+
+  const handleUpdatePhase = () => {
+    if (!selectedPhase || !editPhase.name || !editPhase.startAt || !editPhase.endAt) {
+      return;
+    }
+
+    const selectedStatus =
+      statusOptions.find((s) => s.id === editPhase.statusId) || statusOptions[0];
+    const config = getPhaseConfig(editPhase.name);
+    
+    setPhases(
+      phases.map((phase) =>
+        phase.id === selectedPhase.id
+          ? {
+              ...phase,
+              name: editPhase.name,
+              description: editPhase.description,
+              startAt: new Date(editPhase.startAt),
+              endAt: new Date(editPhase.endAt),
+              status: selectedStatus,
+              ...config,
+            }
+          : phase
+      )
+    );
+    
+    setIsEditMode(false);
+    setSelectedPhase(null);
+  };
+
+  const handleDeletePhase = () => {
+    if (!selectedPhase) return;
+    
+    setPhases(phases.filter((phase) => phase.id !== selectedPhase.id));
+    setIsDeleteDialogOpen(false);
+    setSelectedPhase(null);
+  };
+
+  const handleEditClick = () => {
+    if (!selectedPhase) return;
+    
+    setEditPhase({
+      name: selectedPhase.name,
+      description: selectedPhase.description || "",
+      startAt: selectedPhase.startAt.toISOString().split("T")[0],
+      endAt: selectedPhase.endAt.toISOString().split("T")[0],
+      statusId: selectedPhase.status.id,
+    });
+    setIsEditMode(true);
+  };
+
+  const handleDeleteClick = () => {
+    setIsDeleteDialogOpen(true);
   };
 
   const formatDate = (date: Date) => {
@@ -191,6 +310,26 @@ export function ExecutionRoadmap({ phases: initialPhases = defaultPhases }: Exec
       color: status.color,
       borderColor: status.color,
     };
+  };
+
+  const calculateProgress = (phase: ExecutionPhase) => {
+    const now = new Date();
+    const start = phase.startAt.getTime();
+    const end = phase.endAt.getTime();
+    const current = now.getTime();
+
+    if (current < start) return 0;
+    if (current > end) return 100;
+    return Math.round(((current - start) / (end - start)) * 100);
+  };
+
+  const getDaysRemaining = (phase: ExecutionPhase) => {
+    const now = new Date();
+    const end = phase.endAt.getTime();
+    const current = now.getTime();
+    const diff = end - current;
+    const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+    return days;
   };
 
   return (
@@ -290,7 +429,7 @@ export function ExecutionRoadmap({ phases: initialPhases = defaultPhases }: Exec
                     setNewPhase({ ...newPhase, statusId: value })
                   }
                 >
-                  <SelectTrigger id="phase-status">
+                  <SelectTrigger id="phase-status" className="w-full">
                     <SelectValue placeholder="Select status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -316,6 +455,317 @@ export function ExecutionRoadmap({ phases: initialPhases = defaultPhases }: Exec
         </Dialog>
       </div>
 
+      {/* Phase Details Dialog */}
+      {selectedPhase && (
+        <Dialog
+          open={!!selectedPhase && !isDeleteDialogOpen}
+          onOpenChange={(open) => {
+            if (!open) {
+              setSelectedPhase(null);
+              setIsEditMode(false);
+            }
+          }}
+        >
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="flex h-10 w-10 items-center justify-center rounded-lg shadow-sm"
+                    style={{
+                      backgroundColor: `${
+                        selectedPhase.phaseColor || selectedPhase.status.color
+                      }20`,
+                      color:
+                        selectedPhase.phaseColor || selectedPhase.status.color,
+                    }}
+                  >
+                    {selectedPhase.icon && (
+                      <selectedPhase.icon className="h-5 w-5" />
+                    )}
+                  </div>
+                  <div>
+                    <DialogTitle className="text-xl">
+                      {isEditMode ? "Edit Phase" : selectedPhase.name}
+                    </DialogTitle>
+                    <DialogDescription className="mt-1">
+                      {isEditMode
+                        ? "Update phase details and timeline"
+                        : "Phase execution details and timeline"}
+                    </DialogDescription>
+                  </div>
+                </div>
+                {!isEditMode && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleEditClick}
+                    >
+                      <Edit className="h-4 w-4 mr-2" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={handleDeleteClick}
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </DialogHeader>
+            <div className="space-y-6 py-4">
+              {isEditMode ? (
+                /* Edit Form */
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-phase-name">Phase Name *</Label>
+                    <Input
+                      id="edit-phase-name"
+                      placeholder="Enter phase name"
+                      value={editPhase.name}
+                      onChange={(e) =>
+                        setEditPhase({ ...editPhase, name: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-phase-description">Description</Label>
+                    <Textarea
+                      id="edit-phase-description"
+                      placeholder="Enter phase description (optional)"
+                      value={editPhase.description}
+                      onChange={(e) =>
+                        setEditPhase({
+                          ...editPhase,
+                          description: e.target.value,
+                        })
+                      }
+                      rows={3}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-phase-start">Start Date *</Label>
+                      <Input
+                        id="edit-phase-start"
+                        type="date"
+                        value={editPhase.startAt}
+                        onChange={(e) =>
+                          setEditPhase({
+                            ...editPhase,
+                            startAt: e.target.value,
+                          })
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-phase-end">End Date *</Label>
+                      <Input
+                        id="edit-phase-end"
+                        type="date"
+                        value={editPhase.endAt}
+                        onChange={(e) =>
+                          setEditPhase({
+                            ...editPhase,
+                            endAt: e.target.value,
+                          })
+                        }
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-phase-status">Status</Label>
+                    <Select
+                      value={editPhase.statusId}
+                      onValueChange={(value) =>
+                        setEditPhase({ ...editPhase, statusId: value })
+                      }
+                    >
+                      <SelectTrigger id="edit-phase-status" className="w-full">
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {statusOptions.map((status) => (
+                          <SelectItem key={status.id} value={status.id}>
+                            {status.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Description */}
+                  {selectedPhase.description && (
+                    <div className="space-y-2">
+                      <h3 className="text-sm font-semibold text-foreground">
+                        Description
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        {selectedPhase.description}
+                      </p>
+                    </div>
+                  )}
+
+              {/* Status and Progress */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Status
+                  </h3>
+                  <span
+                    className="inline-flex items-center rounded-full px-3 py-1.5 text-sm font-medium border"
+                    style={getStatusBadgeColor(selectedPhase.status)}
+                  >
+                    {selectedPhase.status.name}
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Progress
+                  </h3>
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>{calculateProgress(selectedPhase)}%</span>
+                      <span>
+                        {getDaysRemaining(selectedPhase)} days remaining
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{
+                          width: `${calculateProgress(selectedPhase)}%`,
+                          backgroundColor: selectedPhase.status.color,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Timeline Information */}
+              <div className="space-y-4">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Timeline
+                </h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2 p-3 rounded-lg border bg-muted/30">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Start Date
+                    </p>
+                    <p className="text-sm font-semibold">
+                      {formatDate(selectedPhase.startAt)}
+                    </p>
+                  </div>
+                  <div className="space-y-2 p-3 rounded-lg border bg-muted/30">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      End Date
+                    </p>
+                    <p className="text-sm font-semibold">
+                      {formatDate(selectedPhase.endAt)}
+                    </p>
+                  </div>
+                </div>
+                <div className="p-3 rounded-lg border bg-muted/30">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">
+                    Duration
+                  </p>
+                  <p className="text-sm font-semibold">
+                    {Math.ceil(
+                      (selectedPhase.endAt.getTime() -
+                        selectedPhase.startAt.getTime()) /
+                        (1000 * 60 * 60 * 24)
+                    )}{" "}
+                    days
+                  </p>
+                </div>
+              </div>
+
+              {/* Additional Information */}
+              <div className="space-y-2 pt-2 border-t">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Phase Information
+                </h3>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <p className="text-muted-foreground">Phase ID</p>
+                    <p className="font-medium">{selectedPhase.id}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Phase Type</p>
+                    <p className="font-medium capitalize">
+                      {selectedPhase.name.toLowerCase().replace(/\s+/g, " ")}
+                    </p>
+                  </div>
+                </div>
+              </div>
+                </>
+              )}
+            </div>
+            <DialogFooter>
+              {isEditMode ? (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setIsEditMode(false);
+                      setEditPhase({
+                        name: "",
+                        description: "",
+                        startAt: "",
+                        endAt: "",
+                        statusId: "pending",
+                      });
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button onClick={handleUpdatePhase}>Update Phase</Button>
+                </>
+              ) : (
+                <Button variant="outline" onClick={() => setSelectedPhase(null)}>
+                  Close
+                </Button>
+              )}
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Phase</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete "{selectedPhase?.name}"? This
+              action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsDeleteDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDeletePhase}>
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Content */}
       {viewMode === "roadmap" ? (
         <Card className="shadow-none p-0 -ml-8 -mr-8 border-none">
@@ -323,22 +773,104 @@ export function ExecutionRoadmap({ phases: initialPhases = defaultPhases }: Exec
             <div className="h-[95vh] w-full">
               <GanttProvider range="monthly" zoom={100}>
                 <GanttSidebar>
-                  {Object.entries(groupedPhases).map(([groupName, groupPhases]) => (
-                    <GanttSidebarGroup key={groupName} name={groupName}>
-                      {groupPhases.map((phase) => (
-                        <GanttSidebarItem key={phase.id} feature={phase} />
-                      ))}
-                    </GanttSidebarGroup>
-                  ))}
+                  {Object.entries(groupedPhases).map(
+                    ([groupName, groupPhases]) => (
+                      <GanttSidebarGroup key={groupName} name={groupName}>
+                        {groupPhases.map((phase) => {
+                          const phaseData = phases.find(
+                            (p) => p.id === phase.id
+                          ) as ExecutionPhase | undefined;
+                          const Icon = phaseData?.icon || CheckSquare;
+                          const phaseColor =
+                            phaseData?.phaseColor || phase.status.color;
+                          return (
+                            <div key={phase.id} className="relative group">
+                              <GanttSidebarItem
+                                feature={phase}
+                                className="pl-10"
+                              />
+                              <div
+                                className="absolute left-2.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-md shadow-sm transition-all g"
+                                style={{
+                                  backgroundColor: `${phaseColor}20`,
+                                  color: phaseColor,
+                                  border: `1px solid ${phaseColor}40`,
+                                }}
+                              >
+                                <Icon className="h-3.5 w-3.5" />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </GanttSidebarGroup>
+                    )
+                  )}
                 </GanttSidebar>
                 <GanttTimeline>
                   <GanttHeader />
                   <GanttFeatureList>
-                    {Object.entries(groupedPhases).map(([groupName, groupPhases]) => (
-                      <GanttFeatureListGroup key={groupName}>
-                        <GanttFeatureRow features={groupPhases} />
-                      </GanttFeatureListGroup>
-                    ))}
+                    {Object.entries(groupedPhases).map(
+                      ([groupName, groupPhases]) => (
+                        <GanttFeatureListGroup key={groupName}>
+                          <GanttFeatureRow
+                            features={groupPhases}
+                            getFeatureStyles={(feature) => {
+                              const phase = phases.find(
+                                (p) => p.id === feature.id
+                              ) as ExecutionPhase | undefined;
+                              const phaseColor =
+                                phase?.phaseColor || feature.status.color;
+                              return {
+                                borderColor: phaseColor,
+                                backgroundColor: `${phaseColor}15`,
+                                boxShadow: `0 1px 3px ${phaseColor}20`,
+                                onItemClick: () =>
+                                  phase && setSelectedPhase(phase),
+                              };
+                            }}
+                            children={(feature) => {
+                              const phase = phases.find(
+                                (p) => p.id === feature.id
+                              ) as ExecutionPhase | undefined;
+                              const Icon = phase?.icon || CheckSquare;
+                              const phaseColor =
+                                phase?.phaseColor || feature.status.color;
+
+                              return (
+                                <div className="flex h-full w-full items-center gap-2 rounded-md transition-all  cursor-pointer min-h-12">
+                                  <div
+                                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md shadow-sm"
+                                    style={{
+                                      backgroundColor: `${phaseColor}20`,
+                                      color: phaseColor,
+                                    }}
+                                  >
+                                    <Icon className="h-3.5 w-3.5" />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="truncate text-xs font-semibold">
+                                      {feature.name}
+                                    </p>
+                                    {phase?.description && (
+                                      <p className="truncate text-[10px] text-muted-foreground mt-0.5">
+                                        {phase.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <div
+                                    className="h-2.5 w-2.5 shrink-0 rounded-full shadow-sm border-2 border-background"
+                                    style={{
+                                      backgroundColor: feature.status.color,
+                                    }}
+                                    title={feature.status.name}
+                                  />
+                                </div>
+                              );
+                            }}
+                          />
+                        </GanttFeatureListGroup>
+                      )
+                    )}
                   </GanttFeatureList>
                   <GanttToday />
                 </GanttTimeline>
@@ -348,11 +880,11 @@ export function ExecutionRoadmap({ phases: initialPhases = defaultPhases }: Exec
         </Card>
       ) : (
         <Card>
-          <CardContent className="p-0">
-            <div className="rounded-md border">
-              <Table>
+          <CardContent className="p-0 ">
+            <div className="rounded-md">
+              <Table >
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="p-3">
                     <TableHead>Phase Name</TableHead>
                     <TableHead>Description</TableHead>
                     <TableHead>Status</TableHead>
@@ -368,9 +900,28 @@ export function ExecutionRoadmap({ phases: initialPhases = defaultPhases }: Exec
                         (1000 * 60 * 60 * 24)
                     );
                     return (
-                      <TableRow key={phase.id}>
+                      <TableRow
+                        key={phase.id}
+                        className="cursor-pointer hover:bg-muted/50 transition-colors"
+                        onClick={() => setSelectedPhase(phase)}
+                      >
                         <TableCell className="font-medium">
-                          {phase.name}
+                          <div className="flex items-center gap-2">
+                            {phase.icon && (
+                              <div
+                                className="flex h-7 w-7 items-center justify-center rounded"
+                                style={{
+                                  backgroundColor: `${
+                                    phase.phaseColor || phase.status.color
+                                  }20`,
+                                  color: phase.phaseColor || phase.status.color,
+                                }}
+                              >
+                                <phase.icon className="h-4 w-4" />
+                              </div>
+                            )}
+                            <span>{phase.name}</span>
+                          </div>
                         </TableCell>
                         <TableCell className="text-muted-foreground">
                           {phase.description || "-"}
@@ -385,7 +936,9 @@ export function ExecutionRoadmap({ phases: initialPhases = defaultPhases }: Exec
                         </TableCell>
                         <TableCell>{formatDate(phase.startAt)}</TableCell>
                         <TableCell>{formatDate(phase.endAt)}</TableCell>
-                        <TableCell>{duration} days</TableCell>
+                        <TableCell>
+                          <span className="font-medium">{duration} days</span>
+                        </TableCell>
                       </TableRow>
                     );
                   })}
@@ -398,4 +951,3 @@ export function ExecutionRoadmap({ phases: initialPhases = defaultPhases }: Exec
     </div>
   );
 }
-

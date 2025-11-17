@@ -296,7 +296,7 @@ const GanttContext = createContext<GanttContextProps>({
   columnWidth: 50,
   headerHeight: 60,
   sidebarWidth: 300,
-  rowHeight: 36,
+  rowHeight: 52,
   onAddItem: undefined,
   placeholderLength: 2,
   timelineData: [],
@@ -324,7 +324,7 @@ export const GanttContentHeader: FC<GanttContentHeaderProps> = ({
     >
       <div>
         <div
-          className="sticky inline-flex whitespace-nowrap px-3 py-2 text-muted-foreground text-xs"
+          className="sticky inline-flex whitespace-nowrap px-3 py-2 text-muted-foreground "
           style={{
             left: "var(--gantt-sidebar-width)",
           }}
@@ -340,7 +340,7 @@ export const GanttContentHeader: FC<GanttContentHeaderProps> = ({
       >
         {Array.from({ length: columns }).map((_, index) => (
           <div
-            className="shrink-0 border-border/50 border-b py-1 text-center text-xs"
+            className="shrink-0 border-border/50 border-b py-1 text-center "
             key={`${id}-${index}`}
           >
             {renderHeaderItem(index)}
@@ -499,7 +499,7 @@ export const GanttSidebarItem: FC<GanttSidebarItemProps> = ({
   return (
     <div
       className={cn(
-        "relative flex items-center gap-2.5 p-2.5 text-xs hover:bg-secondary",
+        "relative flex items-center gap-2.5 p-2.5  hover:bg-secondary",
         className
       )}
       key={feature.id}
@@ -529,7 +529,7 @@ export const GanttSidebarItem: FC<GanttSidebarItemProps> = ({
 
 export const GanttSidebarHeader: FC = () => (
   <div
-    className="sticky top-0 z-10 flex shrink-0 items-end justify-between gap-2.5 border-border/50 border-b bg-backdrop/90 p-2.5 font-medium text-muted-foreground text-xs backdrop-blur-sm"
+    className="sticky top-0 z-10 flex shrink-0 items-end justify-between gap-2.5 border-border/50 border-b bg-backdrop/90 p-2.5 font-medium text-muted-foreground  backdrop-blur-sm"
     style={{ height: "var(--gantt-header-height)" }}
   >
     {/* <Checkbox className="shrink-0" /> */}
@@ -551,7 +551,7 @@ export const GanttSidebarGroup: FC<GanttSidebarGroupProps> = ({
 }) => (
   <div className={className}>
     <p
-      className="w-full truncate p-2.5 text-left font-medium text-muted-foreground text-xs"
+      className="w-full truncate p-2.5 text-left font-medium text-muted-foreground "
       style={{ height: "var(--gantt-row-height)" }}
     >
       {name}
@@ -735,13 +735,13 @@ export const GanttCreateMarkerTrigger: FC<GanttCreateMarkerTriggerProps> = ({
         style={{ transform: `translateX(${x}px)` }}
       >
         <button
-          className="z-50 inline-flex h-4 w-4 items-center justify-center rounded-full bg-card"
+          className="z-50 inline-flex h-4 w-4 items-center justify-center rounded-full bg-sidebar"
           onClick={handleClick}
           type="button"
         >
           <PlusIcon className="text-muted-foreground" size={12} />
         </button>
-        <div className="whitespace-nowrap rounded-full border border-border/50 bg-background/90 px-2 py-1 text-foreground text-xs backdrop-blur-lg">
+        <div className="whitespace-nowrap rounded-full border border-border/50 bg-background/90 px-2 py-1 text-foreground  backdrop-blur-lg">
           {formatDate(date, "MMM dd, yyyy")}
         </div>
       </div>
@@ -792,7 +792,7 @@ export const GanttFeatureDragHelper: FC<GanttFeatureDragHelperProps> = ({
       {date && (
         <div
           className={cn(
-            "-translate-x-1/2 absolute top-10 hidden whitespace-nowrap rounded-lg border border-border/50 bg-background/90 px-2 py-1 text-foreground text-xs backdrop-blur-lg group-hover:block",
+            "-translate-x-1/2 absolute top-10 hidden whitespace-nowrap rounded-lg border border-border/50 bg-background/90 px-2 py-1 text-foreground  backdrop-blur-lg group-hover:block",
             isPressed && "block"
           )}
         >
@@ -805,11 +805,21 @@ export const GanttFeatureDragHelper: FC<GanttFeatureDragHelperProps> = ({
 
 export type GanttFeatureItemCardProps = Pick<GanttFeature, "id"> & {
   children?: ReactNode;
+  borderColor?: string;
+  backgroundColor?: string;
+  boxShadow?: string;
+  className?: string;
+  onClick?: () => void;
 };
 
 export const GanttFeatureItemCard: FC<GanttFeatureItemCardProps> = ({
   id,
   children,
+  borderColor,
+  backgroundColor,
+  boxShadow,
+  className,
+  onClick,
 }) => {
   const [, setDragging] = useGanttDragging();
   const { attributes, listeners, setNodeRef } = useDraggable({ id });
@@ -817,16 +827,38 @@ export const GanttFeatureItemCard: FC<GanttFeatureItemCardProps> = ({
 
   useEffect(() => setDragging(isPressed), [isPressed, setDragging]);
 
+  const hasCustomStyles = borderColor || backgroundColor || boxShadow;
+
   return (
-    <Card className="h-full w-full rounded-md bg-background p-2 text-xs shadow-sm">
+    <Card
+      className={cn(
+        "h-full w-full rounded-md  shadow-sm transition-all",
+        hasCustomStyles ? "p-0 hover:shadow-md" : "bg-background p-2",
+        onClick && "cursor-pointer",
+        className
+      )}
+      style={{
+        ...(borderColor && { borderLeft: `4px solid ${borderColor}` }),
+        ...(backgroundColor && { backgroundColor }),
+        ...(boxShadow && { boxShadow }),
+      }}
+    >
       <div
         className={cn(
           "flex h-full w-full items-center justify-between gap-2 text-left",
+          hasCustomStyles && "px-2",
           isPressed && "cursor-grabbing"
         )}
         {...attributes}
         {...listeners}
         ref={setNodeRef}
+        onClick={(e) => {
+          // Only fire onClick if not dragging
+          if (!isPressed && onClick) {
+            e.stopPropagation();
+            onClick();
+          }
+        }}
       >
         {children}
       </div>
@@ -838,12 +870,20 @@ export type GanttFeatureItemProps = GanttFeature & {
   onMove?: (id: string, startDate: Date, endDate: Date | null) => void;
   children?: ReactNode;
   className?: string;
+  borderColor?: string;
+  backgroundColor?: string;
+  boxShadow?: string;
+  onItemClick?: () => void;
 };
 
 export const GanttFeatureItem: FC<GanttFeatureItemProps> = ({
   onMove,
   children,
   className,
+  borderColor,
+  backgroundColor,
+  boxShadow,
+  onItemClick,
   ...feature
 }) => {
   const [scrollX] = useGanttScrollX();
@@ -955,9 +995,15 @@ export const GanttFeatureItem: FC<GanttFeatureItemProps> = ({
           onDragStart={handleItemDragStart}
           sensors={[mouseSensor]}
         >
-          <GanttFeatureItemCard id={feature.id}>
+          <GanttFeatureItemCard
+            id={feature.id}
+            borderColor={borderColor}
+            backgroundColor={backgroundColor}
+            boxShadow={boxShadow}
+            onClick={onItemClick}
+          >
             {children ?? (
-              <p className="flex-1 truncate text-xs">{feature.name}</p>
+              <p className="flex-1 truncate ">{feature.name}</p>
             )}
           </GanttFeatureItemCard>
         </DndContext>
@@ -999,6 +1045,12 @@ export type GanttFeatureRowProps = {
   onMove?: (id: string, startAt: Date, endAt: Date | null) => void;
   children?: (feature: GanttFeature) => ReactNode;
   className?: string;
+  getFeatureStyles?: (feature: GanttFeature) => {
+    borderColor?: string;
+    backgroundColor?: string;
+    boxShadow?: string;
+    onItemClick?: () => void;
+  };
 };
 
 export const GanttFeatureRow: FC<GanttFeatureRowProps> = ({
@@ -1006,6 +1058,7 @@ export const GanttFeatureRow: FC<GanttFeatureRowProps> = ({
   onMove,
   children,
   className,
+  getFeatureStyles,
 }) => {
   // Sort features by start date to handle potential overlaps
   const sortedFeatures = [...features].sort(
@@ -1038,7 +1091,7 @@ export const GanttFeatureRow: FC<GanttFeatureRowProps> = ({
   }
 
   const maxSubRows = Math.max(1, subRowEndTimes.length);
-  const subRowHeight = 36; // Base row height
+  const subRowHeight = 52; // Base row height
 
   return (
     <div
@@ -1048,24 +1101,34 @@ export const GanttFeatureRow: FC<GanttFeatureRowProps> = ({
         minHeight: "var(--gantt-row-height)",
       }}
     >
-      {featureWithPositions.map((feature) => (
-        <div
-          className="absolute w-full"
-          key={feature.id}
-          style={{
-            top: `${feature.subRow * subRowHeight}px`,
-            height: `${subRowHeight}px`,
-          }}
-        >
-          <GanttFeatureItem {...feature} onMove={onMove}>
-            {children ? (
-              children(feature)
-            ) : (
-              <p className="flex-1 truncate text-xs">{feature.name}</p>
-            )}
-          </GanttFeatureItem>
-        </div>
-      ))}
+      {featureWithPositions.map((feature) => {
+        const styles = getFeatureStyles?.(feature);
+        return (
+          <div
+            className="absolute w-full"
+            key={feature.id}
+            style={{
+              top: `${feature.subRow * subRowHeight}px`,
+              height: `${subRowHeight}px`,
+            }}
+          >
+            <GanttFeatureItem
+              {...feature}
+              onMove={onMove}
+              borderColor={styles?.borderColor}
+              backgroundColor={styles?.backgroundColor}
+              boxShadow={styles?.boxShadow}
+              onItemClick={styles?.onItemClick}
+            >
+              {children ? (
+                children(feature)
+              ) : (
+                <p className="flex-1 truncate ">{feature.name}</p>
+              )}
+            </GanttFeatureItem>
+          </div>
+        );
+      })}
     </div>
   );
 };
@@ -1132,7 +1195,7 @@ export const GanttMarker: FC<
         <ContextMenuTrigger asChild>
           <div
             className={cn(
-              "group pointer-events-auto sticky top-0 flex select-auto flex-col flex-nowrap items-center justify-center whitespace-nowrap rounded-b-md bg-card px-2 py-1 text-foreground text-xs",
+              "group pointer-events-auto sticky top-0 flex select-auto flex-col flex-nowrap items-center justify-center whitespace-nowrap rounded-b-md bg-sidebar px-2 py-1 text-foreground ",
               className
             )}
           >
@@ -1154,7 +1217,7 @@ export const GanttMarker: FC<
           ) : null}
         </ContextMenuContent>
       </ContextMenu>
-      <div className={cn("h-full w-px bg-card", className)} />
+      <div className={cn("h-full w-px bg-sidebar", className)} />
     </div>
   );
 });
@@ -1184,7 +1247,7 @@ export const GanttProvider: FC<GanttProviderProps> = ({
   const [sidebarWidth, setSidebarWidth] = useState(0);
 
   const headerHeight = 60;
-  const rowHeight = 36;
+  const rowHeight = 52;
   let columnWidth = 50;
 
   if (range === "monthly") {
@@ -1377,7 +1440,7 @@ export const GanttProvider: FC<GanttProviderProps> = ({
     >
       <div
         className={cn(
-          "gantt relative isolate grid h-full w-full flex-none select-none overflow-auto rounded-sm bg-secondary",
+          "gantt relative isolate grid h-full w-full flex-none select-none overflow-auto bg-sidebar rounded-sm",
           range,
           className
         )}
@@ -1454,7 +1517,7 @@ export const GanttToday: FC<GanttTodayProps> = ({ className }) => {
     >
       <div
         className={cn(
-          "group pointer-events-auto sticky top-0 flex select-auto flex-col flex-nowrap items-center justify-center whitespace-nowrap rounded-b-md bg-card px-2 py-1 text-foreground text-xs",
+          "group pointer-events-auto sticky top-0 flex select-auto flex-col flex-nowrap items-center justify-center whitespace-nowrap rounded-b-md bg-sidebar px-2 py-1 text-foreground",
           className
         )}
       >
@@ -1463,7 +1526,7 @@ export const GanttToday: FC<GanttTodayProps> = ({ className }) => {
           {formatDate(date, "MMM dd, yyyy")}
         </span>
       </div>
-      <div className={cn("h-full w-px bg-card", className)} />
+      <div className={cn("h-full w-px bg-sidebar", className)} />
     </div>
   );
 };
