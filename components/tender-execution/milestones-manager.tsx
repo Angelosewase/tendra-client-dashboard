@@ -474,7 +474,7 @@ export function MilestonesManager({ milestones: initialMilestones = defaultMiles
                         setFormData({ ...formData, status: value as Milestone["status"] })
                       }
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

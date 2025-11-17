@@ -787,7 +787,7 @@ export function ExecutionRoadmap({
                             <div key={phase.id} className="relative group">
                               <GanttSidebarItem
                                 feature={phase}
-                                className="pl-10"
+                                className="pl-10 "
                               />
                               <div
                                 className="absolute left-2.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-md shadow-sm transition-all g"
