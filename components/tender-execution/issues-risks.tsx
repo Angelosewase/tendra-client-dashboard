@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useMemo, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   TableProvider,
@@ -13,7 +14,44 @@ import {
   type ColumnDef,
 } from "@/components/kibo-ui/table";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, AlertCircle, Info } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { SearchBar } from "@/components/projects/search-bar";
+import { Pagination } from "@/components/projects/pagination";
+import { AlertTriangle, AlertCircle, Info, Plus, MoreVertical, Edit, Trash2, X } from "lucide-react";
 
 export interface IssueOrRisk {
   id: string;
@@ -117,7 +155,154 @@ const getHeatmapColor = (score?: number) => {
   return "bg-green-500";
 };
 
-export function IssuesRisks({ items = defaultItems }: IssuesRisksProps) {
+export function IssuesRisks({ items: initialItems = defaultItems }: IssuesRisksProps) {
+  const [items, setItems] = useState<IssueOrRisk[]>(initialItems);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [severityFilter, setSeverityFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingItem, setEditingItem] = useState<IssueOrRisk | null>(null);
+  const [formData, setFormData] = useState({
+    title: "",
+    type: "issue" as IssueOrRisk["type"],
+    severity: "low" as IssueOrRisk["severity"],
+    owner: "",
+    mitigation: "",
+    status: "open" as IssueOrRisk["status"],
+    score: "",
+  });
+
+  // Filter items
+  const filteredItems = useMemo(() => {
+    return items.filter((item) => {
+      // Search filter
+      const matchesSearch =
+        searchQuery === "" ||
+        item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.owner.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (item.mitigation && item.mitigation.toLowerCase().includes(searchQuery.toLowerCase()));
+
+      // Type filter
+      const matchesType = typeFilter === "all" || item.type === typeFilter;
+
+      // Severity filter
+      const matchesSeverity = severityFilter === "all" || item.severity === severityFilter;
+
+      // Status filter
+      const matchesStatus = statusFilter === "all" || item.status === statusFilter;
+
+      return matchesSearch && matchesType && matchesSeverity && matchesStatus;
+    });
+  }, [items, searchQuery, typeFilter, severityFilter, statusFilter]);
+
+  // Paginate items
+  const totalPages = Math.ceil(filteredItems.length / pageSize);
+  const paginatedItems = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    return filteredItems.slice(startIndex, endIndex);
+  }, [filteredItems, currentPage, pageSize]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, typeFilter, severityFilter, statusFilter]);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setCurrentPage(1);
+  };
+
+  const handleAddItem = () => {
+    setEditingItem(null);
+    setFormData({
+      title: "",
+      type: "issue",
+      severity: "low",
+      owner: "",
+      mitigation: "",
+      status: "open",
+      score: "",
+    });
+    setDialogOpen(true);
+  };
+
+  const handleEditItem = (item: IssueOrRisk) => {
+    setEditingItem(item);
+    setFormData({
+      title: item.title,
+      type: item.type,
+      severity: item.severity,
+      owner: item.owner,
+      mitigation: item.mitigation || "",
+      status: item.status,
+      score: item.score?.toString() || "",
+    });
+    setDialogOpen(true);
+  };
+
+  const handleDeleteItem = (id: string) => {
+    setDeletingId(id);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (deletingId) {
+      setItems(items.filter((i) => i.id !== deletingId));
+      setDeleteDialogOpen(false);
+      setDeletingId(null);
+    }
+  };
+
+  const handleSaveItem = () => {
+    if (!formData.title || !formData.owner) {
+      alert("Please fill in all required fields");
+      return;
+    }
+
+    const itemData: IssueOrRisk = {
+      id: editingItem?.id || `i${Date.now()}`,
+      title: formData.title,
+      type: formData.type,
+      severity: formData.severity,
+      owner: formData.owner,
+      mitigation: formData.mitigation || undefined,
+      status: formData.status,
+      score: formData.score ? parseFloat(formData.score) : undefined,
+    };
+
+    if (editingItem) {
+      setItems(items.map((i) => (i.id === editingItem.id ? itemData : i)));
+    } else {
+      setItems([...items, itemData]);
+    }
+
+    setDialogOpen(false);
+    setEditingItem(null);
+  };
+
+  const clearAllFilters = () => {
+    setSearchQuery("");
+    setTypeFilter("all");
+    setSeverityFilter("all");
+    setStatusFilter("all");
+  };
+
+  const hasActiveFilters =
+    searchQuery !== "" ||
+    typeFilter !== "all" ||
+    severityFilter !== "all" ||
+    statusFilter !== "all";
+
   const columns: ColumnDef<IssueOrRisk>[] = [
     {
       accessorKey: "title",
@@ -162,28 +347,373 @@ export function IssuesRisks({ items = defaultItems }: IssuesRisksProps) {
       header: "Status",
       cell: ({ row }) => getStatusBadge(row.original.status),
     },
+    {
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => {
+        const item = row.original;
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => handleEditItem(item)}>
+                <Edit className="mr-2 h-4 w-4" />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => handleDeleteItem(item.id)}
+                className="text-destructive"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      },
+    },
   ];
 
   return (
     <Card className="p-0 border-none shadow-none">
+      <CardHeader className="">
+        <div className="flex items-center justify-between">
+          <Dialog
+            open={dialogOpen}
+            onOpenChange={(open) => {
+              setDialogOpen(open);
+              if (!open) {
+                setEditingItem(null);
+                setFormData({
+                  title: "",
+                  type: "issue",
+                  severity: "low",
+                  owner: "",
+                  mitigation: "",
+                  status: "open",
+                  score: "",
+                });
+              }
+            }}
+          >
+            <Button
+              onClick={handleAddItem}
+              size="sm"
+              className="ml-auto"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add Issue/Risk
+            </Button>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>
+                  {editingItem ? "Edit Issue/Risk" : "Add New Issue/Risk"}
+                </DialogTitle>
+                <DialogDescription>
+                  {editingItem
+                    ? "Update the issue/risk details below."
+                    : "Fill in the details to create a new issue or risk."}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="title">
+                    Title <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="title"
+                    placeholder="Enter issue/risk title"
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="type">Type</Label>
+                    <Select
+                      value={formData.type}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, type: value as IssueOrRisk["type"] })
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="issue">Issue</SelectItem>
+                        <SelectItem value="risk">Risk</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="severity">Severity</Label>
+                    <Select
+                      value={formData.severity}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, severity: value as IssueOrRisk["severity"] })
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="low">Low</SelectItem>
+                        <SelectItem value="medium">Medium</SelectItem>
+                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="critical">Critical</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="owner">
+                      Owner <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="owner"
+                      placeholder="Enter owner name"
+                      value={formData.owner}
+                      onChange={(e) => setFormData({ ...formData, owner: e.target.value })}
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="status">Status</Label>
+                    <Select
+                      value={formData.status}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, status: value as IssueOrRisk["status"] })
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="open">Open</SelectItem>
+                        <SelectItem value="mitigated">Mitigated</SelectItem>
+                        <SelectItem value="resolved">Resolved</SelectItem>
+                        <SelectItem value="closed">Closed</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="mitigation">Mitigation</Label>
+                  <Input
+                    id="mitigation"
+                    placeholder="Enter mitigation strategy"
+                    value={formData.mitigation}
+                    onChange={(e) => setFormData({ ...formData, mitigation: e.target.value })}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="score">Severity Score (0-10)</Label>
+                  <Input
+                    id="score"
+                    type="number"
+                    min="0"
+                    max="10"
+                    step="0.1"
+                    placeholder="0.0"
+                    value={formData.score}
+                    onChange={(e) => setFormData({ ...formData, score: e.target.value })}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleSaveItem}>
+                  {editingItem ? "Update" : "Create"} Issue/Risk
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </CardHeader>
       <CardContent className="p-0">
-        <TableProvider columns={columns} data={items}>
-          <TableHeader>
-            {({ headerGroup }) => (
-              <TableHeaderGroup headerGroup={headerGroup}>
-                {({ header }) => <TableHead header={header} />}
-              </TableHeaderGroup>
+        <div className=" ">
+          <div className="">
+            
+            <div className="flex flex-wrap items-center gap-3  mb-4 -mt-4">
+              <div className="flex-1">
+              <SearchBar
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Search by title, owner, or mitigation..."
+              />
+              </div>
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="w-[150px] ml-auto">
+                  <SelectValue placeholder="Filter by type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="issue">Issue</SelectItem>
+                  <SelectItem value="risk">Risk</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={severityFilter} onValueChange={setSeverityFilter}>
+                <SelectTrigger className="w-[150px]">
+                  <SelectValue placeholder="Filter by severity" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Severities</SelectItem>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="critical">Critical</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[150px]">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="open">Open</SelectItem>
+                  <SelectItem value="mitigated">Mitigated</SelectItem>
+                  <SelectItem value="resolved">Resolved</SelectItem>
+                  <SelectItem value="closed">Closed</SelectItem>
+                </SelectContent>
+              </Select>
+
+              {hasActiveFilters && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearAllFilters}
+                  className="h-9 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="mr-1.5 h-4 w-4" />
+                  Clear filters
+                </Button>
+              )}
+            </div>
+
+            {hasActiveFilters && (
+              <div className="flex flex-wrap items-center gap-2 text-sm mb-4">
+                <span className="text-muted-foreground">Active filters:</span>
+                {searchQuery && (
+                  <Badge variant="secondary" className="gap-1">
+                    Search: {searchQuery}
+                    <button
+                      onClick={() => setSearchQuery("")}
+                      className="ml-1 rounded-full hover:bg-muted"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                )}
+                {typeFilter !== "all" && (
+                  <Badge variant="secondary" className="gap-1">
+                    Type: {typeFilter}
+                    <button
+                      onClick={() => setTypeFilter("all")}
+                      className="ml-1 rounded-full hover:bg-muted"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                )}
+                {severityFilter !== "all" && (
+                  <Badge variant="secondary" className="gap-1">
+                    Severity: {severityFilter}
+                    <button
+                      onClick={() => setSeverityFilter("all")}
+                      className="ml-1 rounded-full hover:bg-muted"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                )}
+                {statusFilter !== "all" && (
+                  <Badge variant="secondary" className="gap-1">
+                    Status: {statusFilter}
+                    <button
+                      onClick={() => setStatusFilter("all")}
+                      className="ml-1 rounded-full hover:bg-muted"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                )}
+              </div>
             )}
-          </TableHeader>
-          <TableBody>
-            {({ row }) => (
-              <TableRow row={row}>
-                {({ cell }) => <TableCell cell={cell} />}
-              </TableRow>
-            )}
-          </TableBody>
-        </TableProvider>
+          </div>
+
+          {paginatedItems.length > 0 ? (
+            <>
+              <TableProvider columns={columns} data={paginatedItems}>
+                <TableHeader>
+                  {({ headerGroup }) => (
+                    <TableHeaderGroup headerGroup={headerGroup}>
+                      {({ header }) => <TableHead header={header} />}
+                    </TableHeaderGroup>
+                  )}
+                </TableHeader>
+                <TableBody>
+                  {({ row }) => (
+                    <TableRow row={row}>
+                      {({ cell }) => <TableCell cell={cell} />}
+                    </TableRow>
+                  )}
+                </TableBody>
+              </TableProvider>
+
+              {filteredItems.length > 0 && (
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  pageSize={pageSize}
+                  totalItems={filteredItems.length}
+                  onPageChange={handlePageChange}
+                  onPageSizeChange={handlePageSizeChange}
+                />
+              )}
+            </>
+          ) : (
+            <div className="py-12 text-center text-sm text-muted-foreground">
+              {hasActiveFilters
+                ? "No issues/risks found matching your criteria."
+                : "No issues/risks available. Add your first issue or risk to get started."}
+            </div>
+          )}
+        </div>
       </CardContent>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the issue/risk.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setDeletingId(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }
