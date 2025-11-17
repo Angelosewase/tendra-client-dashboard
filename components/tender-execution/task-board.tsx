@@ -108,11 +108,8 @@ const getDaysUntilDue = (dueDate: Date) => {
 
 export function TaskBoard({ tasks = defaultTasks }: TaskBoardProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Task Board</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Card className="p-0 border-none shadow-none">
+      <CardContent className="p-0">
         <div className="h-[600px]">
           <KanbanProvider
             columns={columns}
