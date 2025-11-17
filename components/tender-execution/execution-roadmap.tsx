@@ -768,7 +768,7 @@ export function ExecutionRoadmap({
 
       {/* Content */}
       {viewMode === "roadmap" ? (
-        <Card className="shadow-none p-0 -ml-8 -mr-8 border-none">
+        <Card className="shadow-none p-0 -ml-8 -mr-8 border-none ">
           <CardContent className="p-0">
             <div className="h-[95vh] w-full">
               <GanttProvider range="monthly" zoom={100}>
@@ -880,7 +880,7 @@ export function ExecutionRoadmap({
         </Card>
       ) : (
         <Card>
-          <CardContent className="p-0 ">
+          <CardContent className="p-0 shadow-none bg-transparent">
             <div className="rounded-md">
               <Table >
                 <TableHeader>

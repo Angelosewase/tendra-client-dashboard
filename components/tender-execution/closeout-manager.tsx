@@ -87,19 +87,8 @@ export function CloseoutManager({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between">
-          <span className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Close-out Manager
-          </span>
-          <Badge variant={readinessPercentage === 100 ? "default" : "secondary"}>
-            {readinessPercentage.toFixed(0)}% Ready
-          </Badge>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-6">
+    <Card className="p-0 border-none bg-transparent shadow-none">
+      <CardContent className="space-y-6 p-0">
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Close-out Readiness</span>

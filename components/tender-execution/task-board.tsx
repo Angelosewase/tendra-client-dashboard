@@ -236,7 +236,7 @@ export function TaskBoard({ tasks: initialTasks = defaultTasks }: TaskBoardProps
   );
 
   return (
-    <Card className="p-0 border-none shadow-none">
+    <Card className="p-0 border-none shadow-none bg-transparent">
       <CardHeader className="">
         <div className="flex items-center justify-between">
           {/* <CardTitle>Task Board</CardTitle> */}
