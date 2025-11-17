@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Clock, DollarSign, FileText, AlertCircle } from "lucide-react";
+import { Calendar, Clock, FileText, AlertCircle } from "lucide-react";
 import { format, differenceInDays, isPast } from "date-fns";
 import { TenderTabProps } from "../tender/types";
 
@@ -12,7 +12,7 @@ interface AwardSnapshotProps extends TenderTabProps {
   contractReference?: string;
 }
 
-export function AwardSnapshot({ tender, contractPeriod, deliveryDeadline, contractReference }: AwardSnapshotProps) {
+export function AwardSnapshot({ tender, contractPeriod, deliveryDeadline }: AwardSnapshotProps) {
   const awardDate = tender.awardDate ? new Date(tender.awardDate) : null;
   const deliveryDate = deliveryDeadline ? new Date(deliveryDeadline) : null;
   const contractEnd = contractPeriod?.end ? new Date(contractPeriod.end) : null;
@@ -23,106 +23,89 @@ export function AwardSnapshot({ tender, contractPeriod, deliveryDeadline, contra
   const isContractExpiring = contractEnd ? daysToContractEnd !== null && daysToContractEnd <= 30 && daysToContractEnd > 0 : false;
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+    <div>
+      <Card className="max-h-40 overflow-hidden shadow-none p-1 " >
+        <CardHeader className="">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <FileText className="h-4 w-4" />
             Award Snapshot
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <CardContent className="pt-0">
+          <div className="flex flex-col md:flex-row gap-4 md:gap-8 items-center justify-between">
+            {/* Award Date */}
             {awardDate && (
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <div className="flex flex-col items-center">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Calendar className="h-4 w-4" />
-                  Award Date
-                </div>
-                <p className="text-lg font-semibold">{format(awardDate, "PPP")}</p>
+                  Awarded
+                </span>
+                <span className="text-sm font-medium">{format(awardDate, "MMM d, yyyy")}</span>
               </div>
             )}
 
+            {/* Contract Period */}
             {contractPeriod && (
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <div className="flex flex-col items-center">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Calendar className="h-4 w-4" />
-                  Contract Period
-                </div>
-                <p className="text-lg font-semibold">
+                  Contract
+                </span>
+                <span className="text-sm font-medium">
                   {format(new Date(contractPeriod.start), "MMM d, yyyy")} - {format(new Date(contractPeriod.end), "MMM d, yyyy")}
-                </p>
+                </span>
                 {daysToContractEnd !== null && (
-                  <div className="flex items-center gap-2 mt-2">
+                  <span className="mt-1">
                     {isContractExpiring && (
-                      <Badge variant="destructive" className="text-xs">
+                      <Badge variant="destructive" className="text-xs py-0.5 px-1.5">
                         <AlertCircle className="h-3 w-3 mr-1" />
-                        Expires in {daysToContractEnd} days
+                        Expires in {daysToContractEnd}d
                       </Badge>
                     )}
                     {daysToContractEnd > 30 && (
-                      <Badge variant="secondary" className="text-xs">
-                        {daysToContractEnd} days remaining
+                      <Badge variant="secondary" className="text-xs py-0.5 px-1.5">
+                        {daysToContractEnd}d left
                       </Badge>
                     )}
                     {daysToContractEnd <= 0 && (
-                      <Badge variant="destructive" className="text-xs">
-                        Contract Expired
+                      <Badge variant="destructive" className="text-xs py-0.5 px-1.5">
+                        Expired
                       </Badge>
                     )}
-                  </div>
+                  </span>
                 )}
               </div>
             )}
 
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <DollarSign className="h-4 w-4" />
-                Contract Value
-              </div>
-              <p className="text-lg font-semibold">
-                {tender.currency} {tender.value.toLocaleString()}
-              </p>
-            </div>
-
+            {/* Delivery Deadline */}
             {deliveryDate && (
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <div className="flex flex-col items-center">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Clock className="h-4 w-4" />
-                  Delivery Deadline
-                </div>
-                <p className="text-lg font-semibold">{format(deliveryDate, "PPP")}</p>
+                  Delivery Due
+                </span>
+                <span className="text-sm font-medium">{format(deliveryDate, "MMM d, yyyy")}</span>
                 {daysToDelivery !== null && (
-                  <div className="flex items-center gap-2 mt-2">
+                  <span className="mt-1">
                     {isDeliveryOverdue && (
-                      <Badge variant="destructive" className="text-xs">
+                      <Badge variant="destructive" className="text-xs py-0.5 px-1.5">
                         <AlertCircle className="h-3 w-3 mr-1" />
-                        Overdue by {Math.abs(daysToDelivery)} days
+                        Overdue by {Math.abs(daysToDelivery)}d
                       </Badge>
                     )}
                     {!isDeliveryOverdue && daysToDelivery <= 7 && daysToDelivery > 0 && (
-                      <Badge variant="destructive" className="text-xs">
+                      <Badge variant="destructive" className="text-xs py-0.5 px-1.5">
                         <AlertCircle className="h-3 w-3 mr-1" />
-                        Due in {daysToDelivery} days
+                        Due in {daysToDelivery}d
                       </Badge>
                     )}
                     {!isDeliveryOverdue && daysToDelivery > 7 && (
-                      <Badge variant="secondary" className="text-xs">
-                        {daysToDelivery} days remaining
+                      <Badge variant="secondary" className="text-xs py-0.5 px-1.5">
+                        {daysToDelivery}d left
                       </Badge>
                     )}
-                  </div>
+                  </span>
                 )}
-              </div>
-            )}
-
-            {contractReference && (
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <FileText className="h-4 w-4" />
-                  Contract Reference
-                </div>
-                <p className="text-lg font-semibold">{contractReference}</p>
               </div>
             )}
           </div>
@@ -131,4 +114,3 @@ export function AwardSnapshot({ tender, contractPeriod, deliveryDeadline, contra
     </div>
   );
 }
-

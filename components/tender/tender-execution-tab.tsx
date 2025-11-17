@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import { TenderTabProps } from "./types";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   LayoutDashboard,
@@ -21,6 +27,7 @@ import {
   MessageSquare,
   Activity,
   CheckSquare,
+  ArrowRight,
 } from "lucide-react";
 import { AwardSnapshot } from "../tender-execution/award-snapshot";
 import { ExecutionRoadmap } from "../tender-execution/execution-roadmap";
@@ -33,7 +40,13 @@ import { ClientCommunication } from "../tender-execution/client-communication";
 import { ActivityLog } from "../tender-execution/activity-log";
 import { CloseoutManager } from "../tender-execution/closeout-manager";
 
-type SectionId = "overview" | "tasks" | "resources" | "risks" | "activity" | null;
+type SectionId =
+  | "overview"
+  | "tasks"
+  | "resources"
+  | "risks"
+  | "activity"
+  | null;
 type ActionId = string | null;
 
 interface Section {
@@ -60,13 +73,13 @@ const sections: Section[] = [
     title: "Execution Overview",
     subtitle: "Award snapshot and execution roadmap",
     actions: [
-      {
-        id: "award-snapshot",
-        label: "Award Snapshot",
-        icon: FileText,
-        description: "View contract details and deadlines",
-        component: AwardSnapshot,
-      },
+      // {
+      //   id: "award-snapshot",
+      //   label: "Award Snapshot",
+      //   icon: FileText,
+      //   description: "View contract details and deadlines",
+      //   component: AwardSnapshot,
+      // },
       {
         id: "execution-roadmap",
         label: "Execution Roadmap",
@@ -182,10 +195,15 @@ export default function TenderExecutionTab({ tender }: TenderTabProps) {
   // Render main actions view
   if (!selectedSection) {
     return (
-      <div className="w-full space-y-6 p-6">
+      <div className="max-w-4xl mx-auto  mt-10 space-y-12 ">
         <div className="space-y-1">
-          <h2 className="text-2xl font-semibold tracking-tight">Execution Management</h2>
-          <p className="text-muted-foreground">Select a section to view available actions</p>
+          <h2 className="text-xl font-semibold tracking-tight">
+            Execution Management
+          </h2>
+          <p className="text-muted-foreground">
+            Orchestrate your tender's success—choose a section below to
+            efficiently manage every phase of contract execution.
+          </p>
         </div>
         <div className="space-y-4">
           {sections.map((section, index) => {
@@ -198,27 +216,32 @@ export default function TenderExecutionTab({ tender }: TenderTabProps) {
               "border-orange-500",
             ];
             const borderColor = borderColors[index % borderColors.length];
-            
+
             return (
               <Card
                 key={section.id}
-                className="cursor-pointer hover:shadow-md transition-all border-0 shadow-sm"
+                className=" p-0 max-w-lg  hover:bg-muted/50 transition-all duration-300 hover:scale-105 cursor-pointer "
                 onClick={() => setSelectedSection(section.id)}
               >
-                <CardHeader className="py-4">
-                  <div className="flex items-center gap-4">
-                    <div className={`w-14 h-14 rounded-lg border-2 ${borderColor} flex items-center justify-center bg-muted/50 shrink-0`}>
+                <CardHeader className="px-0 mb-0 flex items-center justify-between  ">
+                  <div className="flex items-stretch gap-4 h-20 ">
+                    <div
+                      className={`w-20 h-full min-h-[4rem] rounded-l-xl border-2 ${borderColor} flex items-center justify-center bg-muted/50 shrink-0`}
+                    >
                       <div className="w-10 h-10 rounded bg-muted flex items-center justify-center">
                         <Icon className="h-5 w-5 text-foreground" />
                       </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <CardTitle className="text-base font-semibold mb-1">{section.label}</CardTitle>
+                    <div className="flex-1 min-w-0 flex flex-col justify-center">
+                      <CardTitle className="text-base font-semibold ">
+                        {section.label}
+                      </CardTitle>
                       <CardDescription className="text-sm text-muted-foreground leading-relaxed">
                         {section.subtitle}
                       </CardDescription>
                     </div>
                   </div>
+                  <ArrowRight className="h-5 w-5 text-muted-foreground ml-2 mr-4" />
                 </CardHeader>
               </Card>
             );
@@ -231,13 +254,15 @@ export default function TenderExecutionTab({ tender }: TenderTabProps) {
   // Render section content - all actions on the same page
   if (currentSection) {
     return (
-      <div className="w-full space-y-6 p-6">
+      <div className="w-full">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={handleBack}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="space-y-1">
-            <h2 className="text-2xl font-semibold tracking-tight">{currentSection.title}</h2>
+            <h2 className="text-xl font-semibold tracking-tight -">
+              {currentSection.title}
+            </h2>
             <p className="text-muted-foreground">{currentSection.subtitle}</p>
           </div>
         </div>
@@ -258,10 +283,14 @@ export default function TenderExecutionTab({ tender }: TenderTabProps) {
             }
 
             return (
-              <div key={action.id} className="space-y-4">
+              <div key={action.id} className="space-y-4 mt-8">
                 <div className="space-y-1">
-                  <h3 className="text-xl font-semibold tracking-tight">{action.label}</h3>
-                  <p className="text-sm text-muted-foreground">{action.description}</p>
+                  <h3 className="text-xl font-semibold tracking-tight">
+                    {action.label}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {action.description}
+                  </p>
                 </div>
                 <ActionComponent {...actionProps} />
               </div>
@@ -274,4 +303,3 @@ export default function TenderExecutionTab({ tender }: TenderTabProps) {
 
   return null;
 }
-
