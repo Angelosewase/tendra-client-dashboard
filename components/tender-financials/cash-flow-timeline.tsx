@@ -155,52 +155,52 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <ArrowUp className="h-4 w-4 text-green-600" />
               Total Inflow
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className="text-2xl font-bold text-green-600">{formatCurrency(totalInflow)}</div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <ArrowDown className="h-4 w-4 text-red-600" />
               Total Outflow
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className="text-2xl font-bold text-red-600">{formatCurrency(totalOutflow)}</div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <TrendingUp className="h-4 w-4" />
               Net Cash Flow
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className={`text-2xl font-bold ${netCashFlow >= 0 ? "text-green-600" : "text-red-600"}`}>
               {formatCurrency(netCashFlow)}
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Calendar className="h-4 w-4" />
               Current Balance
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className={`text-2xl font-bold ${currentBalance >= 0 ? "text-green-600" : "text-red-600"}`}>
               {formatCurrency(currentBalance)}
             </div>
@@ -209,7 +209,7 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
       </div>
 
       {/* Cash Flow Timeline */}
-      <Card>
+              <Card className="shadow-none border-none p-0">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calendar className="h-5 w-5" />
@@ -217,7 +217,7 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
           </CardTitle>
           <CardDescription>Chronological record of cash inflows and outflows</CardDescription>
         </CardHeader>
-        <CardContent>
+                <CardContent className="p-0">
           <div className="space-y-6">
             {/* Inflow Log */}
             <div>
@@ -356,14 +356,14 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
             {/* Future Projections */}
             <div>
               <h3 className="text-lg font-semibold mb-4">Future Projections</h3>
-              <Card>
+              <Card className="shadow-none border-none p-0">
                 <CardHeader>
                   <CardTitle className="text-base">Projected Cash Movements</CardTitle>
                   <CardDescription>
                     Based on planned vs actual cash movements
                   </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-0">
                   <Table>
                     <TableHeader>
                       <TableRow>

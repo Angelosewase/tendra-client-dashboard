@@ -252,23 +252,23 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Total Expenses
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className="text-2xl font-bold">{formatCurrency(totalExpenses)}</div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Approved Expenses
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className="text-2xl font-bold text-green-600">
               {formatCurrency(
                 expenses
@@ -278,13 +278,13 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Pending Approval
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className="text-2xl font-bold text-orange-600">
               {formatCurrency(
                 expenses
@@ -297,7 +297,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
       </div>
 
       {/* Expenses Table */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -507,7 +507,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
             </Dialog>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <div className="space-y-4">
             <div className="flex gap-4">
               <div className="flex-1">

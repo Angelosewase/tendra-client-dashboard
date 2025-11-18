@@ -32,7 +32,7 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
     const finalProfitMargin = finalRevenue > 0 ? (finalProfit / bidAmount) * 100 : 0;
 
     const marginDifference = finalProfitMargin - expectedProfitMargin;
-    const variancePercentage = expectedProfitMargin !== 0 
+    const variancePercentage = (expectedProfitMargin as number) !== 0 
       ? ((finalProfitMargin - expectedProfitMargin) / expectedProfitMargin) * 100 
       : 0;
 
@@ -69,14 +69,14 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
     <div className="space-y-6">
       {/* Final Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <DollarSign className="h-4 w-4" />
               Final Revenue
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className="text-2xl font-bold">{formatCurrency(profitabilityData.finalRevenue)}</div>
             <p className="text-xs text-muted-foreground mt-1">
               Total money received
@@ -84,14 +84,14 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <TrendingDown className="h-4 w-4" />
               Final Cost
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className="text-2xl font-bold text-red-600">{formatCurrency(profitabilityData.finalCost)}</div>
             <p className="text-xs text-muted-foreground mt-1">
               Total expenses
@@ -99,14 +99,14 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <TrendingUp className="h-4 w-4" />
               Final Profit/Loss
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className={`text-2xl font-bold ${isSuccessful ? "text-green-600" : "text-red-600"}`}>
               {formatCurrency(profitabilityData.finalProfit)}
             </div>
@@ -116,14 +116,14 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Percent className="h-4 w-4" />
               Final Profit Margin
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className={`text-2xl font-bold ${isSuccessful ? "text-green-600" : "text-red-600"}`}>
               {profitabilityData.finalProfitMargin.toFixed(1)}%
             </div>
@@ -169,7 +169,7 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
       )}
 
       {/* Final Profitability Analysis */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5" />
@@ -177,7 +177,7 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
           </CardTitle>
           <CardDescription>Closing financial report for the tender</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="p-0 space-y-6">
           {/* Revenue vs Cost */}
           <div>
             <h3 className="text-base font-semibold mb-4">Revenue vs Cost Breakdown</h3>
@@ -279,14 +279,14 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
           <div>
             <h3 className="text-base font-semibold mb-4">Key Financial Metrics</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Card>
+              <Card className="shadow-none border-none p-0">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                     <Target className="h-4 w-4" />
                     Revenue Efficiency
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-0">
                   <div className="text-xl font-bold">
                     {((profitabilityData.finalRevenue / profitabilityData.bidAmount) * 100).toFixed(1)}%
                   </div>
@@ -296,14 +296,14 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="shadow-none border-none p-0">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                     <TrendingDown className="h-4 w-4" />
                     Cost Overrun
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-0">
                   <div className={`text-xl font-bold ${profitabilityData.finalCost > profitabilityData.expectedCost ? "text-red-600" : "text-green-600"}`}>
                     {profitabilityData.expectedCost > 0
                       ? (((profitabilityData.finalCost - profitabilityData.expectedCost) / profitabilityData.expectedCost) * 100).toFixed(1)
@@ -315,14 +315,14 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="shadow-none border-none p-0">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                     <Percent className="h-4 w-4" />
                     Margin Accuracy
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-0">
                   <div className={`text-xl font-bold ${meetsExpectations ? "text-green-600" : "text-orange-600"}`}>
                     {meetsExpectations ? "Within Target" : "Below Target"}
                   </div>

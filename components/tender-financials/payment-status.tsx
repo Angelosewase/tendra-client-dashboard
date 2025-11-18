@@ -179,26 +179,26 @@ export function PaymentStatus({ tender }: TenderTabProps) {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <DollarSign className="h-4 w-4" />
               Total Expected
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className="text-2xl font-bold">{formatCurrency(totalExpected)}</div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4" />
               Total Received
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className="text-2xl font-bold text-green-600">{formatCurrency(totalReceived)}</div>
             <p className="text-xs text-muted-foreground mt-1">
               {totalExpected > 0 ? ((totalReceived / totalExpected) * 100).toFixed(1) : 0}% received
@@ -206,14 +206,14 @@ export function PaymentStatus({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <AlertTriangle className="h-4 w-4" />
               Outstanding
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className="text-2xl font-bold text-orange-600">{formatCurrency(totalOutstanding)}</div>
             <p className="text-xs text-muted-foreground mt-1">
               {totalExpected > 0 ? ((totalOutstanding / totalExpected) * 100).toFixed(1) : 0}% pending
@@ -221,14 +221,14 @@ export function PaymentStatus({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="shadow-none border-none p-0">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Clock className="h-4 w-4" />
               Overdue
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className="text-2xl font-bold text-red-600">{overduePayments.length}</div>
             <p className="text-xs text-muted-foreground mt-1">payments overdue</p>
           </CardContent>
@@ -250,7 +250,7 @@ export function PaymentStatus({ tender }: TenderTabProps) {
       )}
 
       {/* Payment Milestones Table */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -388,7 +388,7 @@ export function PaymentStatus({ tender }: TenderTabProps) {
             </Dialog>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>

@@ -138,7 +138,7 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
   return (
     <div className="space-y-6">
       {/* Bid Amount Card */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -158,7 +158,7 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
             </Button>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {isEditing ? (
             <div className="space-y-4">
               <div>
@@ -179,7 +179,7 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
       </Card>
 
       {/* Cost Breakdown */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
@@ -187,7 +187,7 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
           </CardTitle>
           <CardDescription>Shows how the bid was structured</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <div className="space-y-4">
             <Table>
               <TableHeader>
@@ -221,15 +221,15 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
       </Card>
 
       {/* Expected Profit Margin */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <TrendingUp className="h-5 w-5" />
             Expected Profit Margin
           </CardTitle>
-          <CardDescription>Expected profit when bid was submitted</CardDescription>
+          <CardDescription>Expected profit when bid was submitted          </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Expected Profit</Label>
@@ -258,12 +258,12 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
       </Card>
 
       {/* Tax / VAT Components */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <CardTitle>Tax / VAT Components</CardTitle>
           <CardDescription>Submitted tax amounts</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {isEditing ? (
             <div>
               <Label htmlFor="taxAmount">Tax/VAT Amount</Label>
@@ -282,7 +282,7 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
       </Card>
 
       {/* Payment Schedule */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -368,7 +368,7 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
             </Dialog>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>

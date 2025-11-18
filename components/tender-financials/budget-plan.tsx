@@ -130,12 +130,12 @@ export function BudgetPlan({ tender }: TenderTabProps) {
   return (
     <div className="space-y-6">
       {/* Total Planned Cost */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <CardTitle>Total Planned Cost</CardTitle>
           <CardDescription>Total planned project cost</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <div className="space-y-4">
             <div className="text-3xl font-bold">{formatCurrency(totalPlannedCost)}</div>
             <div>
@@ -153,7 +153,7 @@ export function BudgetPlan({ tender }: TenderTabProps) {
       </Card>
 
       {/* Category Budgets */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -221,7 +221,7 @@ export function BudgetPlan({ tender }: TenderTabProps) {
             </Dialog>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
@@ -287,7 +287,7 @@ export function BudgetPlan({ tender }: TenderTabProps) {
       </Card>
 
       {/* Contingency Reserve */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
@@ -295,7 +295,7 @@ export function BudgetPlan({ tender }: TenderTabProps) {
           </CardTitle>
           <CardDescription>Emergency buffer for risk management</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <div className="space-y-4">
             <div className="text-2xl font-bold">{formatCurrency(contingencyReserve)}</div>
             <div>
@@ -318,7 +318,7 @@ export function BudgetPlan({ tender }: TenderTabProps) {
       </Card>
 
       {/* Planned Cash Outflow Timeline */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -424,7 +424,7 @@ export function BudgetPlan({ tender }: TenderTabProps) {
             </Dialog>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {cashOutflows.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               No planned cash outflows yet. Add one to get started.
@@ -481,7 +481,7 @@ export function BudgetPlan({ tender }: TenderTabProps) {
       </Card>
 
       {/* Cost Variance Targets */}
-      <Card>
+      <Card className="shadow-none border-none p-0">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <TrendingDown className="h-5 w-5" />
@@ -489,7 +489,7 @@ export function BudgetPlan({ tender }: TenderTabProps) {
           </CardTitle>
           <CardDescription>Acceptable overrun thresholds</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <div className="space-y-4">
             <div>
               <Label htmlFor="varianceTarget">Acceptable Variance (%)</Label>
