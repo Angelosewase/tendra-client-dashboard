@@ -5,12 +5,15 @@ import { useAuth } from "@/hooks/use-auth";
 import { AnalyticsTabs, TabPanel } from "@/components/analytics/analytics-tabs";
 import { PerformanceScorecard } from "@/components/analytics/performance-scorecard";
 import { TenderPerformance } from "@/components/analytics/tender-performance";
-import { FinancialPerformance } from "@/components/analytics/financial-performance";
 import { OperationalEfficiency } from "@/components/analytics/operational-efficiency";
 import { DocumentCompliance } from "@/components/analytics/document-compliance";
 import { BidPreparationEfficiency } from "@/components/analytics/bid-preparation-efficiency";
 import { ClientMarketInsights } from "@/components/analytics/client-market-insights";
 import { RiskInsights } from "@/components/analytics/risk-insights";
+import { FinancialSummaryStats } from "@/components/analytics/financial-summary-stats";
+import { ProfitMarginTrend } from "@/components/analytics/profit-margin-trend";
+import { TopCostDrivers } from "@/components/analytics/top-cost-drivers";
+import { TenderPerformanceQuickStats } from "@/components/analytics/tender-performance-quick-stats";
 
 export default function AnalyticsPage() {
   const { user } = useAuth();
@@ -31,9 +34,27 @@ export default function AnalyticsPage() {
         <TabPanel tabId="overview">
           <div className="space-y-6">
             <PerformanceScorecard />
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <TenderPerformance />
-              <FinancialPerformance />
+            {/* 3 columns, 2 rows layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Row 1, Column 1: Financial Summary Stats */}
+              <div className="lg:col-span-1">
+                <FinancialSummaryStats />
+              </div>
+              
+              {/* Row 1, Columns 2-3: Profit Margin Trend */}
+              <div className="lg:col-span-2">
+                <ProfitMarginTrend />
+              </div>
+              
+              {/* Row 2, Columns 1-2: Top Cost Drivers */}
+              <div className="lg:col-span-2">
+                <TopCostDrivers />
+              </div>
+              
+              {/* Row 2, Column 3: Tender Performance Quick Stats */}
+              <div className="lg:col-span-1">
+                <TenderPerformanceQuickStats />
+              </div>
             </div>
           </div>
         </TabPanel>
@@ -43,13 +64,6 @@ export default function AnalyticsPage() {
           <div className="space-y-6">
             <TenderPerformance />
             <BidPreparationEfficiency />
-          </div>
-        </TabPanel>
-
-        {/* Financial Tab */}
-        <TabPanel tabId="financial">
-          <div className="space-y-6">
-            <FinancialPerformance />
           </div>
         </TabPanel>
 

@@ -4,7 +4,6 @@ import React, { useState, createContext, useContext } from "react";
 import { 
   LayoutDashboard, 
   Target, 
-  DollarSign, 
   Activity, 
   Building2 
 } from "lucide-react";
@@ -35,7 +34,6 @@ export function AnalyticsTabs({ children, defaultTab = "overview" }: AnalyticsTa
   const tabs: Tab[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "tender", label: "Tender Performance", icon: Target },
-    { id: "financial", label: "Financial", icon: DollarSign },
     { id: "operations", label: "Operations", icon: Activity },
     { id: "market", label: "Market & Risk", icon: Building2 },
   ];
