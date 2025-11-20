@@ -10,8 +10,8 @@ import { BidPreparationEfficiency } from "@/components/analytics/bid-preparation
 import { LossReasonsPie } from "@/components/analytics/loss-reasons-radial";
 import { WinRateByType } from "@/components/analytics/win-rate-by-type";
 import { CommonBottlenecks } from "@/components/analytics/common-bottlenecks";
-import { ClientMarketInsights } from "@/components/analytics/client-market-insights";
-import { RiskInsights } from "@/components/analytics/risk-insights";
+import { TopClientsByRevenue, BestPerformingCategories, WorstPerformingCategories, AvgTenderValueBySector } from "@/components/analytics/client-market-insights";
+import { TendersAtRisk, CashFlowRisk, HighRiskCategories, LossMakingTenders } from "@/components/analytics/risk-insights";
 import { FinancialOverview } from "@/components/analytics/financial-overview";
 import { TopCostDrivers } from "@/components/analytics/top-cost-drivers";
 import { TenderPerformanceQuickStats } from "@/components/analytics/tender-performance-quick-stats";
@@ -114,10 +114,17 @@ export default function AnalyticsPage() {
 
         {/* Market & Risk Tab */}
         <TabPanel tabId="market">
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <ClientMarketInsights />
-              <RiskInsights />
+          <div className="flex justify-center">
+            <div className="w-full max-w-5xl space-y-6">
+              {/* Vertical layout - all components stacked */}
+              <TopClientsByRevenue />
+              <BestPerformingCategories />
+              <WorstPerformingCategories />
+              <AvgTenderValueBySector />
+              <TendersAtRisk />
+              <CashFlowRisk />
+              <HighRiskCategories />
+              <LossMakingTenders />
             </div>
           </div>
         </TabPanel>
