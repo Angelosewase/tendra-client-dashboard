@@ -43,22 +43,31 @@ export function AnalyticsTabs({ children, defaultTab = "overview" }: AnalyticsTa
       <div className="w-full">
         {/* Tab Navigation */}
         <div className="mx-auto mb-6 flex items-center justify-center">
-          <div className="flex items-center mx-auto gap-2 flex-wrap bg-sidebar p-1 rounded-2xl">
-            {tabs.map((tab) => {
+          <div className="flex">
+            {tabs.map((tab, idx) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
-              
+              // Only first and last get rounded corners
+              const isFirst = idx === 0;
+              const isLast = idx === tabs.length - 1;
+
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    "flex items-center gap-2 px-3 py-1 rounded-xl text-base font-medium transition-all duration-200",
-                    "hover:bg-sidebar",
+                    "flex items-center gap-2 text-base font-medium transition-all py-2 px-4 duration-200 border border-border -ml-px",
+                    !isFirst && "border-l-0",
+                    isFirst && "rounded-l-xl",
+                    isLast && "rounded-r-xl",
                     isActive
-                      ? "bg-background shadow-sm text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-transparent text-muted-foreground hover:text-foreground"
                   )}
+                  style={{
+                    // Remove default border radius unless first/last
+                    borderRadius: isFirst ? '0.75rem 0 0 0.75rem' : isLast ? '0 0.75rem 0.75rem 0' : 0
+                  }}
                 >
                   <Icon className="h-5 w-5" />
                   <span>{tab.label}</span>

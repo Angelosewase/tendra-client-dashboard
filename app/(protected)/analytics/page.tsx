@@ -10,8 +10,7 @@ import { DocumentCompliance } from "@/components/analytics/document-compliance";
 import { BidPreparationEfficiency } from "@/components/analytics/bid-preparation-efficiency";
 import { ClientMarketInsights } from "@/components/analytics/client-market-insights";
 import { RiskInsights } from "@/components/analytics/risk-insights";
-import { FinancialSummaryStats } from "@/components/analytics/financial-summary-stats";
-import { ProfitMarginTrend } from "@/components/analytics/profit-margin-trend";
+import { FinancialOverview } from "@/components/analytics/financial-overview";
 import { TopCostDrivers } from "@/components/analytics/top-cost-drivers";
 import { TenderPerformanceQuickStats } from "@/components/analytics/tender-performance-quick-stats";
 
@@ -36,14 +35,9 @@ export default function AnalyticsPage() {
             <PerformanceScorecard />
             {/* 3 columns, 2 rows layout */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Row 1, Column 1: Financial Summary Stats */}
-              <div className="lg:col-span-1">
-                <FinancialSummaryStats />
-              </div>
-              
-              {/* Row 1, Columns 2-3: Profit Margin Trend */}
-              <div className="lg:col-span-2">
-                <ProfitMarginTrend />
+              {/* Row 1, Columns 1-3: Financial Overview (merged component) */}
+              <div className="lg:col-span-3">
+                <FinancialOverview />
               </div>
               
               {/* Row 2, Columns 1-2: Top Cost Drivers */}

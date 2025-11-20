@@ -12,7 +12,7 @@ export function TenderPerformanceQuickStats() {
   const winsByCount = 31;
 
   return (
-    <Card>
+    <Card className="h-full shadow-none border-none">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Target className="h-5 w-5" />
