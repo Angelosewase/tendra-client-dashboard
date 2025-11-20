@@ -2,18 +2,24 @@
 
 import { useAuth } from "@/hooks/use-auth";
 import React from "react";
+import { WelcomeSection } from "@/components/dashboard/welcome-section";
 
 function DashboardPage() {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
+  const userName = user?.firstName || "User";
 
-  console.log(user);
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good morning";
+    if (hour < 18) return "Good afternoon";
+    return "Good evening";
+  };
+
   return (
-    <div>
-      <h1>Dashboard</h1>
-      <p>
-        Welcome {user?.firstName} {user?.lastName}
-        user token: {token}
-      </p>
+    <div className="-m-4">
+
+      {/* Welcome Section */}
+      <WelcomeSection />
     </div>
   );
 }
