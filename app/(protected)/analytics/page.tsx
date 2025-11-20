@@ -4,10 +4,12 @@ import React from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { AnalyticsTabs, TabPanel } from "@/components/analytics/analytics-tabs";
 import { PerformanceScorecard } from "@/components/analytics/performance-scorecard";
-import { TenderPerformance } from "@/components/analytics/tender-performance";
 import { OperationalEfficiency } from "@/components/analytics/operational-efficiency";
 import { DocumentCompliance } from "@/components/analytics/document-compliance";
 import { BidPreparationEfficiency } from "@/components/analytics/bid-preparation-efficiency";
+import { LossReasonsPie } from "@/components/analytics/loss-reasons-radial";
+import { WinRateByType } from "@/components/analytics/win-rate-by-type";
+import { CommonBottlenecks } from "@/components/analytics/common-bottlenecks";
 import { ClientMarketInsights } from "@/components/analytics/client-market-insights";
 import { RiskInsights } from "@/components/analytics/risk-insights";
 import { FinancialOverview } from "@/components/analytics/financial-overview";
@@ -56,8 +58,24 @@ export default function AnalyticsPage() {
         {/* Tender Performance Tab */}
         <TabPanel tabId="tender">
           <div className="space-y-6">
-            <TenderPerformance />
-            <BidPreparationEfficiency />
+            {/* 3 columns, 2 rows layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Row 1, Column 1: Bid Preparation Efficiency */}
+              <div className="lg:col-span-1">
+                <BidPreparationEfficiency />
+              </div>
+              
+              {/* Row 1, Columns 2-3: Win Rate by Type (vertical bar chart) */}
+              <div className="lg:col-span-2">
+                <WinRateByType />
+              </div>
+            </div>
+            
+            {/* Row 2: Common Bottlenecks and Loss Reasons side by side */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+              <CommonBottlenecks />
+              <LossReasonsPie />
+            </div>
           </div>
         </TabPanel>
 
