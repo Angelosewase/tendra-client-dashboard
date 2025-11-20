@@ -55,10 +55,10 @@ export function AnalyticsTabs({
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    "flex items-center gap-2 text-base font-medium transition-all py-1.5 px-3 duration-200 border border-border -ml-px",
+                    "flex items-center gap-2 text-sm font-semibold  transition-all py-2 px-4 duration-200 border border-border -ml-px",
                     !isFirst && "border-l-0",
-                    isFirst && "rounded-l-xl",
-                    isLast && "rounded-r-xl",
+                    isFirst && "rounded-l-lg",
+                    isLast && "rounded-r-lg",
                     isActive
                       ? "bg-primary text-primary-foreground"
                       : "bg-transparent text-muted-foreground hover:text-foreground"

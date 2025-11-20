@@ -34,7 +34,9 @@ function DashboardPage() {
           </div>
 
           {/* Right Side - 1/3 width: Quick Actions */}
-          <div className="lg:col-span-1"></div>
+          <div className="lg:col-span-1">
+            the ai chat bot 
+          </div>
         </div>
       </div>
     </div>
