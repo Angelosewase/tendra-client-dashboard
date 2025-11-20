@@ -70,7 +70,7 @@ export function OperationalEfficiency() {
   const expenseSpikes = allExpenseSpikes[timeRange as keyof typeof allExpenseSpikes] || allExpenseSpikes["6m"];
 
   return (
-    <Card className="w-full shadow-none border-none">
+    <Card className="w-full shadow-none border-none h-full">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Activity className="h-5 w-5" />

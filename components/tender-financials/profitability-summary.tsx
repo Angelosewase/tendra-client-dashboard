@@ -69,9 +69,9 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
     <div className="space-y-6">
       {/* Final Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4 ">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <DollarSign className="h-4 w-4" />
               Final Revenue
             </CardTitle>
@@ -84,9 +84,9 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4 ">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <TrendingDown className="h-4 w-4" />
               Final Cost
             </CardTitle>
@@ -99,9 +99,9 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4 ">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <TrendingUp className="h-4 w-4" />
               Final Profit/Loss
             </CardTitle>
@@ -116,9 +116,9 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+          <Card className="shadow-none border-none p-4 ">
+          <CardHeader className="p-0 ">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <Percent className="h-4 w-4" />
               Final Profit Margin
             </CardTitle>
@@ -169,7 +169,7 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
       )}
 
       {/* Final Profitability Analysis */}
-      <Card className="shadow-none border-none p-0">
+      <Card className="shadow-none border-none p-4 bg-transparent">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5" />
@@ -279,9 +279,9 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
           <div>
             <h3 className="text-base font-semibold mb-4">Key Financial Metrics</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Card className="shadow-none border-none p-0">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <Card className="shadow-none border-none p-4 ">
+                <CardHeader className="p-0">
+                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
                     <Target className="h-4 w-4" />
                     Revenue Efficiency
                   </CardTitle>
@@ -296,9 +296,9 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
                 </CardContent>
               </Card>
 
-              <Card className="shadow-none border-none p-0">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <Card className="shadow-none border-none p-4 ">
+                <CardHeader className="p-0">
+                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
                     <TrendingDown className="h-4 w-4" />
                     Cost Overrun
                   </CardTitle>
@@ -315,9 +315,9 @@ export function ProfitabilitySummary({ tender }: TenderTabProps) {
                 </CardContent>
               </Card>
 
-              <Card className="shadow-none border-none p-0">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <Card className="shadow-none border-none p-4 ">
+                <CardHeader className="p-0">
+                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
                     <Percent className="h-4 w-4" />
                     Margin Accuracy
                   </CardTitle>

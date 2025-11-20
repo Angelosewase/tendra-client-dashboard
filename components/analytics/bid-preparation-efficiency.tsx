@@ -11,7 +11,7 @@ export function BidPreparationEfficiency() {
   const bidCompletionRate = 78; // percentage
 
   return (
-    <Card className="w-full shadow-none border-none">
+    <Card className="w-full shadow-none border-none h-full">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <CheckCircle2 className="h-5 w-5" />

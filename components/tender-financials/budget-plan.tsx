@@ -130,8 +130,8 @@ export function BudgetPlan({ tender }: TenderTabProps) {
   return (
     <div className="space-y-6">
       {/* Total Planned Cost */}
-      <Card className="shadow-none border-none p-0">
-        <CardHeader>
+      <Card className="shadow-none border-none p-4">
+        <CardHeader className="p-0">
           <CardTitle>Total Planned Cost</CardTitle>
           <CardDescription>Total planned project cost</CardDescription>
         </CardHeader>
@@ -153,8 +153,8 @@ export function BudgetPlan({ tender }: TenderTabProps) {
       </Card>
 
       {/* Category Budgets */}
-      <Card className="shadow-none border-none p-0">
-        <CardHeader>
+      <Card className="shadow-none border-none p-0 bg-transparent">
+        <CardHeader className="p-0">
           <div className="flex items-center justify-between">
             <div>
               <CardTitle>Category Budgets</CardTitle>
@@ -287,8 +287,8 @@ export function BudgetPlan({ tender }: TenderTabProps) {
       </Card>
 
       {/* Contingency Reserve */}
-      <Card className="shadow-none border-none p-0">
-        <CardHeader>
+      <Card className="shadow-none border-none p-4 bg-transparent">
+        <CardHeader className="p-0">
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
             Contingency Reserve
@@ -318,8 +318,8 @@ export function BudgetPlan({ tender }: TenderTabProps) {
       </Card>
 
       {/* Planned Cash Outflow Timeline */}
-      <Card className="shadow-none border-none p-0">
-        <CardHeader>
+      <Card className="shadow-none border-none p-4 bg-transparent">
+        <CardHeader className="p-0">
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
@@ -481,8 +481,8 @@ export function BudgetPlan({ tender }: TenderTabProps) {
       </Card>
 
       {/* Cost Variance Targets */}
-      <Card className="shadow-none border-none p-0">
-        <CardHeader>
+      <Card className="shadow-none border-none p-4 bg-transparent">
+        <CardHeader className="p-0">
           <CardTitle className="flex items-center gap-2">
             <TrendingDown className="h-5 w-5" />
             Cost Variance Targets

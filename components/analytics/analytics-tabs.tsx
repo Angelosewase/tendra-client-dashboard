@@ -33,9 +33,9 @@ export function AnalyticsTabs({ children, defaultTab = "overview" }: AnalyticsTa
 
   const tabs: Tab[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "tender", label: "Tender Performance", icon: Target },
-    { id: "operations", label: "Operations", icon: Activity },
-    { id: "market", label: "Market & Risk", icon: Building2 },
+    { id: "tender", label: "Tender", icon: Target },
+    { id: "operations", label: "Ops", icon: Activity },
+    { id: "market", label: "Market", icon: Building2 },
   ];
 
   return (
@@ -64,10 +64,6 @@ export function AnalyticsTabs({ children, defaultTab = "overview" }: AnalyticsTa
                       ? "bg-primary text-primary-foreground"
                       : "bg-transparent text-muted-foreground hover:text-foreground"
                   )}
-                  style={{
-                    // Remove default border radius unless first/last
-                    borderRadius: isFirst ? '0.75rem 0 0 0.75rem' : isLast ? '0 0.75rem 0.75rem 0' : 0
-                  }}
                 >
                   <Icon className="h-5 w-5" />
                   <span>{tab.label}</span>

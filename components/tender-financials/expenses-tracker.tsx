@@ -252,9 +252,9 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+        <Card className="shadow-none border-none p-4">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground -mb-5">
               Total Expenses
             </CardTitle>
           </CardHeader>
@@ -262,9 +262,9 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
             <div className="text-2xl font-bold">{formatCurrency(totalExpenses)}</div>
           </CardContent>
         </Card>
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+        <Card className="shadow-none border-none p-4 ">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground -mb-5">
               Approved Expenses
             </CardTitle>
           </CardHeader>
@@ -278,9 +278,9 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
             </div>
           </CardContent>
         </Card>
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+        <Card className="shadow-none border-none p-4 ">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground -mb-5">
               Pending Approval
             </CardTitle>
           </CardHeader>
@@ -297,8 +297,8 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
       </div>
 
       {/* Expenses Table */}
-      <Card className="shadow-none border-none p-0">
-        <CardHeader>
+      <Card className="shadow-none border-none p-4 bg-transparent">
+        <CardHeader className="p-0">
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">

@@ -179,9 +179,9 @@ export function PaymentStatus({ tender }: TenderTabProps) {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <DollarSign className="h-4 w-4" />
               Total Expected
             </CardTitle>
@@ -191,9 +191,9 @@ export function PaymentStatus({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <CheckCircle2 className="h-4 w-4" />
               Total Received
             </CardTitle>
@@ -206,9 +206,9 @@ export function PaymentStatus({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <AlertTriangle className="h-4 w-4" />
               Outstanding
             </CardTitle>
@@ -221,9 +221,9 @@ export function PaymentStatus({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <Clock className="h-4 w-4" />
               Overdue
             </CardTitle>
@@ -250,7 +250,7 @@ export function PaymentStatus({ tender }: TenderTabProps) {
       )}
 
       {/* Payment Milestones Table */}
-      <Card className="shadow-none border-none p-0">
+      <Card className="shadow-none border-none p-0 bg-transparent">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>

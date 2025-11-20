@@ -1,11 +1,30 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { TenderTabProps } from "../tender/types";
-import { TrendingUp, TrendingDown, Calendar, ArrowUp, ArrowDown } from "lucide-react";
+import {
+  TrendingUp,
+  TrendingDown,
+  Calendar,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 import { format } from "date-fns";
 
 interface CashFlowEntry {
@@ -25,7 +44,7 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
       date: new Date(2024, 0, 14).toISOString().split("T")[0],
       type: "inflow",
       description: "Initial Payment - Received",
-      amount: tender.value * 0.30 || 0,
+      amount: tender.value * 0.3 || 0,
       category: "Payment",
     },
     {
@@ -57,7 +76,7 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
       date: new Date(2024, 3, 10).toISOString().split("T")[0],
       type: "inflow",
       description: "Mid-Project Payment - Partial",
-      amount: tender.value * 0.20 || 0,
+      amount: tender.value * 0.2 || 0,
       category: "Payment",
     },
   ]);
@@ -110,19 +129,20 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
   }, [cashFlowEntries]);
 
   const netCashFlow = totalInflow - totalOutflow;
-  const currentBalance = entriesWithBalance[entriesWithBalance.length - 1]?.balance || 0;
+  const currentBalance =
+    entriesWithBalance[entriesWithBalance.length - 1]?.balance || 0;
 
   // Future projections (mock - in real app, this would use planned data)
   const futureProjections = useMemo(() => {
     const projections: CashFlowEntry[] = [];
     const bidAmount = tender.value || 0;
-    
+
     // Projected inflows based on payment schedule
     const projectedPayments = [
       {
         date: new Date(2024, 6, 15).toISOString().split("T")[0],
         description: "Final Payment - Projected",
-        amount: bidAmount * 0.30,
+        amount: bidAmount * 0.3,
       },
     ];
 
@@ -155,53 +175,65 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4 ">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <ArrowUp className="h-4 w-4 text-green-600" />
               Total Inflow
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-2xl font-bold text-green-600">{formatCurrency(totalInflow)}</div>
+            <div className="text-2xl font-bold text-green-600">
+              {formatCurrency(totalInflow)}
+            </div>
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4 ">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <ArrowDown className="h-4 w-4 text-red-600" />
               Total Outflow
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-2xl font-bold text-red-600">{formatCurrency(totalOutflow)}</div>
+            <div className="text-2xl font-bold text-red-600">
+              {formatCurrency(totalOutflow)}
+            </div>
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4 ">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <TrendingUp className="h-4 w-4" />
               Net Cash Flow
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className={`text-2xl font-bold ${netCashFlow >= 0 ? "text-green-600" : "text-red-600"}`}>
+            <div
+              className={`text-2xl font-bold ${
+                netCashFlow >= 0 ? "text-green-600" : "text-red-600"
+              }`}
+            >
               {formatCurrency(netCashFlow)}
             </div>
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-0">
+        <Card className="shadow-none border-none p-4 ">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <Calendar className="h-4 w-4" />
               Current Balance
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className={`text-2xl font-bold ${currentBalance >= 0 ? "text-green-600" : "text-red-600"}`}>
+            <div
+              className={`text-2xl font-bold ${
+                currentBalance >= 0 ? "text-green-600" : "text-red-600"
+              }`}
+            >
               {formatCurrency(currentBalance)}
             </div>
           </CardContent>
@@ -209,15 +241,17 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
       </div>
 
       {/* Cash Flow Timeline */}
-              <Card className="shadow-none border-none p-0">
+      <Card className="shadow-none border-none p-4 bg-transparent">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calendar className="h-5 w-5" />
             Cash Flow Timeline
           </CardTitle>
-          <CardDescription>Chronological record of cash inflows and outflows</CardDescription>
+          <CardDescription>
+            Chronological record of cash inflows and outflows
+          </CardDescription>
         </CardHeader>
-                <CardContent className="p-0">
+        <CardContent className="p-0">
           <div className="space-y-6">
             {/* Inflow Log */}
             <div>
@@ -239,19 +273,29 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
                     .filter((e) => e.type === "inflow")
                     .map((entry) => (
                       <TableRow key={entry.id}>
-                        <TableCell>{format(new Date(entry.date), "MMM dd, yyyy")}</TableCell>
-                        <TableCell className="font-medium">{entry.description}</TableCell>
                         <TableCell>
-                          {entry.category && <Badge variant="outline">{entry.category}</Badge>}
+                          {format(new Date(entry.date), "MMM dd, yyyy")}
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          {entry.description}
+                        </TableCell>
+                        <TableCell>
+                          {entry.category && (
+                            <Badge variant="outline">{entry.category}</Badge>
+                          )}
                         </TableCell>
                         <TableCell className="text-right text-green-600 font-bold">
                           {formatCurrency(entry.amount)}
                         </TableCell>
                       </TableRow>
                     ))}
-                  {entriesWithBalance.filter((e) => e.type === "inflow").length === 0 && (
+                  {entriesWithBalance.filter((e) => e.type === "inflow")
+                    .length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={4} className="text-center text-muted-foreground">
+                      <TableCell
+                        colSpan={4}
+                        className="text-center text-muted-foreground"
+                      >
                         No inflows recorded yet
                       </TableCell>
                     </TableRow>
@@ -280,19 +324,29 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
                     .filter((e) => e.type === "outflow")
                     .map((entry) => (
                       <TableRow key={entry.id}>
-                        <TableCell>{format(new Date(entry.date), "MMM dd, yyyy")}</TableCell>
-                        <TableCell className="font-medium">{entry.description}</TableCell>
                         <TableCell>
-                          {entry.category && <Badge variant="outline">{entry.category}</Badge>}
+                          {format(new Date(entry.date), "MMM dd, yyyy")}
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          {entry.description}
+                        </TableCell>
+                        <TableCell>
+                          {entry.category && (
+                            <Badge variant="outline">{entry.category}</Badge>
+                          )}
                         </TableCell>
                         <TableCell className="text-right text-red-600 font-bold">
                           {formatCurrency(entry.amount)}
                         </TableCell>
                       </TableRow>
                     ))}
-                  {entriesWithBalance.filter((e) => e.type === "outflow").length === 0 && (
+                  {entriesWithBalance.filter((e) => e.type === "outflow")
+                    .length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={4} className="text-center text-muted-foreground">
+                      <TableCell
+                        colSpan={4}
+                        className="text-center text-muted-foreground"
+                      >
                         No outflows recorded yet
                       </TableCell>
                     </TableRow>
@@ -303,7 +357,9 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
 
             {/* Combined Timeline with Running Balance */}
             <div>
-              <h3 className="text-lg font-semibold mb-4">Complete Timeline with Running Balance</h3>
+              <h3 className="text-lg font-semibold mb-4">
+                Complete Timeline with Running Balance
+              </h3>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -312,17 +368,27 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
                     <TableHead>Description</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
-                    <TableHead className="text-right">Running Balance</TableHead>
+                    <TableHead className="text-right">
+                      Running Balance
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {entriesWithBalance.map((entry) => (
                     <TableRow key={entry.id}>
-                      <TableCell>{format(new Date(entry.date), "MMM dd, yyyy")}</TableCell>
+                      <TableCell>
+                        {format(new Date(entry.date), "MMM dd, yyyy")}
+                      </TableCell>
                       <TableCell>
                         <Badge
-                          variant={entry.type === "inflow" ? "default" : "destructive"}
-                          className={entry.type === "inflow" ? "bg-green-500" : "bg-red-500"}
+                          variant={
+                            entry.type === "inflow" ? "default" : "destructive"
+                          }
+                          className={
+                            entry.type === "inflow"
+                              ? "bg-green-500"
+                              : "bg-red-500"
+                          }
                         >
                           {entry.type === "inflow" ? (
                             <ArrowUp className="h-3 w-3 mr-1" />
@@ -332,18 +398,28 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
                           {entry.type === "inflow" ? "Inflow" : "Outflow"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="font-medium">{entry.description}</TableCell>
+                      <TableCell className="font-medium">
+                        {entry.description}
+                      </TableCell>
                       <TableCell>
-                        {entry.category && <Badge variant="outline">{entry.category}</Badge>}
+                        {entry.category && (
+                          <Badge variant="outline">{entry.category}</Badge>
+                        )}
                       </TableCell>
                       <TableCell
-                        className={`text-right font-bold ${entry.type === "inflow" ? "text-green-600" : "text-red-600"}`}
+                        className={`text-right font-bold ${
+                          entry.type === "inflow"
+                            ? "text-green-600"
+                            : "text-red-600"
+                        }`}
                       >
                         {entry.type === "inflow" ? "+" : "-"}
                         {formatCurrency(entry.amount)}
                       </TableCell>
                       <TableCell
-                        className={`text-right font-bold ${entry.balance >= 0 ? "text-green-600" : "text-red-600"}`}
+                        className={`text-right font-bold ${
+                          entry.balance >= 0 ? "text-green-600" : "text-red-600"
+                        }`}
                       >
                         {formatCurrency(entry.balance)}
                       </TableCell>
@@ -354,11 +430,13 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
             </div>
 
             {/* Future Projections */}
-            <div>
+            <div className="mt-16">
               <h3 className="text-lg font-semibold mb-4">Future Projections</h3>
-              <Card className="shadow-none border-none p-0">
+              <Card className="shadow-none border-none p-0 bg-transparent">
                 <CardHeader>
-                  <CardTitle className="text-base">Projected Cash Movements</CardTitle>
+                  <CardTitle className="text-base">
+                    Projected Cash Movements
+                  </CardTitle>
                   <CardDescription>
                     Based on planned vs actual cash movements
                   </CardDescription>
@@ -377,11 +455,21 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
                     <TableBody>
                       {futureProjections.map((entry) => (
                         <TableRow key={entry.id}>
-                          <TableCell>{format(new Date(entry.date), "MMM dd, yyyy")}</TableCell>
+                          <TableCell>
+                            {format(new Date(entry.date), "MMM dd, yyyy")}
+                          </TableCell>
                           <TableCell>
                             <Badge
-                              variant={entry.type === "inflow" ? "default" : "destructive"}
-                              className={entry.type === "inflow" ? "bg-green-500" : "bg-orange-500"}
+                              variant={
+                                entry.type === "inflow"
+                                  ? "default"
+                                  : "destructive"
+                              }
+                              className={
+                                entry.type === "inflow"
+                                  ? "bg-green-500"
+                                  : "bg-orange-500"
+                              }
                             >
                               {entry.type === "inflow" ? (
                                 <ArrowUp className="h-3 w-3 mr-1" />
@@ -391,12 +479,20 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
                               {entry.type === "inflow" ? "Inflow" : "Outflow"}
                             </Badge>
                           </TableCell>
-                          <TableCell className="font-medium italic">{entry.description}</TableCell>
+                          <TableCell className="font-medium italic">
+                            {entry.description}
+                          </TableCell>
                           <TableCell>
-                            {entry.category && <Badge variant="outline">{entry.category}</Badge>}
+                            {entry.category && (
+                              <Badge variant="outline">{entry.category}</Badge>
+                            )}
                           </TableCell>
                           <TableCell
-                            className={`text-right font-bold ${entry.type === "inflow" ? "text-green-600" : "text-orange-600"}`}
+                            className={`text-right font-bold ${
+                              entry.type === "inflow"
+                                ? "text-green-600"
+                                : "text-orange-600"
+                            }`}
                           >
                             {entry.type === "inflow" ? "+" : "-"}
                             {formatCurrency(entry.amount)}
@@ -405,7 +501,10 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
                       ))}
                       {futureProjections.length === 0 && (
                         <TableRow>
-                          <TableCell colSpan={5} className="text-center text-muted-foreground">
+                          <TableCell
+                            colSpan={5}
+                            className="text-center text-muted-foreground"
+                          >
                             No future projections available
                           </TableCell>
                         </TableRow>
@@ -421,4 +520,3 @@ export function CashFlowTimeline({ tender }: TenderTabProps) {
     </div>
   );
 }
-

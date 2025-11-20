@@ -90,9 +90,9 @@ export function FinancialHealthDashboard({ tender }: TenderTabProps) {
     <div className="space-y-6">
       {/* Key Metrics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <Zap className="h-4 w-4" />
               Burn Rate
             </CardTitle>
@@ -103,9 +103,9 @@ export function FinancialHealthDashboard({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4 ">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <Percent className="h-4 w-4" />
               Budget Used
             </CardTitle>
@@ -119,9 +119,9 @@ export function FinancialHealthDashboard({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4 ">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <TrendingUp className="h-4 w-4" />
               Current Profit Margin
             </CardTitle>
@@ -136,9 +136,9 @@ export function FinancialHealthDashboard({ tender }: TenderTabProps) {
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-0">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <Card className="shadow-none border-none p-4 ">
+          <CardHeader className="p-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
               <Target className="h-4 w-4" />
               Projected Final Cost
             </CardTitle>
@@ -164,7 +164,7 @@ export function FinancialHealthDashboard({ tender }: TenderTabProps) {
       {/* Detailed Analysis */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Profitability Analysis */}
-        <Card className="shadow-none border-none p-0">
+        <Card className="shadow-none border-none p-4">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BarChart3 className="h-5 w-5" />
@@ -219,7 +219,7 @@ export function FinancialHealthDashboard({ tender }: TenderTabProps) {
         </Card>
 
         {/* Cost Analysis */}
-        <Card className="shadow-none border-none p-0">
+        <Card className="shadow-none border-none p-4">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <DollarSign className="h-5 w-5" />
@@ -278,7 +278,7 @@ export function FinancialHealthDashboard({ tender }: TenderTabProps) {
       </div>
 
       {/* Projected Profit/Loss */}
-      <Card className="shadow-none border-none p-0">
+      <Card className="shadow-none border-none p-4">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Target className="h-5 w-5" />

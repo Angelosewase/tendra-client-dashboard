@@ -138,8 +138,8 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
   return (
     <div className="space-y-6">
       {/* Bid Amount Card */}
-      <Card className="shadow-none border-none p-0">
-        <CardHeader>
+      <Card className="shadow-none border-none p-4 ">
+        <CardHeader className="p-0">
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
@@ -179,7 +179,7 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
       </Card>
 
       {/* Cost Breakdown */}
-      <Card className="shadow-none border-none p-0">
+      <Card className="shadow-none border-none p-0 bg-transparent">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
@@ -221,8 +221,8 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
       </Card>
 
       {/* Expected Profit Margin */}
-      <Card className="shadow-none border-none p-0">
-        <CardHeader>
+      <Card className="shadow-none border-none p-0 bg-transparent mt-16">
+        <CardHeader className="p-0">
           <CardTitle className="flex items-center gap-2">
             <TrendingUp className="h-5 w-5" />
             Expected Profit Margin
@@ -258,9 +258,9 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
       </Card>
 
       {/* Tax / VAT Components */}
-      <Card className="shadow-none border-none p-0">
-        <CardHeader>
-          <CardTitle>Tax / VAT Components</CardTitle>
+      <Card className="shadow-none border-none p-0 bg-transparent ">
+        <CardHeader className="p-0">
+          <CardTitle className="p">Tax / VAT Components</CardTitle>
           <CardDescription>Submitted tax amounts</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -282,7 +282,7 @@ export function BidFinancialOverview({ tender }: TenderTabProps) {
       </Card>
 
       {/* Payment Schedule */}
-      <Card className="shadow-none border-none p-0">
+      <Card className="shadow-none border-none p-0 bg-transparent mt-16">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
