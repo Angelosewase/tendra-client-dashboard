@@ -1,15 +1,12 @@
 "use client";
 
-import React, { useRef, useEffect, useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import React, { useState } from "react";
+import { cn } from "@/lib/utils";
 import {
   Building2,
   FileText,
   Wallet,
   Users,
-  FolderKanban,
-  Settings,
-  ToolCase,
 } from "lucide-react";
 import CompanyInformationTab from "@/components/business-profile/company-info";
 import LegalInfo from "@/components/business-profile/legal-info";
@@ -20,90 +17,106 @@ const tabs = [
   {
     id: "company-informa",
     label: "Company",
+    description: "Company information & details",
     icon: Building2,
     component: CompanyInformationTab,
   },
   {
     id: "legal-and-compliance-documents",
     label: "Legal",
+    description: "Legal documents & compliance",
     icon: FileText,
     component: LegalInfo,
   },
   {
     id: "financial-capacity",
     label: "Financial",
+    description: "Financial capacity & records",
     icon: Wallet,
     component: FinancialInfo,
   },
-  { id: "key-staff", label: "Team", icon: Users, component: StaffInfo },
-  { id: "equipments-and-assets", label: "Equipments", icon: ToolCase },
-  { id: "past-projects-and-reference", label: "Projects", icon: FolderKanban },
-  { id: "settings-and-meta", label: "Settings", icon: Settings },
+  {
+    id: "key-staff",
+    label: "Team",
+    description: "Key staff & personnel",
+    icon: Users,
+    component: StaffInfo,
+  },
 ];
 
 export default function BusinessProfileContainer() {
-  const [showScrollShadow, setShowScrollShadow] = useState(false);
-  const tabsContainerRef = useRef<HTMLDivElement>(null);
+  const [activeTab, setActiveTab] = useState(tabs[0].id);
 
-  // Check if content overflows to show scroll shadow
-  useEffect(() => {
-    const checkOverflow = () => {
-      if (tabsContainerRef.current) {
-        const { scrollWidth, clientWidth } = tabsContainerRef.current;
-        setShowScrollShadow(scrollWidth > clientWidth);
-      }
-    };
+  const renderActiveContent = () => {
+    const activeTabData = tabs.find((tab) => tab.id === activeTab);
+    if (!activeTabData) return null;
 
-    checkOverflow();
-    window.addEventListener("resize", checkOverflow);
-    return () => window.removeEventListener("resize", checkOverflow);
-  }, []);
+    return activeTabData.component ? (
+      React.createElement(activeTabData.component)
+    ) : (
+      <div>Tab data not found...</div>
+    );
+  };
 
   return (
-    <div className="p-2 md:p-4">
-      <h1 className="text-xl md:text-2xl font-semibold mb-6">
-        Business Profile
-      </h1>
+    <div className=" flex flex-col">
+      <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
+        {/* Content Section - Left Side */}
+        <section className="flex-1 overflow-auto p-2 md:p-4 border-r">
+          {renderActiveContent()}
+        </section>
 
-      <Tabs
-        defaultValue="company-information"
-        className="w-full rounded-none p-0 "
-      >
-        <div className="relative">
-          <div
-            ref={tabsContainerRef}
-            className={`relative flex items-center gap-1 overflow-x-auto pb-2 scrollbar-hide ${
-              showScrollShadow
-                ? "after:absolute after:right-0 after:top-0 after:bottom-0 after:w-8 after:bg-gradient-to-l after:from-background after:to-transparent"
-                : ""
-            }`}
-            style={{ scrollbarWidth: "none" }}
-          >
-            <TabsList className="flex-nowrap bg-transparent  rounded-none p-1 h-auto min-w-min w-full">
-              {tabs.map((tab) => (
-                <TabsTrigger
+        {/* Tabs Section - Right Side */}
+        <aside className="lg:w-72 flex-shrink-0 bg-card border-t lg:border-t-0 lg:border-l p-4 lg:p-0 lg:bg-transparent lg:border-none overflow-y-auto">
+          <nav className="space-y-1">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+
+              return (
+                <button
                   key={tab.id}
-                  value={tab.id}
-                  className="flex items-center gap-2 whitespace-nowrap"
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "w-full text-left p-3 rounded-md transition-colors border",
+                    "flex items-start gap-3",
+                    isActive
+                      ? "bg-sidebar border-transparent"
+                      : "border-transparent hover:bg-sidebar"
+                  )}
                 >
-                  <tab.icon className="h-4 w-4 flex-shrink-0" />
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-        </div>
-
-        {tabs.map((tab) => (
-          <TabsContent key={tab.id} value={tab.id} className=" p-0 ">
-            {tab.component ? (
-              React.createElement(tab.component)
-            ) : (
-              <div>Content goes here...</div>
-            )}
-          </TabsContent>
-        ))}
-      </Tabs>
+                  <span
+                    className={cn(
+                      "flex h-8 w-8 items-center justify-center rounded-full border",
+                      isActive
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "border-border text-muted-foreground"
+                    )}
+                  >
+                    {Icon ? <Icon className="h-4 w-4" /> : tab.label[0]}
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span
+                      className={cn(
+                        "block text-sm font-semibold",
+                        isActive ? "text-primary" : "text-foreground"
+                      )}
+                    >
+                      {tab.label}
+                    </span>
+                    {tab.description ? (
+                      <span className="block text-xs text-muted-foreground mt-1">
+                        {tab.description}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+      </div>
     </div>
   );
 }

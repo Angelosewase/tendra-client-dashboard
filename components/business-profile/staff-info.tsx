@@ -8,29 +8,17 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import {
-  AlertCircle,
   Check,
-  CreditCard,
-  Edit,
   Plus,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { InfoRow } from "./company-info";
-import { useState } from "react";
-import { Alert, AlertDescription } from "../ui/alert";
+import { useState, useEffect } from "react";
 import {
   useCompanyProfile,
   useUpdateCompanyInfo,
@@ -44,7 +32,7 @@ import { SelectItem } from "../ui/select";
 import { Badge } from "../ui/badge";
 
 export default function StaffInfo() {
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [tempData, setTempData] = useState({
     ownershipType: "",
     numberOfEmployees: "",
@@ -54,13 +42,40 @@ export default function StaffInfo() {
   const { data: companyData } = useCompanyProfile();
   const { mutate: updateCompanyInfo, isPending: updateMutationPending } =
     useUpdateCompanyInfo();
+  
+  // Initialize tempData from companyData
+  useEffect(() => {
+    const data = companyData as any;
+    setTempData({
+      ownershipType: data?.ownershipType || "",
+      numberOfEmployees: data?.numberOfEmployees || "",
+      directors: data?.directors?.length > 0 
+        ? data.directors 
+        : [{ name: "", position: "", idNumber: "", nationality: "" }],
+      shareholders: data?.shareholders?.length > 0 
+        ? data.shareholders 
+        : [{ name: "", percentage: "" }],
+    });
+  }, [companyData]);
+  
   const handleCancel = () => {
-    setEditDialogOpen(false);
+    const data = companyData as any;
+    setTempData({
+      ownershipType: data?.ownershipType || "",
+      numberOfEmployees: data?.numberOfEmployees || "",
+      directors: data?.directors?.length > 0 
+        ? data.directors 
+        : [{ name: "", position: "", idNumber: "", nationality: "" }],
+      shareholders: data?.shareholders?.length > 0 
+        ? data.shareholders 
+        : [{ name: "", percentage: "" }],
+    });
+    setIsEditing(false);
   };
+  
   const handleSave = () => {
-    console.log(tempData);
     updateCompanyInfo({ id: companyData?._id || "", data: tempData });
-    setEditDialogOpen(false);
+    setIsEditing(false);
   };
 
   const addDirector = () => {
@@ -109,7 +124,7 @@ export default function StaffInfo() {
   };
 
   return (
-    <Card className="bg-transparent  border-0">
+    <Card className="bg-transparent shadow-none  border-0">
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4">
         <div className="flex items-center space-x-2">
           <Users className="w-5 h-5 text-blue-600 flex-shrink-0" />
@@ -122,153 +137,248 @@ export default function StaffInfo() {
             </CardDescription>
           </div>
         </div>
-        <Dialog
-          open={editDialogOpen}
-          onOpenChange={(open) => !open && handleCancel()}
-        >
-          <DialogTrigger asChild>
+        {!isEditing ? (
+          <Button
+            onClick={() => setIsEditing(true)}
+            variant="outline"
+            size="sm"
+            className="w-full sm:w-auto"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Edit
+          </Button>
+        ) : (
+          <div className="flex items-center gap-2">
             <Button
-              onClick={() => setEditDialogOpen(true)}
+              onClick={handleCancel}
               variant="outline"
               size="sm"
               className="w-full sm:w-auto"
             >
-              <Edit className="w-4 h-4 mr-2" />
-              Edit
+              <X className="w-4 h-4 mr-2" />
+              Cancel
             </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Edit Ownership & Structure</DialogTitle>
-              <DialogDescription>
-                Update company leadership and ownership information
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-6 py-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit-ownershipType">Ownership Type *</Label>
-                  <Select
-                    value={tempData.ownershipType}
-                    onValueChange={(value) =>
-                      setTempData({ ...tempData, ownershipType: value })
-                    }
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="private">Private</SelectItem>
-                      <SelectItem value="public">Public</SelectItem>
-                      <SelectItem value="government">Government</SelectItem>
-                      <SelectItem value="partnership">Partnership</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-numberOfEmployees">
-                    Number of Employees *
-                  </Label>
-                  <Input
-                    id="edit-numberOfEmployees"
-                    type="number"
-                    value={tempData.numberOfEmployees || ""}
-                    onChange={(e) =>
-                      setTempData({
-                        ...tempData,
-                        numberOfEmployees: e.target.value,
-                      })
-                    }
-                  />
-                </div>
-              </div>
+            <Button
+              onClick={handleSave}
+              disabled={updateMutationPending}
+              className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
+            >
+              <Check className="w-4 h-4 mr-2" />
+              {updateMutationPending ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {/* Ownership Type and Number of Employees */}
+        {isEditing ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <Label htmlFor="ownershipType" className="text-sm font-medium">
+                Ownership Type *
+              </Label>
+              <Select
+                value={tempData.ownershipType}
+                onValueChange={(value) =>
+                  setTempData({ ...tempData, ownershipType: value })
+                }
+              >
+                <SelectTrigger className="w-full h-11">
+                  <SelectValue placeholder="Select ownership type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="private">Private</SelectItem>
+                  <SelectItem value="public">Public</SelectItem>
+                  <SelectItem value="government">Government</SelectItem>
+                  <SelectItem value="partnership">Partnership</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="numberOfEmployees" className="text-sm font-medium">
+                Number of Employees *
+              </Label>
+              <Input
+                id="numberOfEmployees"
+                type="number"
+                placeholder="Enter total number of employees"
+                value={tempData.numberOfEmployees || ""}
+                onChange={(e) =>
+                  setTempData({
+                    ...tempData,
+                    numberOfEmployees: e.target.value,
+                  })
+                }
+                className="h-11"
+              />
+            </div>
+          </div>
+        ) : (
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <InfoRow
+              label="Ownership Type"
+              value={(companyData as any)?.ownershipType || "—"}
+            />
+            <InfoRow
+              label="Number of Employees"
+              value={(companyData as any)?.numberOfEmployees || "—"}
+            />
+          </dl>
+        )}
 
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <Label className="text-base">Directors</Label>
-                  <Button
-                    onClick={addDirector}
-                    variant="outline"
-                    size="sm"
-                    className="text-blue-600"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Director
-                  </Button>
-                </div>
-                {tempData.directors?.map((director: any, index: number) => (
-                  <Card key={index} className="p-4">
+        {/* Directors Section */}
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-sm font-medium text-muted-foreground">Directors</h4>
+            {isEditing && (
+              <Button
+                onClick={addDirector}
+                variant="outline"
+                size="sm"
+                className="text-blue-600"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Director
+              </Button>
+            )}
+          </div>
+          <div className="space-y-3">
+            {isEditing ? (
+              tempData.directors?.length > 0 ? (
+                tempData.directors.map((director: any, index: number) => (
+                  <Card key={index} className="p-0 border-none shadow-none">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <Input
-                        placeholder="Full Name"
-                        value={director.name}
-                        onChange={(e) =>
-                          updateDirector(index, "name", e.target.value)
-                        }
-                      />
-                      <Input
-                        placeholder="Position"
-                        value={director.position}
-                        onChange={(e) =>
-                          updateDirector(index, "position", e.target.value)
-                        }
-                      />
-                      <Input
-                        placeholder="ID Number"
-                        value={director.idNumber}
-                        onChange={(e) =>
-                          updateDirector(index, "idNumber", e.target.value)
-                        }
-                      />
-                      <Input
-                        placeholder="Nationality"
-                        value={director.nationality}
-                        onChange={(e) =>
-                          updateDirector(index, "nationality", e.target.value)
-                        }
-                      />
+                      <div className="space-y-2">
+                        <Label className="text-xs text-muted-foreground">Full Name</Label>
+                        <Input
+                          placeholder="Enter director's full name"
+                          value={director.name}
+                          onChange={(e) =>
+                            updateDirector(index, "name", e.target.value)
+                          }
+                          className="h-11"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-xs text-muted-foreground">Position</Label>
+                        <Input
+                          placeholder="Enter position or role"
+                          value={director.position}
+                          onChange={(e) =>
+                            updateDirector(index, "position", e.target.value)
+                          }
+                          className="h-11"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-xs text-muted-foreground">ID Number</Label>
+                        <Input
+                          placeholder="Enter identification number"
+                          value={director.idNumber}
+                          onChange={(e) =>
+                            updateDirector(index, "idNumber", e.target.value)
+                          }
+                          className="h-11"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-xs text-muted-foreground">Nationality</Label>
+                        <Input
+                          placeholder="Enter nationality"
+                          value={director.nationality}
+                          onChange={(e) =>
+                            updateDirector(index, "nationality", e.target.value)
+                          }
+                          className="h-11"
+                        />
+                      </div>
                     </div>
                     {tempData.directors.length > 1 && (
                       <Button
                         onClick={() => removeDirector(index)}
                         variant="ghost"
                         size="sm"
-                        className="mt-2 text-red-600"
+                        className="mt-4 text-destructive hover:text-destructive"
                       >
                         <Trash2 className="w-4 h-4 mr-2" />
-                        Remove
+                        Remove Director
                       </Button>
                     )}
                   </Card>
-                ))}
-              </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">No directors added</p>
+              )
+            ) : (
+              (companyData as any)?.directors?.length > 0 ? (
+                (companyData as any).directors.map((director: any, index: number) => (
+                  <div key={index} className="p-4 bg-muted/30 rounded-lg border hover:bg-muted/50 transition-colors">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <p className="font-semibold text-sm text-foreground mb-1">
+                          {director.name || "—"}
+                        </p>
+                        <p className="text-xs text-muted-foreground mb-2">
+                          {director.position || "—"}
+                        </p>
+                        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                          {director.idNumber && (
+                            <span>ID: {director.idNumber}</span>
+                          )}
+                          {director.nationality && (
+                            <span>• {director.nationality}</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">No directors added</p>
+              )
+            )}
+          </div>
+        </div>
 
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <Label className="text-base">Shareholders</Label>
-                  <Button
-                    onClick={addShareholder}
-                    variant="outline"
-                    size="sm"
-                    className="text-blue-600"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Shareholder
-                  </Button>
-                </div>
-                {tempData.shareholders?.map(
-                  (shareholder: any, index: number) => (
-                    <Card key={index} className="p-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Shareholders Section */}
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-sm font-medium text-muted-foreground">
+              Shareholders
+            </h4>
+            {isEditing && (
+              <Button
+                onClick={addShareholder}
+                variant="outline"
+                size="sm"
+                className="text-blue-600"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Shareholder
+              </Button>
+            )}
+          </div>
+          <div className="space-y-3">
+            {isEditing ? (
+              tempData.shareholders?.length > 0 ? (
+                tempData.shareholders.map((shareholder: any, index: number) => (
+                  <Card key={index} className="p-0 border-none shadow-none">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-xs text-muted-foreground">Shareholder Name</Label>
                         <Input
-                          placeholder="Shareholder Name"
+                          placeholder="Enter shareholder's name"
                           value={shareholder.name}
                           onChange={(e) =>
                             updateShareholder(index, "name", e.target.value)
                           }
+                          className="h-11"
                         />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-xs text-muted-foreground">Ownership Percentage</Label>
                         <Input
-                          placeholder="Ownership %"
+                          placeholder="Enter ownership percentage"
                           type="number"
                           value={shareholder.percentage}
                           onChange={(e) =>
@@ -278,88 +388,41 @@ export default function StaffInfo() {
                               e.target.value
                             )
                           }
+                          className="h-11"
                         />
                       </div>
-                      {tempData.shareholders.length > 1 && (
-                        <Button
-                          onClick={() => removeShareholder(index)}
-                          variant="ghost"
-                          size="sm"
-                          className="mt-2 text-red-600"
-                        >
-                          <Trash2 className="w-4 h-4 mr-2" />
-                          Remove
-                        </Button>
-                      )}
-                    </Card>
-                  )
-                )}
-              </div>
-            </div>
-            <DialogFooter className="flex-col sm:flex-row gap-2">
-              <Button
-                onClick={handleCancel}
-                variant="outline"
-                className="w-full sm:w-auto"
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleSave}
-                disabled={updateMutationPending}
-                className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
-              >
-                <Check className="w-4 h-4 mr-2" />
-                {updateMutationPending ? "Saving..." : "Save Changes"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-          <InfoRow
-            label="Ownership Type"
-            value={(companyData as any)?.ownershipType}
-          />
-          <InfoRow
-            label="Number of Employees"
-            value={(companyData as any)?.numberOfEmployees}
-          />
-        </dl>
-
-        <div>
-          <h4 className="text-sm font-medium text-gray-500 mb-3">Directors</h4>
-          <div className="space-y-2">
-            {(companyData as any)?.directors.map(
-              (director: any, index: number) => (
-                <div key={index} className="p-3 bg-gray-50 rounded-lg">
-                  <p className="font-medium text-sm">
-                    {director.name} - {director.position}
-                  </p>
-                  <p className="text-xs text-gray-600 mt-1">
-                    ID: {director.idNumber} | {director.nationality}
-                  </p>
-                </div>
+                    </div>
+                    {tempData.shareholders.length > 1 && (
+                      <Button
+                        onClick={() => removeShareholder(index)}
+                        variant="ghost"
+                        size="sm"
+                        className="mt-4 text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="w-4 h-4 mr-2" />
+                        Remove Shareholder
+                      </Button>
+                    )}
+                  </Card>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">No shareholders added</p>
               )
-            )}
-          </div>
-        </div>
-
-        <div>
-          <h4 className="text-sm font-medium text-gray-500 mb-3">
-            Shareholders
-          </h4>
-          <div className="space-y-2">
-            {(companyData as any)?.shareholders.map(
-              (shareholder: any, index: number) => (
-                <div
-                  key={index}
-                  className="p-3 bg-gray-50 rounded-lg flex justify-between items-center"
-                >
-                  <p className="font-medium text-sm">{shareholder.name}</p>
-                  <Badge variant="secondary">{shareholder.percentage}%</Badge>
-                </div>
+            ) : (
+              (companyData as any)?.shareholders?.length > 0 ? (
+                (companyData as any).shareholders.map((shareholder: any, index: number) => (
+                  <div
+                    key={index}
+                    className="p-4 bg-muted/30 rounded-lg border hover:bg-muted/50 transition-colors flex justify-between items-center"
+                  >
+                    <p className="font-semibold text-sm text-foreground">{shareholder.name || "—"}</p>
+                    <Badge variant="secondary" className="font-medium">
+                      {shareholder.percentage || "—"}%
+                    </Badge>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">No shareholders added</p>
               )
             )}
           </div>

@@ -9,6 +9,17 @@ import {
 } from "@/components/ui/card";
 import { AlertCircle, BarChart3, Check, CreditCard, Edit } from "lucide-react";
 import {
+  CreditCard as CreditCardComponent,
+  CreditCardFlipper,
+  CreditCardFront,
+  CreditCardBack,
+  CreditCardNumber,
+  CreditCardName,
+  CreditCardChip,
+  CreditCardMagStripe,
+  CreditCardServiceProvider,
+} from "@/components/kibo-ui/credit-card";
+import {
   Dialog,
   DialogTrigger,
   DialogContent,
@@ -123,7 +134,7 @@ export default function FinancialInfo() {
   };
   return (
     <>
-    <Card className="bg-transparent  border-0">
+    <Card className="bg-transparent  border-0 shadow-none">
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4">
         <div className="flex items-center space-x-2">
           <CreditCard className="w-5 h-5 text-blue-600 flex-shrink-0" />
@@ -151,45 +162,56 @@ export default function FinancialInfo() {
               Edit
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-w-5xl max-h-[95vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Edit Banking Information</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className="text-2xl">Edit Banking Information</DialogTitle>
+              <DialogDescription className="text-base">
                 Update your company's financial account details
               </DialogDescription>
             </DialogHeader>
             <Alert className="my-4">
               <AlertCircle className="h-4 w-4" />
-              <AlertDescription className="text-xs sm:text-sm">
+              <AlertDescription className="text-sm">
                 Banking information is securely stored and used only for payment
                 processing.
               </AlertDescription>
             </Alert>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6">
               <div className="space-y-2">
-                <Label htmlFor="edit-bankName">Bank Name</Label>
+                <Label htmlFor="edit-bankName" className="text-sm font-medium">
+                  Bank Name
+                </Label>
                 <Input
                   id="edit-bankName"
+                  placeholder="Enter bank name"
                   value={tempData.bankName || ""}
                   onChange={(e) =>
                     setTempData({ ...tempData, bankName: e.target.value })
                   }
+                  className="h-11"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-accountName">Account Name</Label>
+                <Label htmlFor="edit-accountName" className="text-sm font-medium">
+                  Account Name
+                </Label>
                 <Input
                   id="edit-accountName"
+                  placeholder="Enter account holder name"
                   value={tempData.accountName || ""}
                   onChange={(e) =>
                     setTempData({ ...tempData, accountName: e.target.value })
                   }
+                  className="h-11"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-accountNumber">Account Number</Label>
+                <Label htmlFor="edit-accountNumber" className="text-sm font-medium">
+                  Account Number
+                </Label>
                 <Input
                   id="edit-accountNumber"
+                  placeholder="Enter account number"
                   value={tempData.accountNumber || ""}
                   onChange={(e) =>
                     setTempData({
@@ -197,26 +219,35 @@ export default function FinancialInfo() {
                       accountNumber: e.target.value,
                     })
                   }
+                  className="h-11"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-branch">Branch</Label>
+                <Label htmlFor="edit-branch" className="text-sm font-medium">
+                  Branch
+                </Label>
                 <Input
                   id="edit-branch"
+                  placeholder="Enter branch name or location"
                   value={tempData.branch || ""}
                   onChange={(e) =>
                     setTempData({ ...tempData, branch: e.target.value })
                   }
+                  className="h-11"
                 />
               </div>
               <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="edit-swiftCode">SWIFT/BIC Code</Label>
+                <Label htmlFor="edit-swiftCode" className="text-sm font-medium">
+                  SWIFT/BIC Code
+                </Label>
                 <Input
                   id="edit-swiftCode"
+                  placeholder="Enter SWIFT or BIC code"
                   value={tempData.swiftCode || ""}
                   onChange={(e) =>
                     setTempData({ ...tempData, swiftCode: e.target.value })
                   }
+                  className="h-11"
                 />
               </div>
             </div>
@@ -243,34 +274,60 @@ export default function FinancialInfo() {
         </Dialog>
       </CardHeader>
       <CardContent>
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-          <InfoRow
-            label="Bank Name"
-            value={(companyData as any)?.bankingInfo?.bankName || ""}
-          />
-          <InfoRow
-            label="Account Name"
-            value={(companyData as any)?.bankingInfo?.accountName || ""}
-          />
-          <InfoRow
-            label="Account Number"
-            value={`****${
-              (companyData as any)?.bankingInfo?.accountNumber?.slice(-4) || ""
-            }`}
-          />
-          <InfoRow
-            label="Branch"
-            value={(companyData as any)?.bankingInfo?.branch || ""}
-          />
-          <InfoRow
-            label="SWIFT Code"
-            value={(companyData as any)?.bankingInfo?.swiftCode || ""}
-            className="sm:col-span-2"
-          />
-        </dl>
+        {(companyData as any)?.bankingInfo?.accountNumber ? (
+          <div className="mb-6">
+            <h4 className="text-sm font-medium text-muted-foreground mb-4">Bank Account</h4>
+            <div className="max-w-md">
+              <CreditCardComponent className="w-full">
+                <CreditCardFlipper>
+                  <CreditCardFront className="bg-gradient-to-br from-slate-800 to-slate-900">
+                    <CreditCardChip />
+                    <div className="flex flex-col justify-between h-full pt-8 pb-4">
+                      <CreditCardNumber className="text-white/90">
+                        {(() => {
+                          const accountNumber = (companyData as any)?.bankingInfo?.accountNumber || "";
+                          const masked = "**** **** **** " + accountNumber.slice(-4);
+                          return masked.match(/.{1,4}/g)?.join(" ") || masked;
+                        })()}
+                      </CreditCardNumber>
+                      <div className="flex items-end justify-between mt-auto">
+                        <div>
+                          <p className="text-xs text-white/60 mb-1">Account Holder</p>
+                          <CreditCardName className="text-white text-sm">
+                            {(companyData as any)?.bankingInfo?.accountName?.toUpperCase() || "COMPANY NAME"}
+                          </CreditCardName>
+                        </div>
+                        <CreditCardServiceProvider type="Visa" />
+                      </div>
+                    </div>
+                  </CreditCardFront>
+                  <CreditCardBack className="bg-gradient-to-br from-slate-800 to-slate-900">
+                    <CreditCardMagStripe />
+                    <div className="flex flex-col justify-end h-full pb-4 pt-12">
+                      <div className="flex items-center justify-between px-4">
+                        <div className="space-y-1">
+                          <p className="text-xs text-white/60">Bank</p>
+                          <p className="text-sm text-white font-medium">
+                            {(companyData as any)?.bankingInfo?.bankName || "Bank Name"}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs text-white/60 mb-1">SWIFT</p>
+                          <p className="text-sm text-white font-mono">
+                            {(companyData as any)?.bankingInfo?.swiftCode || "—"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </CreditCardBack>
+                </CreditCardFlipper>
+              </CreditCardComponent>
+            </div>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
-    <Card className="bg-transparent  border-0">
+    <Card className="bg-transparent  border-0 shadow-none">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4">
           <div className="flex items-center space-x-2">
             <BarChart3 className="w-5 h-5 text-blue-600 flex-shrink-0" />
@@ -298,24 +355,26 @@ export default function FinancialInfo() {
                 Edit
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-5xl max-h-[95vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Edit Business Capacity</DialogTitle>
-                <DialogDescription>
+                <DialogTitle className="text-2xl">Edit Business Capacity</DialogTitle>
+                <DialogDescription className="text-base">
                   Update your company's size and capabilities information
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6">
                 <div className="space-y-2">
-                  <Label htmlFor="edit-annualTurnover">Annual Turnover</Label>
+                  <Label htmlFor="edit-annualTurnover" className="text-sm font-medium">
+                    Annual Turnover
+                  </Label>
                   <Select
                     value={tempData.annualTurnover}
                     onValueChange={(value) =>
                       setTempData({ ...tempData, annualTurnover: value })
                     }
                   >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
+                    <SelectTrigger className="w-full h-11">
+                      <SelectValue placeholder="Select annual turnover range" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="0-100k">$0 - $100,000</SelectItem>
@@ -329,12 +388,13 @@ export default function FinancialInfo() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="edit-yearsInOperation">
+                  <Label htmlFor="edit-yearsInOperation" className="text-sm font-medium">
                     Years in Operation
                   </Label>
                   <Input
                     id="edit-yearsInOperation"
                     type="number"
+                    placeholder="Enter number of years"
                     value={tempData.yearsInOperation || ""}
                     onChange={(e) =>
                       setTempData({
@@ -342,26 +402,32 @@ export default function FinancialInfo() {
                         yearsInOperation: e.target.value,
                       })
                     }
+                    className="h-11"
                   />
                 </div>
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="edit-mainClients">Main Clients</Label>
+                  <Label htmlFor="edit-mainClients" className="text-sm font-medium">
+                    Main Clients
+                  </Label>
                   <Textarea
                     id="edit-mainClients"
-                    rows={3}
+                    rows={4}
+                    placeholder="List your main clients or client types"
                     value={tempData.mainClients || ""}
                     onChange={(e) =>
                       setTempData({ ...tempData, mainClients: e.target.value })
                     }
+                    className="resize-none"
                   />
                 </div>
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="edit-coreCompetencies">
+                  <Label htmlFor="edit-coreCompetencies" className="text-sm font-medium">
                     Core Competencies
                   </Label>
                   <Textarea
                     id="edit-coreCompetencies"
-                    rows={4}
+                    rows={5}
+                    placeholder="Describe your company's core competencies and expertise areas"
                     value={tempData.coreCompetencies || ""}
                     onChange={(e) =>
                       setTempData({
@@ -369,6 +435,7 @@ export default function FinancialInfo() {
                         coreCompetencies: e.target.value,
                       })
                     }
+                    className="resize-none"
                   />
                 </div>
               </div>
@@ -395,7 +462,7 @@ export default function FinancialInfo() {
           </Dialog>
         </CardHeader>
         <CardContent>
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <InfoRow
               label="Annual Turnover"
               value={
@@ -403,7 +470,7 @@ export default function FinancialInfo() {
                   ? turnoverLabels[
                       (companyData as any).annualTurnover as keyof typeof turnoverLabels
                     ] || (companyData as any).annualTurnover
-                  : ""
+                  : "—"
               }
             />
             <InfoRow
@@ -411,17 +478,25 @@ export default function FinancialInfo() {
               value={
                 (companyData as any)?.yearsInOperation
                   ? `${(companyData as any).yearsInOperation} years`
-                  : ""
+                  : "—"
               }
             />
             <InfoRow
               label="Main Clients"
-              value={(companyData as any)?.mainClients || ""}
+              value={(companyData as any)?.mainClients ? (
+                <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+                  {(companyData as any).mainClients}
+                </p>
+              ) : "—"}
               className="sm:col-span-2"
             />
             <InfoRow
               label="Core Competencies"
-              value={(companyData as any)?.coreCompetencies || ""}
+              value={(companyData as any)?.coreCompetencies ? (
+                <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+                  {(companyData as any).coreCompetencies}
+                </p>
+              ) : "—"}
               className="sm:col-span-2"
             />
           </dl>
