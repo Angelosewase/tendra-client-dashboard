@@ -1,0 +1,561 @@
+"use client";
+
+import React, { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import {
+  FileText,
+  TrendingUp,
+  Users,
+  Upload,
+  X,
+  ArrowRight,
+  Sparkles,
+  ChevronRight,
+  Folder,
+  File,
+  Clock,
+} from "lucide-react";
+import {
+  ChainOfThought,
+  ChainOfThoughtHeader,
+  ChainOfThoughtContent,
+  ChainOfThoughtStep,
+} from "@/components/ai-elements/chain-of-thought";
+import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
+
+interface AIAction {
+  id: string;
+  name: string;
+  icon: React.ElementType;
+  subActions: string[];
+  description: string;
+  gradient: string;
+  iconBg: string;
+  iconColor: string;
+}
+
+const aiActions: AIAction[] = [
+  {
+    id: "analyze-documents",
+    name: "Analyze Documents",
+    icon: FileText,
+    subActions: ["Parse & Extract", "Gap Analysis", "Compliance Check"],
+    description: "Extract structured data from tender PDFs, identify requirements, find gaps in your proposal, and check compliance with submission guidelines.",
+    gradient: "from-muted/40 via-muted/30 to-muted/20",
+    iconBg: "bg-gradient-to-br from-foreground/80 to-foreground/60",
+    iconColor: "text-background",
+  },
+  {
+    id: "find-insights",
+    name: "Find Insights",
+    icon: TrendingUp,
+    subActions: ["Pattern Match", "Similarity Search", "Scoring Decoder"],
+    description: "Discover patterns from past tenders, find similar opportunities, and decode scoring criteria to understand what evaluators prioritize most.",
+    gradient: "from-muted/40 via-muted/30 to-muted/20",
+    iconBg: "bg-gradient-to-br from-foreground/80 to-foreground/60",
+    iconColor: "text-background",
+  },
+  {
+    id: "plan-resources",
+    name: "Plan Resources",
+    icon: Users,
+    subActions: ["Capacity Check", "Deadline Risk"],
+    description: "Assess your team's capacity, predict resource conflicts, and calculate deadline risks to ensure you can deliver on time.",
+    gradient: "from-muted/40 via-muted/30 to-muted/20",
+    iconBg: "bg-gradient-to-br from-foreground/80 to-foreground/60",
+    iconColor: "text-background",
+  },
+];
+
+type AssistantState =
+  | "initial" // Showing actions
+  | "file-selection" // Action selected, waiting for file
+  | "processing" // File uploaded, processing
+  | "complete"; // Processing complete, show results
+
+interface Document {
+  id: string;
+  name: string;
+  type: string;
+  uploadedAt: string;
+  size: string;
+}
+
+// Mock existing documents - replace with actual API call
+const mockDocuments: Document[] = [
+  {
+    id: "1",
+    name: "Infrastructure_Development_Proposal.pdf",
+    type: "PDF",
+    uploadedAt: "2 days ago",
+    size: "2.4 MB",
+  },
+  {
+    id: "2",
+    name: "Tender_Requirements_2024.docx",
+    type: "DOCX",
+    uploadedAt: "1 week ago",
+    size: "1.8 MB",
+  },
+  {
+    id: "3",
+    name: "Healthcare_Equipment_Supply.doc",
+    type: "DOC",
+    uploadedAt: "2 weeks ago",
+    size: "3.1 MB",
+  },
+  {
+    id: "4",
+    name: "IT_Services_Contract.pdf",
+    type: "PDF",
+    uploadedAt: "3 weeks ago",
+    size: "4.2 MB",
+  },
+];
+
+export function TendraAIAssistant() {
+  const router = useRouter();
+  const [state, setState] = useState<AssistantState>("initial");
+  const [selectedAction, setSelectedAction] = useState<AIAction | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
+  const [processingStep, setProcessingStep] = useState(0);
+  const [resultId, setResultId] = useState<string | null>(null);
+  const [fileSelectionMode, setFileSelectionMode] = useState<"upload" | "existing">("upload");
+
+  const handleActionSelect = (action: AIAction) => {
+    setSelectedAction(action);
+    setState("file-selection");
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      setSelectedDocument(null);
+      setState("processing");
+      startProcessing();
+    }
+  };
+
+  const handleDocumentSelect = (document: Document) => {
+    setSelectedDocument(document);
+    setSelectedFile(null);
+    setState("processing");
+    startProcessing();
+  };
+
+  const startProcessing = () => {
+    // Simulate processing steps
+    setProcessingStep(0);
+    const processingSteps = getProcessingSteps();
+    const totalSteps = processingSteps.length;
+
+    const steps = Array.from({ length: totalSteps }, (_, i) => ({
+      delay: (i + 1) * 800,
+      step: i + 1,
+    }));
+
+    steps.forEach(({ delay, step }) => {
+      setTimeout(() => {
+        setProcessingStep(step);
+        if (step === totalSteps) {
+          // Generate a mock result ID
+          const mockResultId = Math.random().toString(36).substring(7);
+          setResultId(mockResultId);
+          setState("complete");
+        }
+      }, delay);
+    });
+  };
+
+  const handleReset = () => {
+    setState("initial");
+    setSelectedAction(null);
+    setSelectedFile(null);
+    setSelectedDocument(null);
+    setProcessingStep(0);
+    setResultId(null);
+    setFileSelectionMode("upload");
+  };
+
+  const handleViewResults = () => {
+    if (resultId) {
+      router.push(`/doc/${resultId}`);
+    }
+  };
+
+  const getProcessingSteps = () => {
+    if (!selectedAction) return [];
+    
+    const stepMap: Record<string, string[]> = {
+      "analyze-documents": [
+        "Uploading document...",
+        "Extracting text and structure...",
+        "Identifying requirements and gaps...",
+        "Checking compliance...",
+        "Generating analysis report...",
+      ],
+      "find-insights": [
+        "Analyzing tender characteristics...",
+        "Searching historical patterns...",
+        "Matching similar tenders...",
+        "Decoding scoring criteria...",
+        "Generating insights...",
+      ],
+      "plan-resources": [
+        "Analyzing resource requirements...",
+        "Checking team capacity...",
+        "Calculating timeline...",
+        "Assessing deadline risk...",
+        "Generating plan...",
+      ],
+    };
+
+    return stepMap[selectedAction.id] || [
+      "Processing document...",
+      "Analyzing content...",
+      "Generating insights...",
+      "Finalizing results...",
+    ];
+  };
+
+  return (
+    <Card className=" border-none shadow-sm relative overflow-hidden bg-sidebar p-4 h-full  ">
+      <CardHeader className="p-0 -mb-4 relative">
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Sparkles className="h-5 w-5 text-foreground/70" />
+            <div className="absolute inset-0 bg-foreground/10 blur-xl rounded-full" />
+          </div>
+          <CardTitle className="text-xl font-semibold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+            Tendra AI Assistant
+          </CardTitle>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3 p-0 mt-6 relative">
+        {state === "initial" && (
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground mb-2">
+              Select an AI function
+            </p>
+            <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1 p-4">
+              {aiActions.map((action, index) => {
+                const Icon = action.icon;
+                return (
+                  <div
+                    key={action.id}
+                    className={cn(
+                      "w-full relative group rounded-xl border border-border/50 overflow-hidden transition-all duration-300",
+                      "hover:border-foreground/30 hover:shadow-md hover:shadow-black/5"
+                    )}
+                  >
+                    <div className="p-4 space-y-3">
+                      <div className="flex items-start gap-3">
+                        <div className={cn(
+                          "flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-300",
+                          "bg-muted/50 group-hover:bg-muted"
+                        )}>
+                          <Icon className="h-5 w-5 text-foreground/70" />
+                        </div>
+                        <div className="flex-1 text-left min-w-0">
+                          <div className="flex items-center justify-between mb-1.5">
+                            <div className="font-semibold text-sm text-foreground group-hover:text-foreground/90 transition-colors">
+                              {action.name}
+                            </div>
+                            <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:translate-x-1" />
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {action.subActions.map((subAction, idx) => (
+                              <Badge
+                                key={idx}
+                                variant="secondary"
+                                className="text-xs px-2 py-0.5 bg-background/60 backdrop-blur-sm border-border/50"
+                              >
+                                {subAction}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Expanded description on hover */}
+                      <div className="max-h-0 overflow-hidden group-hover:max-h-48 transition-all duration-300 ease-in-out space-y-3 opacity-0 group-hover:opacity-100">
+                        <div className="pt-2 border-t border-border/50">
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            {action.description}
+                          </p>
+                        </div>
+                        <Button
+                          onClick={() => handleActionSelect(action)}
+                          size="sm"
+                          className="w-full text-xs"
+                          variant="default"
+                        >
+                          Try it now
+                          <ArrowRight className="ml-2 h-3 w-3" />
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-foreground/0 via-foreground/0 to-foreground/3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {state === "file-selection" && selectedAction && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex-1">
+                <h3 className="font-medium text-sm mb-1">
+                  {selectedAction.name}
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedAction.subActions.map((subAction, idx) => (
+                    <Badge
+                      key={idx}
+                      variant="secondary"
+                      className="text-xs px-2 py-0.5"
+                    >
+                      {subAction}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleReset}
+                className="h-8 w-8 p-0 ml-2"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div className="space-y-4">
+              {/* Tab Navigation - Joined Buttons */}
+              <div className="flex">
+                <button
+                  onClick={() => setFileSelectionMode("upload")}
+                  className={cn(
+                    "flex items-center gap-2 text-sm font-semibold transition-all py-2 px-4 duration-200 border border-border rounded-l-lg",
+                    fileSelectionMode === "upload"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>Upload New</span>
+                </button>
+                <button
+                  onClick={() => setFileSelectionMode("existing")}
+                  className={cn(
+                    "flex items-center gap-2 text-sm font-semibold transition-all py-2 px-4 duration-200 border border-border border-l-0 rounded-r-lg -ml-px",
+                    fileSelectionMode === "existing"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Folder className="h-4 w-4" />
+                  <span>Choose Existing</span>
+                </button>
+              </div>
+
+              {/* Tab Content */}
+              <div className="mt-4">
+                {fileSelectionMode === "upload" && (
+                  <div className="space-y-2">
+                    <Label htmlFor="file-upload" className="text-sm font-medium">
+                      Select Document
+                    </Label>
+                    <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-foreground/30 transition-colors">
+                      <Label htmlFor="file-upload" className="cursor-pointer">
+                        <div className="flex flex-col items-center gap-2">
+                          <Upload className="w-8 h-8 text-muted-foreground" />
+                          <div>
+                            <p className="text-sm font-medium text-foreground">
+                              Click to upload or drag and drop
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              PDF, DOC, DOCX (Max 10MB)
+                            </p>
+                          </div>
+                        </div>
+                      </Label>
+                      <input
+                        id="file-upload"
+                        type="file"
+                        className="hidden"
+                        accept=".pdf,.doc,.docx"
+                        onChange={handleFileSelect}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {fileSelectionMode === "existing" && (
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium">
+                      Select from Existing Documents
+                    </Label>
+                    <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                      {mockDocuments.length === 0 ? (
+                        <div className="border border-border rounded-lg p-6 text-center">
+                          <Folder className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                          <p className="text-sm text-muted-foreground">
+                            No documents available
+                          </p>
+                        </div>
+                      ) : (
+                        mockDocuments.map((document) => (
+                          <button
+                            key={document.id}
+                            onClick={() => handleDocumentSelect(document)}
+                            className={cn(
+                              "w-full flex items-center gap-3 p-3 rounded-lg border border-border",
+                              "hover:border-foreground/30 hover:bg-muted/50 transition-all duration-200",
+                              "text-left group"
+                            )}
+                          >
+                            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-muted/50 flex items-center justify-center">
+                              <File className="h-5 w-5 text-muted-foreground" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="font-medium text-sm truncate group-hover:text-foreground/90 transition-colors">
+                                {document.name}
+                              </div>
+                              <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                                <span>{document.type}</span>
+                                <span>•</span>
+                                <span>{document.size}</span>
+                                <span>•</span>
+                                <div className="flex items-center gap-1">
+                                  <Clock className="h-3 w-3" />
+                                  <span>{document.uploadedAt}</span>
+                                </div>
+                              </div>
+                            </div>
+                            <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {state === "processing" && selectedAction && (selectedFile || selectedDocument) && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-medium text-sm">
+                  {selectedAction.name}
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Processing: {selectedFile?.name || selectedDocument?.name}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleReset}
+                className="h-8 w-8 p-0"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <ChainOfThought defaultOpen={true}>
+              <ChainOfThoughtHeader>
+                Processing Document
+              </ChainOfThoughtHeader>
+              <ChainOfThoughtContent>
+                {getProcessingSteps().map((step, index) => (
+                  <ChainOfThoughtStep
+                    key={index}
+                    label={step}
+                    status={
+                      index < processingStep
+                        ? "complete"
+                        : index === processingStep
+                        ? "active"
+                        : "pending"
+                    }
+                  />
+                ))}
+              </ChainOfThoughtContent>
+            </ChainOfThought>
+          </div>
+        )}
+
+        {state === "complete" && selectedAction && (selectedFile || selectedDocument) && resultId && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-medium text-sm">
+                  {selectedAction.name}
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Processed: {selectedFile?.name || selectedDocument?.name}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleReset}
+                className="h-8 w-8 p-0"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <ChainOfThought defaultOpen={true}>
+              <ChainOfThoughtHeader>
+                Processing Complete
+              </ChainOfThoughtHeader>
+              <ChainOfThoughtContent>
+                {getProcessingSteps().map((step, index) => (
+                  <ChainOfThoughtStep
+                    key={index}
+                    label={step}
+                    status="complete"
+                  />
+                ))}
+              </ChainOfThoughtContent>
+            </ChainOfThought>
+
+            <div className="rounded-lg border bg-muted/50 p-4 space-y-3 mt-auto">
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500">
+                  Complete
+                </Badge>
+                <span className="text-sm text-muted-foreground">
+                  Your analysis is ready
+                </span>
+              </div>
+
+              <Button
+                onClick={handleViewResults}
+                className="w-full"
+                size="sm"
+              >
+                View Results
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+

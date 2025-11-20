@@ -87,10 +87,27 @@ export function WelcomeSection() {
   return (
     <div className=" space-y-6 p-8">
       {/* Welcome Header */}
-      <div>
+      <div className="w-full flex items-center justify-between">
         <h2 className="text-4xl text-foreground">
           Welcome back, {userName}
         </h2>
+        <button
+          className="group relative flex items-center gap-3 pl-6 pr-8 py-3 bg-gradient-to-r from-primary via-indigo-500 to-purple-500 text-white rounded-full shadow-lg hover:scale-105 hover:shadow-2xl transition-all duration-200 font-semibold text-base focus:outline-none overflow-hidden"
+        >
+          <span className="absolute left-4 flex items-center justify-center w-5 h-5 bg-white/20 rounded-full group-hover:bg-white/30 transition">
+            <svg
+              className="w-4 h-4 text-white group-hover:text-primary transition"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+          </span>
+          <span className="ml-4 z-10">Create Project</span>
+          <span className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-gradient-to-tr from-primary/50 to-purple-500/60 rounded-full blur-xl opacity-60" />
+        </button>
       </div>
 
       {/* Main Content Grid */}

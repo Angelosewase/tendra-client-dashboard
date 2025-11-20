@@ -77,7 +77,7 @@ const mockPipelineStages: PipelineStage[] = [
 
 export function TenderPipelineOverview() {
   return (
-    <Card className="p-0 border-none shadow-none col-span-2">
+    <Card className="p-0 border-none shadow-none col-span-2  pr-4">
       <CardHeader className="p-0 -mb-4">
         <CardTitle className="text-xl font-semibold">Tender Pipeline Overview</CardTitle>
       </CardHeader>
