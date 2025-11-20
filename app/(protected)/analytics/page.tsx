@@ -4,8 +4,8 @@ import React from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { AnalyticsTabs, TabPanel } from "@/components/analytics/analytics-tabs";
 import { PerformanceScorecard } from "@/components/analytics/performance-scorecard";
-import { OperationalEfficiency } from "@/components/analytics/operational-efficiency";
-import { DocumentCompliance } from "@/components/analytics/document-compliance";
+import { OperationalEfficiency, ExpenseSpikes } from "@/components/analytics/operational-efficiency";
+import { DocumentCompliance, FrequentMissingDocs, ErrorProneDocuments } from "@/components/analytics/document-compliance";
 import { BidPreparationEfficiency } from "@/components/analytics/bid-preparation-efficiency";
 import { LossReasonsPie } from "@/components/analytics/loss-reasons-radial";
 import { WinRateByType } from "@/components/analytics/win-rate-by-type";
@@ -82,9 +82,32 @@ export default function AnalyticsPage() {
         {/* Operations Tab */}
         <TabPanel tabId="operations">
           <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <OperationalEfficiency />
-              <DocumentCompliance />
+            {/* 3 columns, 2 rows layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Row 1, Column 1: Operational Efficiency Metrics */}
+              <div className="lg:col-span-1">
+                <OperationalEfficiency />
+              </div>
+              
+              {/* Row 1, Columns 2-3: Expense Spikes */}
+              <div className="lg:col-span-2">
+                <ExpenseSpikes />
+              </div>
+              
+              {/* Row 2, Column 1: Document Compliance Metrics */}
+              <div className="lg:col-span-1">
+                <DocumentCompliance />
+              </div>
+              
+              {/* Row 2, Column 2: Frequent Missing Documents */}
+              <div className="lg:col-span-1">
+                <FrequentMissingDocs />
+              </div>
+              
+              {/* Row 2, Column 3: Error-Prone Documents */}
+              <div className="lg:col-span-1">
+                <ErrorProneDocuments />
+              </div>
             </div>
           </div>
         </TabPanel>
