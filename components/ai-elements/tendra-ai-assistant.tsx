@@ -225,7 +225,7 @@ export function TendraAIAssistant() {
   };
 
   return (
-    <Card className=" border-none shadow-sm relative overflow-hidden bg-sidebar p-4 h-full  ">
+    <Card className=" border-none shadow-none relative overflow-hidden  p-0 h-full bg-transparent  ">
       <CardHeader className="p-0 -mb-4 relative">
         <div className="flex items-center gap-2">
           <div className="relative">
@@ -240,10 +240,10 @@ export function TendraAIAssistant() {
       <CardContent className="space-y-3 p-0 mt-6 relative">
         {state === "initial" && (
           <div className="space-y-3">
-            <p className="text-xs text-muted-foreground mb-2">
+            <p className=" text-muted-foreground mb-2  ">
               Select an AI function
             </p>
-            <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1 p-4">
+            <div className="space-y-3 max-h-[600px] -ml-4  overflow-y-auto pr-1 p-4">
               {aiActions.map((action, index) => {
                 const Icon = action.icon;
                 return (
@@ -251,7 +251,7 @@ export function TendraAIAssistant() {
                     key={action.id}
                     className={cn(
                       "w-full relative group rounded-xl border border-border/50 overflow-hidden transition-all duration-300",
-                      "hover:border-foreground/30 hover:shadow-md hover:shadow-black/5"
+                      "hover:border-foreground/30 hover:shadow-md hover:shadow-black/5 bg-card"
                     )}
                   >
                     <div className="p-4 space-y-3">

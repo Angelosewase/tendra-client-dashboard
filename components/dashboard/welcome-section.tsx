@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
-import { Users, UserPlus, Laptop } from "lucide-react";
+import React, { useState } from "react";
+import { Users, UserPlus, Laptop, MoreVertical, Receipt, Upload, Flag, Plus } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { Button } from "../ui/button";
 
 interface StatCardProps {
   label: string;
@@ -46,6 +47,55 @@ function SummaryStat({ icon: Icon, value, label }: SummaryStatProps) {
   );
 }
 
+interface QuickAction {
+  label: string;
+  icon: React.ElementType;
+  onClick?: () => void;
+}
+
+function QuickActionsMenu() {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const actions: QuickAction[] = [
+    { label: "Record Expense", icon: Receipt },
+    { label: "Upload Document", icon: Upload },
+    { label: "Add Milestone", icon: Flag },
+  ];
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center justify-center w-10 h-10 rounded-lg text-muted-foreground hover:bg-gray-100 transition-colors duration-150"
+        aria-label="Quick actions"
+      >
+        <MoreVertical className="w-5 h-5" />
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-md z-50 overflow-hidden">
+          {actions.map((action) => {
+            const Icon = action.icon;
+            return (
+              <button
+                key={action.label}
+                onClick={() => {
+                  action.onClick?.();
+                  setIsOpen(false);
+                }}
+                className="w-full px-4 py-3 text-left text-sm font-medium text-foreground hover:bg-gray-50 flex items-center gap-3 transition-colors duration-150 border-b last:border-b-0"
+              >
+                <Icon className="w-4 h-4 text-muted-foreground" />
+                {action.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const statCardData: Array<{
   label: string;
   value?: string;
@@ -82,38 +132,28 @@ const summaryStats = [
 
 export function WelcomeSection() {
   const { user } = useAuth();
-  const userName = user?.firstName || "";
+  const userName = user?.firstName || "User";
 
   return (
-    <div className=" space-y-6 p-8">
+    <div className="space-y-6 p-8">
       {/* Welcome Header */}
       <div className="w-full flex items-center justify-between">
-        <h2 className="text-4xl text-foreground">
+        <h2 className="text-4xl font-semibold text-foreground">
           Welcome back, {userName}
         </h2>
-        <button
-          className="group relative flex items-center gap-3 pl-6 pr-8 py-3 bg-gradient-to-r from-primary via-indigo-500 to-purple-500 text-white rounded-full shadow-lg hover:scale-105 hover:shadow-2xl transition-all duration-200 font-semibold text-base focus:outline-none overflow-hidden"
-        >
-          <span className="absolute left-4 flex items-center justify-center w-5 h-5 bg-white/20 rounded-full group-hover:bg-white/30 transition">
-            <svg
-              className="w-4 h-4 text-white group-hover:text-primary transition"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-          </span>
-          <span className="ml-4 z-10">Create Project</span>
-          <span className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-gradient-to-tr from-primary/50 to-purple-500/60 rounded-full blur-xl opacity-60" />
-        </button>
+        <div className="flex items-center gap-3">
+          <Button variant="outline" className="flex items-center gap-2">
+            <Plus className="w-4 h-4" />
+            Create Project
+          </Button>
+          <QuickActionsMenu />
+        </div>
       </div>
 
       {/* Main Content Grid */}
-      <div className="flex items-end justify-between gap-8 mt-8 ">
+      <div className="flex items-end justify-between gap-8 mt-8">
         {/* Stat Cards */}
-        <div className=" flex gap-4  items-end ">
+        <div className="flex gap-4 items-end">
           {statCardData.map((data) => (
             <StatCard
               key={data.label}
