@@ -23,7 +23,7 @@ function DashboardPage() {
 
           {/* Right Side - 1/3 width: AI Assistant */}
           <div className="h-full">
-            <TendraAIAssistant />
+          <TendraAIAssistant />
           </div>
         </div>
       </div>
