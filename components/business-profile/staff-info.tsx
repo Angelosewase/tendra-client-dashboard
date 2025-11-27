@@ -13,12 +13,15 @@ import {
   Trash2,
   Users,
   X,
+  RefreshCcw,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { InfoRow } from "./company-info";
 import { useState, useEffect } from "react";
+import { Alert, AlertDescription } from "../ui/alert";
 import { useAction } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
@@ -44,18 +47,30 @@ export default function StaffInfo() {
   const updateBusiness = useAction(api.business.updateBusiness);
 
   const [companyData, setCompanyData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
 
   // Load profile
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setIsLoading(false);
+      return;
+    }
 
+    setIsLoading(true);
     getProfile({ userId: user.id })
       .then((result) => {
         setCompanyData(result);
+        setError(null);
       })
       .catch((err) => {
         console.error("Failed to load company data:", err);
+        setError(err);
+        setCompanyData(null);
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
   }, [user?.id, getProfile]);
   
@@ -170,6 +185,35 @@ export default function StaffInfo() {
     (newShareholders[index] as any)[field] = value;
     setTempData({ ...tempData, shareholders: newShareholders });
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-500">Loading staff information...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Failed to load staff information. Please try again.{" "}
+            {error.message}
+            <Button onClick={() => window.location.reload()} className="mt-2">
+              <RefreshCcw className="w-4 h-4 mr-2" />
+              Reload
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   return (
     <Card className="bg-transparent shadow-none  border-0">
@@ -364,25 +408,32 @@ export default function StaffInfo() {
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <p className="font-semibold text-sm text-foreground mb-1">
-                          {director.name || "—"}
+                          {director.name || "Not provided"}
                         </p>
-                        <p className="text-xs text-muted-foreground mb-2">
-                          {director.position || "—"}
-                        </p>
-                        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                          {director.idNumber && (
-                            <span>ID: {director.idNumber}</span>
-                          )}
-                          {director.nationality && (
-                            <span>• {director.nationality}</span>
-                          )}
-                        </div>
+                        {director.position && (
+                          <p className="text-xs text-muted-foreground mb-2">
+                            {director.position}
+                          </p>
+                        )}
+                        {(director.idNumber || director.nationality) && (
+                          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                            {director.idNumber && (
+                              <span>ID: {director.idNumber}</span>
+                            )}
+                            {director.nationality && (
+                              <span>• {director.nationality}</span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground">No directors added</p>
+                <div className="flex flex-col items-center justify-center py-8 px-4 text-center border border-dashed rounded-lg bg-muted/20">
+                  <Users className="h-8 w-8 text-muted-foreground mb-2" />
+                  <p className="text-sm text-muted-foreground">No directors added yet</p>
+                </div>
               )
             )}
           </div>
@@ -463,14 +514,19 @@ export default function StaffInfo() {
                     key={index}
                     className="p-4 bg-muted/30 rounded-lg border hover:bg-muted/50 transition-colors flex justify-between items-center"
                   >
-                    <p className="font-semibold text-sm text-foreground">{shareholder.name || "—"}</p>
-                    <Badge variant="secondary" className="font-medium">
-                      {shareholder.percentage || "—"}%
-                    </Badge>
+                    <p className="font-semibold text-sm text-foreground">{shareholder.name || "Not provided"}</p>
+                    {shareholder.percentage && (
+                      <Badge variant="secondary" className="font-medium">
+                        {shareholder.percentage}%
+                      </Badge>
+                    )}
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground">No shareholders added</p>
+                <div className="flex flex-col items-center justify-center py-8 px-4 text-center border border-dashed rounded-lg bg-muted/20">
+                  <Users className="h-8 w-8 text-muted-foreground mb-2" />
+                  <p className="text-sm text-muted-foreground">No shareholders added yet</p>
+                </div>
               )
             )}
           </div>

@@ -31,6 +31,8 @@ import { Id } from "@/convex/_generated/dataModel";
 import { useAuthContext } from "@/contexts/auth-context";
 import { toast } from "react-toastify";
 import { InfoRow } from "./company-info";
+import { Alert, AlertDescription } from "../ui/alert";
+import { RefreshCcw } from "lucide-react";
 
 export default function LegalInfo() {
   const { token, user } = useAuthContext();
@@ -39,18 +41,30 @@ export default function LegalInfo() {
   const createBusiness = useAction(api.business.createBusiness);
 
   const [companyData, setCompanyData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
 
   // Load profile
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setIsLoading(false);
+      return;
+    }
 
+    setIsLoading(true);
     getProfile({ userId: user.id })
       .then((result) => {
         setCompanyData(result);
+        setError(null);
       })
       .catch((err) => {
         console.error("Failed to load company data:", err);
+        setError(err);
+        setCompanyData(null);
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
   }, [user?.id, getProfile]);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -158,6 +172,35 @@ export default function LegalInfo() {
       }
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-500">Loading legal information...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Failed to load legal information. Please try again.{" "}
+            {error.message}
+            <Button onClick={() => window.location.reload()} className="mt-2">
+              <RefreshCcw className="w-4 h-4 mr-2" />
+              Reload
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   return (
     <Card className="bg-transparent  border-0 shadow-none">
@@ -279,22 +322,36 @@ export default function LegalInfo() {
         </Dialog>
       </CardHeader>
       <CardContent className="space-y-6">
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <InfoRow
-            label="Tax Identification Number"
-            value={companyData?.taxIdentificationNumber || "—"}
-          />
-          <InfoRow
-            label="Business License Number"
-            value={companyData?.businessLicenseNumber || "—"}
-          />
-          <InfoRow
-            label="License Expiry Date"
-            value={companyData?.businessLicenseExpiry ? new Date(
-              companyData.businessLicenseExpiry
-            ).toLocaleDateString() : "—"}
-          />
-        </dl>
+        {(companyData?.taxIdentificationNumber || 
+          companyData?.businessLicenseNumber || 
+          companyData?.businessLicenseExpiry) ? (
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <InfoRow
+              label="Tax Identification Number"
+              value={companyData?.taxIdentificationNumber}
+            />
+            <InfoRow
+              label="Business License Number"
+              value={companyData?.businessLicenseNumber}
+            />
+            <InfoRow
+              label="License Expiry Date"
+              value={companyData?.businessLicenseExpiry ? new Date(
+                companyData.businessLicenseExpiry
+              ).toLocaleDateString() : undefined}
+            />
+          </dl>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted mb-4">
+              <FileText className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <h4 className="text-sm font-semibold mb-2">No Legal Information</h4>
+            <p className="text-sm text-muted-foreground max-w-sm">
+              Add your tax identification number and business license details to complete your company profile.
+            </p>
+          </div>
+        )}
 
         <div>
           <h4 className="text-sm font-medium text-muted-foreground mb-4">Documents</h4>

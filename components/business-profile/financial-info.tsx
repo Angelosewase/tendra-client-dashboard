@@ -7,7 +7,7 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
-import { AlertCircle, BarChart3, Check, CreditCard, Edit } from "lucide-react";
+import { AlertCircle, BarChart3, Check, CreditCard, Edit, RefreshCcw } from "lucide-react";
 import {
   CreditCard as CreditCardComponent,
   CreditCardFlipper,
@@ -73,18 +73,30 @@ export default function FinancialInfo() {
   const createBusiness = useAction(api.business.createBusiness);
 
   const [companyData, setCompanyData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
 
   // Load profile
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setIsLoading(false);
+      return;
+    }
 
+    setIsLoading(true);
     getProfile({ userId: user.id })
       .then((result) => {
         setCompanyData(result);
+        setError(null);
       })
       .catch((err) => {
         console.error("Failed to load company data:", err);
+        setError(err);
+        setCompanyData(null);
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
   }, [user?.id, getProfile]);
 
@@ -185,6 +197,36 @@ export default function FinancialInfo() {
       setIsUpdating(false);
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-500">Loading financial information...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Failed to load financial information. Please try again.{" "}
+            {error.message}
+            <Button onClick={() => window.location.reload()} className="mt-2">
+              <RefreshCcw className="w-4 h-4 mr-2" />
+              Reload
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
   return (
     <>
     <Card className="bg-transparent  border-0 shadow-none">
@@ -377,7 +419,17 @@ export default function FinancialInfo() {
               </CreditCardComponent>
             </div>
           </div>
-        ) : null}
+        ) : (
+          <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted mb-4">
+              <CreditCard className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <h4 className="text-sm font-semibold mb-2">No Banking Information</h4>
+            <p className="text-sm text-muted-foreground max-w-sm">
+              Add your banking details to enable payment processing and financial transactions.
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
     <Card className="bg-transparent  border-0 shadow-none">
@@ -515,44 +567,59 @@ export default function FinancialInfo() {
           </Dialog>
         </CardHeader>
         <CardContent>
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <InfoRow
-              label="Annual Turnover"
-              value={
-                (companyData as any)?.annualTurnover
-                  ? turnoverLabels[
-                      (companyData as any).annualTurnover as keyof typeof turnoverLabels
-                    ] || (companyData as any).annualTurnover
-                  : "—"
-              }
-            />
-            <InfoRow
-              label="Years in Operation"
-              value={
-                (companyData as any)?.yearsInOperation
-                  ? `${(companyData as any).yearsInOperation} years`
-                  : "—"
-              }
-            />
-            <InfoRow
-              label="Main Clients"
-              value={(companyData as any)?.mainClients ? (
-                <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
-                  {(companyData as any).mainClients}
-                </p>
-              ) : "—"}
-              className="sm:col-span-2"
-            />
-            <InfoRow
-              label="Core Competencies"
-              value={(companyData as any)?.coreCompetencies ? (
-                <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
-                  {(companyData as any).coreCompetencies}
-                </p>
-              ) : "—"}
-              className="sm:col-span-2"
-            />
-          </dl>
+          {((companyData as any)?.annualTurnover || 
+            (companyData as any)?.yearsInOperation || 
+            (companyData as any)?.mainClients || 
+            (companyData as any)?.coreCompetencies) ? (
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <InfoRow
+                label="Annual Turnover"
+                value={
+                  (companyData as any)?.annualTurnover
+                    ? turnoverLabels[
+                        (companyData as any).annualTurnover as keyof typeof turnoverLabels
+                      ] || (companyData as any).annualTurnover
+                    : undefined
+                }
+              />
+              <InfoRow
+                label="Years in Operation"
+                value={
+                  (companyData as any)?.yearsInOperation
+                    ? `${(companyData as any).yearsInOperation} years`
+                    : undefined
+                }
+              />
+              <InfoRow
+                label="Main Clients"
+                value={(companyData as any)?.mainClients ? (
+                  <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+                    {(companyData as any).mainClients}
+                  </p>
+                ) : undefined}
+                className="sm:col-span-2"
+              />
+              <InfoRow
+                label="Core Competencies"
+                value={(companyData as any)?.coreCompetencies ? (
+                  <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+                    {(companyData as any).coreCompetencies}
+                  </p>
+                ) : undefined}
+                className="sm:col-span-2"
+              />
+            </dl>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted mb-4">
+                <BarChart3 className="h-8 w-8 text-muted-foreground" />
+              </div>
+              <h4 className="text-sm font-semibold mb-2">No Capacity Information</h4>
+              <p className="text-sm text-muted-foreground max-w-sm">
+                Add information about your company's size, maturity, and capabilities to help potential partners understand your business better.
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </>

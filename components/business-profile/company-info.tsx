@@ -66,12 +66,18 @@ export const InfoRow = ({
   label: string;
   value: any;
   className?: string;
-}) => (
-  <div className={`${className}`}>
-    <dt className="text-sm font-medium text-muted-foreground mb-1">{label}</dt>
-    <dd className="text-sm text-foreground font-medium">{value || "—"}</dd>
-  </div>
-);
+}) => {
+  const isEmpty = !value || value === "—" || (typeof value === "string" && value.trim() === "");
+  
+  return (
+    <div className={`${className}`}>
+      <dt className="text-sm font-medium text-muted-foreground mb-1">{label}</dt>
+      <dd className={`text-sm font-medium ${isEmpty ? "text-muted-foreground italic" : "text-foreground"}`}>
+        {isEmpty ? "Not provided" : value}
+      </dd>
+    </div>
+  );
+};
 
 const CompanyInformationTab = () => {
   const { token, user } = useAuthContext();
@@ -355,6 +361,219 @@ const CompanyInformationTab = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {/* Create Profile Dialog - Always available */}
+      <Dialog
+        open={editDialogOpen === "basic"}
+        onOpenChange={(open) => !open && handleCancel()}
+      >
+        <DialogContent className="max-w-5xl max-h-[95vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl">
+              {companyProfile ? "Edit Basic Information" : "Create Company Profile"}
+            </DialogTitle>
+            <DialogDescription className="text-base">
+              {companyProfile 
+                ? "Update your company's core identification details"
+                : "Fill in your company's core identification details to get started"}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6">
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-businessName"
+                className="text-sm font-medium"
+              >
+                Business Name *
+              </Label>
+              <Input
+                id="edit-businessName"
+                placeholder="Enter your business name"
+                value={tempData.businessName || ""}
+                onChange={(e) =>
+                  setTempData({ ...tempData, businessName: e.target.value })
+                }
+                className="h-11"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-tradingName"
+                className="text-sm font-medium"
+              >
+                Trading Name
+              </Label>
+              <Input
+                id="edit-tradingName"
+                placeholder="Enter trading name (if different)"
+                value={tempData.tradingName || ""}
+                onChange={(e) =>
+                  setTempData({ ...tempData, tradingName: e.target.value })
+                }
+                className="h-11"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-registrationNumber"
+                className="text-sm font-medium"
+              >
+                Registration Number *
+              </Label>
+              <Input
+                id="edit-registrationNumber"
+                placeholder="Enter company registration number"
+                value={tempData.registrationNumber || ""}
+                onChange={(e) =>
+                  setTempData({
+                    ...tempData,
+                    registrationNumber: e.target.value,
+                  })
+                }
+                className="h-11"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-registrationDate"
+                className="text-sm font-medium"
+              >
+                Registration Date *
+              </Label>
+              <DatePicker
+                value={
+                  tempData.registrationDate
+                    ? typeof tempData.registrationDate === "string"
+                      ? parseISO(tempData.registrationDate)
+                      : tempData.registrationDate
+                    : undefined
+                }
+                onChange={(date) =>
+                  setTempData({
+                    ...tempData,
+                    registrationDate: date
+                      ? format(date, "yyyy-MM-dd")
+                      : "",
+                  })
+                }
+                placeholder="Select registration date"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-businessType"
+                className="text-sm font-medium"
+              >
+                Business Type *
+              </Label>
+              <Select
+                value={tempData.businessType}
+                onValueChange={(value) =>
+                  setTempData({ ...tempData, businessType: value })
+                }
+              >
+                <SelectTrigger className="w-full h-11">
+                  <SelectValue placeholder="Select business type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="limited">Limited Company</SelectItem>
+                  <SelectItem value="partnership">Partnership</SelectItem>
+                  <SelectItem value="sole">Sole Proprietor</SelectItem>
+                  <SelectItem value="ngo">NGO</SelectItem>
+                  <SelectItem value="cooperative">Cooperative</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-industry"
+                className="text-sm font-medium"
+              >
+                Industry *
+              </Label>
+              <Select
+                value={tempData.industry}
+                onValueChange={(value) =>
+                  setTempData({ ...tempData, industry: value })
+                }
+              >
+                <SelectTrigger className="w-full h-11">
+                  <SelectValue placeholder="Select industry" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="construction">Construction</SelectItem>
+                  <SelectItem value="ict">ICT & Technology</SelectItem>
+                  <SelectItem value="agriculture">Agriculture</SelectItem>
+                  <SelectItem value="manufacturing">
+                    Manufacturing
+                  </SelectItem>
+                  <SelectItem value="services">
+                    Professional Services
+                  </SelectItem>
+                  <SelectItem value="retail">Retail & Trade</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label
+                htmlFor="edit-description"
+                className="text-sm font-medium"
+              >
+                Company Description
+              </Label>
+              <Textarea
+                id="edit-description"
+                rows={5}
+                placeholder="Describe your company's business activities and services"
+                value={tempData.description || ""}
+                onChange={(e) =>
+                  setTempData({ ...tempData, description: e.target.value })
+                }
+                className="resize-none"
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button
+              onClick={handleCancel}
+              variant="outline"
+              className="w-full sm:w-auto"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={isUpdating}
+              className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
+            >
+              <Check className="w-4 h-4 mr-2" />
+              {isUpdating ? "Saving..." : companyProfile ? "Save Changes" : "Create Profile"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Empty state when no company profile exists */}
+      {!companyProfile && !isLoading ? (
+        <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-muted">
+            <Building2 className="h-10 w-10 text-muted-foreground" />
+          </div>
+          <div className="text-center space-y-2">
+            <h3 className="text-lg font-semibold">No Company Profile</h3>
+            <p className="text-sm text-muted-foreground max-w-md">
+              You haven't created a company profile yet. Click the button below to get started.
+            </p>
+          </div>
+          <Button
+            onClick={() => openEditDialog("basic")}
+            className="mt-4"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Create Company Profile
+          </Button>
+        </div>
+      ) : (
+        <>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <Badge
@@ -386,204 +605,15 @@ const CompanyInformationTab = () => {
               </CardDescription>
             </div>
           </div>
-          <Dialog
-            open={editDialogOpen === "basic"}
-            onOpenChange={(open) => !open && handleCancel()}
+          <Button
+            onClick={() => openEditDialog("basic")}
+            variant="outline"
+            size="sm"
+            className="w-full sm:w-auto"
           >
-            <DialogTrigger asChild>
-              <Button
-                onClick={() => openEditDialog("basic")}
-                variant="outline"
-                size="sm"
-                className="w-full sm:w-auto"
-              >
-                <Edit className="w-4 h-4 mr-2" />
-                Edit
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-5xl max-h-[95vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle className="text-2xl">
-                  Edit Basic Information
-                </DialogTitle>
-                <DialogDescription className="text-base">
-                  Update your company's core identification details
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6">
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="edit-businessName"
-                    className="text-sm font-medium"
-                  >
-                    Business Name *
-                  </Label>
-                  <Input
-                    id="edit-businessName"
-                    placeholder="Enter your business name"
-                    value={tempData.businessName || ""}
-                    onChange={(e) =>
-                      setTempData({ ...tempData, businessName: e.target.value })
-                    }
-                    className="h-11"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="edit-tradingName"
-                    className="text-sm font-medium"
-                  >
-                    Trading Name
-                  </Label>
-                  <Input
-                    id="edit-tradingName"
-                    placeholder="Enter trading name (if different)"
-                    value={tempData.tradingName || ""}
-                    onChange={(e) =>
-                      setTempData({ ...tempData, tradingName: e.target.value })
-                    }
-                    className="h-11"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="edit-registrationNumber"
-                    className="text-sm font-medium"
-                  >
-                    Registration Number *
-                  </Label>
-                  <Input
-                    id="edit-registrationNumber"
-                    placeholder="Enter company registration number"
-                    value={tempData.registrationNumber || ""}
-                    onChange={(e) =>
-                      setTempData({
-                        ...tempData,
-                        registrationNumber: e.target.value,
-                      })
-                    }
-                    className="h-11"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="edit-registrationDate"
-                    className="text-sm font-medium"
-                  >
-                    Registration Date *
-                  </Label>
-                  <DatePicker
-                    value={
-                      tempData.registrationDate
-                        ? typeof tempData.registrationDate === "string"
-                          ? parseISO(tempData.registrationDate)
-                          : tempData.registrationDate
-                        : undefined
-                    }
-                    onChange={(date) =>
-                      setTempData({
-                        ...tempData,
-                        registrationDate: date
-                          ? format(date, "yyyy-MM-dd")
-                          : "",
-                      })
-                    }
-                    placeholder="Select registration date"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="edit-businessType"
-                    className="text-sm font-medium"
-                  >
-                    Business Type *
-                  </Label>
-                  <Select
-                    value={tempData.businessType}
-                    onValueChange={(value) =>
-                      setTempData({ ...tempData, businessType: value })
-                    }
-                  >
-                    <SelectTrigger className="w-full h-11">
-                      <SelectValue placeholder="Select business type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="limited">Limited Company</SelectItem>
-                      <SelectItem value="partnership">Partnership</SelectItem>
-                      <SelectItem value="sole">Sole Proprietor</SelectItem>
-                      <SelectItem value="ngo">NGO</SelectItem>
-                      <SelectItem value="cooperative">Cooperative</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="edit-industry"
-                    className="text-sm font-medium"
-                  >
-                    Industry *
-                  </Label>
-                  <Select
-                    value={tempData.industry}
-                    onValueChange={(value) =>
-                      setTempData({ ...tempData, industry: value })
-                    }
-                  >
-                    <SelectTrigger className="w-full h-11">
-                      <SelectValue placeholder="Select industry" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="construction">Construction</SelectItem>
-                      <SelectItem value="ict">ICT & Technology</SelectItem>
-                      <SelectItem value="agriculture">Agriculture</SelectItem>
-                      <SelectItem value="manufacturing">
-                        Manufacturing
-                      </SelectItem>
-                      <SelectItem value="services">
-                        Professional Services
-                      </SelectItem>
-                      <SelectItem value="retail">Retail & Trade</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2 sm:col-span-2">
-                  <Label
-                    htmlFor="edit-description"
-                    className="text-sm font-medium"
-                  >
-                    Company Description
-                  </Label>
-                  <Textarea
-                    id="edit-description"
-                    rows={5}
-                    placeholder="Describe your company's business activities and services"
-                    value={tempData.description || ""}
-                    onChange={(e) =>
-                      setTempData({ ...tempData, description: e.target.value })
-                    }
-                    className="resize-none"
-                  />
-                </div>
-              </div>
-              <DialogFooter className="flex-col sm:flex-row gap-2">
-                <Button
-                  onClick={handleCancel}
-                  variant="outline"
-                  className="w-full sm:w-auto"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleSave}
-                  disabled={isUpdating}
-                  className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
-                >
-                  <Check className="w-4 h-4 mr-2" />
-                  {isUpdating ? "Saving..." : "Save Changes"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+            <Edit className="w-4 h-4 mr-2" />
+            Edit
+          </Button>
         </CardHeader>
         <CardContent>
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -598,7 +628,7 @@ const CompanyInformationTab = () => {
               value={
                 companyData.registrationDate
                   ? new Date(companyData.registrationDate).toLocaleDateString()
-                  : "—"
+                  : undefined
               }
             />
             <InfoRow
@@ -608,7 +638,7 @@ const CompanyInformationTab = () => {
                   companyData.businessType as keyof typeof businessTypeLabels
                 ] ||
                 companyData.businessType ||
-                "—"
+                undefined
               }
             />
             <InfoRow
@@ -618,7 +648,7 @@ const CompanyInformationTab = () => {
                   companyData.industry as keyof typeof industryLabels
                 ] ||
                 companyData.industry ||
-                "—"
+                undefined
               }
             />
             <InfoRow
@@ -628,9 +658,7 @@ const CompanyInformationTab = () => {
                   <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
                     {companyData.description}
                   </p>
-                ) : (
-                  "—"
-                )
+                ) : undefined
               }
               className="sm:col-span-2"
             />
@@ -845,19 +873,33 @@ const CompanyInformationTab = () => {
               <dt className="text-sm font-medium text-muted-foreground mb-2">
                 Address
               </dt>
-              <dd className="text-sm text-foreground font-medium leading-relaxed">
-                {companyData.addressLine1}
-                {companyData.addressLine2 && (
+              <dd className="text-sm font-medium leading-relaxed">
+                {companyData.addressLine1 || companyData.city || companyData.country ? (
                   <>
-                    <br />
-                    {companyData.addressLine2}
+                    {companyData.addressLine1 && (
+                      <>
+                        {companyData.addressLine1}
+                        {companyData.addressLine2 && (
+                          <>
+                            <br />
+                            {companyData.addressLine2}
+                          </>
+                        )}
+                        <br />
+                      </>
+                    )}
+                    {(companyData.city || companyData.region || companyData.postalCode) && (
+                      <>
+                        {[companyData.city, companyData.region].filter(Boolean).join(", ")}
+                        {companyData.postalCode && ` ${companyData.postalCode}`}
+                        <br />
+                      </>
+                    )}
+                    {companyData.country}
                   </>
+                ) : (
+                  <span className="text-muted-foreground italic">Not provided</span>
                 )}
-                <br />
-                {companyData.city}, {companyData.region}{" "}
-                {companyData.postalCode && ` ${companyData.postalCode}`}
-                <br />
-                {companyData.country}
               </dd>
             </div>
             <InfoRow label="Email" value={companyData.email} />
@@ -874,15 +916,15 @@ const CompanyInformationTab = () => {
                   >
                     {companyData.website}
                   </a>
-                ) : (
-                  "—"
-                )
+                ) : undefined
               }
               className="sm:col-span-2"
             />
           </dl>
         </CardContent>
       </Card>
+        </>
+      )}
     </div>
   );
 };
