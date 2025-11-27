@@ -19,11 +19,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { InfoRow } from "./company-info";
 import { useState, useEffect } from "react";
-import {
-  useCompanyProfile,
-  useUpdateCompanyInfo,
-  useCreateCompany,
-} from "@/hooks/use-company-info";
+import { useAction } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useAuthContext } from "@/contexts/auth-context";
+import { toast } from "react-toastify";
 import { Select } from "../ui/select";
 import { SelectTrigger } from "../ui/select";
 import { SelectValue } from "../ui/select";
@@ -39,9 +39,25 @@ export default function StaffInfo() {
     directors: [{ name: "", position: "", idNumber: "", nationality: "" }],
     shareholders: [{ name: "", percentage: "" }],
   });
-  const { data: companyData } = useCompanyProfile();
-  const { mutate: updateCompanyInfo, isPending: updateMutationPending } =
-    useUpdateCompanyInfo();
+  const { token } = useAuthContext();
+  const getProfile = useAction(api.business.getProfile);
+  const updateBusiness = useAction(api.business.updateBusiness);
+
+  const [companyData, setCompanyData] = useState<any>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  // Load profile
+  useEffect(() => {
+    if (!token) return;
+
+    getProfile({ token })
+      .then((result) => {
+        setCompanyData(result);
+      })
+      .catch((err) => {
+        console.error("Failed to load company data:", err);
+      });
+  }, [token, getProfile]);
   
   // Initialize tempData from companyData
   useEffect(() => {
@@ -73,9 +89,34 @@ export default function StaffInfo() {
     setIsEditing(false);
   };
   
-  const handleSave = () => {
-    updateCompanyInfo({ id: companyData?._id || "", data: tempData });
-    setIsEditing(false);
+  const handleSave = async () => {
+    if (!token) {
+      toast.error("Authentication required");
+      return;
+    }
+
+    if (!companyData?._id) {
+      toast.error("Company profile not found");
+      return;
+    }
+
+    setIsUpdating(true);
+    try {
+      await updateBusiness({
+        id: companyData._id as Id<"businesses">,
+        token,
+        ...tempData,
+      });
+      toast.success("Staff information updated successfully");
+      // Reload profile
+      const result = await getProfile({ token });
+      setCompanyData(result);
+      setIsEditing(false);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update staff information");
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   const addDirector = () => {
@@ -160,11 +201,11 @@ export default function StaffInfo() {
             </Button>
             <Button
               onClick={handleSave}
-              disabled={updateMutationPending}
+              disabled={isUpdating}
               className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
             >
               <Check className="w-4 h-4 mr-2" />
-              {updateMutationPending ? "Saving..." : "Save Changes"}
+              {isUpdating ? "Saving..." : "Save Changes"}
             </Button>
           </div>
         )}

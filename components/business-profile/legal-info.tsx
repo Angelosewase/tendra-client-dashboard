@@ -24,21 +24,35 @@ import { CardContent } from "@/components/ui/card";
 import { Check } from "lucide-react";
 import { DatePicker } from "../ui/date-picker";
 import { format, parseISO } from "date-fns";
-import { useState } from "react";
-import {
-  useCompanyProfile,
-  useCreateCompany,
-  useUpdateCompanyInfo,
-} from "@/hooks/use-company-info";
+import { useState, useEffect } from "react";
+import { useAction } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useAuthContext } from "@/contexts/auth-context";
+import { toast } from "react-toastify";
 import { InfoRow } from "./company-info";
 
 export default function LegalInfo() {
-    
-  const { data: companyData } = useCompanyProfile();
-  const { mutate: updateCompanyInfo, isPending: updateMutationPending } =
-    useUpdateCompanyInfo();
-  const { mutate: createCompany, isPending: createMutationPending } =
-    useCreateCompany();
+  const { token } = useAuthContext();
+  const getProfile = useAction(api.business.getProfile);
+  const updateBusiness = useAction(api.business.updateBusiness);
+  const createBusiness = useAction(api.business.createBusiness);
+
+  const [companyData, setCompanyData] = useState<any>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  // Load profile
+  useEffect(() => {
+    if (!token) return;
+
+    getProfile({ token })
+      .then((result) => {
+        setCompanyData(result);
+      })
+      .catch((err) => {
+        console.error("Failed to load company data:", err);
+      });
+  }, [token, getProfile]);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [addDocumentDialogOpen, setAddDocumentDialogOpen] = useState(false);
   const [tempData, setTempData] = useState({
@@ -72,9 +86,34 @@ export default function LegalInfo() {
     setEditDialogOpen(false);
   };
   
-  const handleSave = () => {
-    updateCompanyInfo({ id: companyData?._id || "", data: tempData });
-    setEditDialogOpen(false);
+  const handleSave = async () => {
+    if (!token) {
+      toast.error("Authentication required");
+      return;
+    }
+
+    if (!companyData?._id) {
+      toast.error("Company profile not found");
+      return;
+    }
+
+    setIsUpdating(true);
+    try {
+      await updateBusiness({
+        id: companyData._id as Id<"businesses">,
+        token,
+        ...tempData,
+      });
+      toast.success("Legal information updated successfully");
+      // Reload profile
+      const result = await getProfile({ token });
+      setCompanyData(result);
+      setEditDialogOpen(false);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update legal information");
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   const handleAddDocument = () => {
@@ -220,11 +259,11 @@ export default function LegalInfo() {
               </Button>
               <Button
                 onClick={handleSave}
-                disabled={updateMutationPending || createMutationPending}
+                disabled={isUpdating}
                 className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
               >
                 <Check className="w-4 h-4 mr-2" />
-                {updateMutationPending || createMutationPending
+                {isUpdating
                   ? "Saving..."
                   : "Save Changes"}
               </Button>

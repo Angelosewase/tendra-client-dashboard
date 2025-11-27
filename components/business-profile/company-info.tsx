@@ -1,10 +1,10 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { format, parseISO } from "date-fns";
-import {
-  useCompanyProfile,
-  useUpdateCompanyInfo,
-  useCreateCompany,
-} from "@/hooks/use-company-info";
+import { useAction } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useAuthContext } from "@/contexts/auth-context";
+import { toast } from "react-toastify";
 import type { Director, Shareholder } from "@/services/business.service";
 import {
   Building2,
@@ -25,6 +25,7 @@ import {
   Calendar,
   Shield,
   X,
+  RefreshCcw,
 } from "lucide-react";
 import {
   Card,
@@ -73,9 +74,37 @@ export const InfoRow = ({
 );
 
 const CompanyInformationTab = () => {
-  const { data: companyProfile, isLoading, error } = useCompanyProfile();
-  const updateMutation = useUpdateCompanyInfo();
-  const createMutation = useCreateCompany();
+  const { token } = useAuthContext();
+  const getProfile = useAction(api.business.getProfile);
+  const updateBusiness = useAction(api.business.updateBusiness);
+  const createBusiness = useAction(api.business.createBusiness);
+
+  const [companyProfile, setCompanyProfile] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  // Load profile
+  useEffect(() => {
+    if (!token) {
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    getProfile({ token })
+      .then((result) => {
+        setCompanyProfile(result);
+        setError(null);
+      })
+      .catch((err) => {
+        setError(err);
+        setCompanyProfile(null);
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+  }, [token, getProfile]);
 
   // Transform backend data to frontend format
   const companyData = useMemo(() => {
@@ -173,56 +202,77 @@ const CompanyInformationTab = () => {
   };
 
   const handleSave = async () => {
-    if (!companyData._id) {
-      // Create new business if doesn't exist
-      const createData = {
-        name: tempData.businessName,
-        ...tempData,
-        bankingInfo: tempData.bankName
-          ? {
-              bankName: tempData.bankName,
-              accountName: tempData.accountName,
-              accountNumber: tempData.accountNumber,
-              branch: tempData.branch,
-              swiftCode: tempData.swiftCode,
-            }
-          : undefined,
-      };
-      delete createData.bankName;
-      delete createData.accountName;
-      delete createData.accountNumber;
-      delete createData.branch;
-      delete createData.swiftCode;
-      await createMutation.mutateAsync(createData);
-    } else {
-      // Update existing business
-      const updateData: any = { ...tempData };
-      // Transform banking info
-      if (updateData.bankName || updateData.accountName) {
-        updateData.bankingInfo = {
-          bankName: updateData.bankName,
-          accountName: updateData.accountName,
-          accountNumber: updateData.accountNumber,
-          branch: updateData.branch,
-          swiftCode: updateData.swiftCode,
-        };
-        delete updateData.bankName;
-        delete updateData.accountName;
-        delete updateData.accountNumber;
-        delete updateData.branch;
-        delete updateData.swiftCode;
-      }
-      // Map businessName to name for backend
-      if (updateData.businessName) {
-        updateData.name = updateData.businessName;
-        delete updateData.businessName;
-      }
-      await updateMutation.mutateAsync({
-        id: companyData._id,
-        data: updateData,
-      });
+    if (!token) {
+      toast.error("Authentication required");
+      return;
     }
-    setEditDialogOpen(null);
+
+    setIsUpdating(true);
+    try {
+      if (!companyData._id) {
+        // Create new business if doesn't exist
+        const createData = {
+          name: tempData.businessName,
+          ...tempData,
+          bankingInfo: tempData.bankName
+            ? {
+                bankName: tempData.bankName,
+                accountName: tempData.accountName,
+                accountNumber: tempData.accountNumber,
+                branch: tempData.branch,
+                swiftCode: tempData.swiftCode,
+              }
+            : undefined,
+        };
+        delete createData.bankName;
+        delete createData.accountName;
+        delete createData.accountNumber;
+        delete createData.branch;
+        delete createData.swiftCode;
+        await createBusiness({ token, ...createData });
+        toast.success("Company created successfully");
+        // Reload profile
+        const result = await getProfile({ token });
+        setCompanyProfile(result);
+      } else {
+        // Update existing business
+        const updateData: any = { ...tempData };
+        // Transform banking info
+        if (updateData.bankName || updateData.accountName) {
+          updateData.bankingInfo = {
+            bankName: updateData.bankName,
+            accountName: updateData.accountName,
+            accountNumber: updateData.accountNumber,
+            branch: updateData.branch,
+            swiftCode: updateData.swiftCode,
+          };
+          delete updateData.bankName;
+          delete updateData.accountName;
+          delete updateData.accountNumber;
+          delete updateData.branch;
+          delete updateData.swiftCode;
+        }
+        // Map businessName to name for backend
+        if (updateData.businessName) {
+          updateData.name = updateData.businessName;
+          delete updateData.businessName;
+        }
+        await updateBusiness({
+          id: companyData._id as Id<"businesses">,
+          token,
+          ...updateData,
+        });
+        toast.success("Company information updated successfully");
+        // Reload profile
+        const result = await getProfile({ token });
+        setCompanyProfile(result);
+      }
+      setEditDialogOpen(null);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to save company information");
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   const handleCancel = () => {
@@ -279,7 +329,12 @@ const CompanyInformationTab = () => {
         <Alert>
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            Failed to load company information. Please try again.
+            Failed to load company information. Please try again.{" "}
+            {error.message}
+            <Button onClick={() => window.location.reload()}>
+              <RefreshCcw className="w-4 h-4 mr-2" />
+              Reload
+            </Button>
           </AlertDescription>
         </Alert>
       </div>
@@ -508,15 +563,11 @@ const CompanyInformationTab = () => {
                 </Button>
                 <Button
                   onClick={handleSave}
-                  disabled={
-                    updateMutation.isPending || createMutation.isPending
-                  }
+                  disabled={isUpdating}
                   className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
                 >
                   <Check className="w-4 h-4 mr-2" />
-                  {updateMutation.isPending || createMutation.isPending
-                    ? "Saving..."
-                    : "Save Changes"}
+                  {isUpdating ? "Saving..." : "Save Changes"}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -766,15 +817,11 @@ const CompanyInformationTab = () => {
                 </Button>
                 <Button
                   onClick={handleSave}
-                  disabled={
-                    updateMutation.isPending || createMutation.isPending
-                  }
+                  disabled={isUpdating}
                   className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
                 >
                   <Check className="w-4 h-4 mr-2" />
-                  {updateMutation.isPending || createMutation.isPending
-                    ? "Saving..."
-                    : "Save Changes"}
+                  {isUpdating ? "Saving..." : "Save Changes"}
                 </Button>
               </DialogFooter>
             </DialogContent>

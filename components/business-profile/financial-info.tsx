@@ -32,13 +32,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { InfoRow } from "./company-info";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Alert, AlertDescription } from "../ui/alert";
-import {
-  useCompanyProfile,
-  useUpdateCompanyInfo,
-  useCreateCompany,
-} from "@/hooks/use-company-info";
+import { useAction } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useAuthContext } from "@/contexts/auth-context";
+import { toast } from "react-toastify";
 import { Select } from "../ui/select";
 import { SelectTrigger } from "../ui/select";
 import { SelectValue } from "../ui/select";
@@ -67,9 +67,26 @@ export default function FinancialInfo() {
     mainClients?: string;
     coreCompetencies?: string;
   }>({});
-  const { data: companyData } = useCompanyProfile();
-  const updateMutation = useUpdateCompanyInfo();
-  const createMutation = useCreateCompany();
+  const { token } = useAuthContext();
+  const getProfile = useAction(api.business.getProfile);
+  const updateBusiness = useAction(api.business.updateBusiness);
+  const createBusiness = useAction(api.business.createBusiness);
+
+  const [companyData, setCompanyData] = useState<any>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  // Load profile
+  useEffect(() => {
+    if (!token) return;
+
+    getProfile({ token })
+      .then((result) => {
+        setCompanyData(result);
+      })
+      .catch((err) => {
+        console.error("Failed to load company data:", err);
+      });
+  }, [token, getProfile]);
 
   const openEditDialog = (section: "banking" | "capacity") => {
     if (section === "banking") {
@@ -97,40 +114,76 @@ export default function FinancialInfo() {
     setEditDialogOpen(null);
   };
 
-  const handleSaveBanking = () => {
-    if (!companyData?._id) {
-      createMutation.mutate({
-        bankingInfo: { ...tempData },
-      });
-    } else {
-      updateMutation.mutate({
-        id: companyData._id,
-        data: { bankingInfo: { ...tempData } },
-      });
+  const handleSaveBanking = async () => {
+    if (!token) {
+      toast.error("Authentication required");
+      return;
     }
-    setEditDialogOpen(null);
+
+    setIsUpdating(true);
+    try {
+      if (!companyData?._id) {
+        await createBusiness({
+          token,
+          bankingInfo: { ...tempData },
+        });
+        toast.success("Banking information created successfully");
+      } else {
+        await updateBusiness({
+          id: companyData._id as Id<"businesses">,
+          token,
+          bankingInfo: { ...tempData },
+        });
+        toast.success("Banking information updated successfully");
+      }
+      // Reload profile
+      const result = await getProfile({ token });
+      setCompanyData(result);
+      setEditDialogOpen(null);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to save banking information");
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
-  const handleSaveCapacity = () => {
-    if (!companyData?._id) {
-      createMutation.mutate({
-        annualTurnover: tempData.annualTurnover,
-        yearsInOperation: tempData.yearsInOperation,
-        mainClients: tempData.mainClients,
-        coreCompetencies: tempData.coreCompetencies,
-      });
-    } else {
-      updateMutation.mutate({
-        id: companyData._id,
-        data: {
+  const handleSaveCapacity = async () => {
+    if (!token) {
+      toast.error("Authentication required");
+      return;
+    }
+
+    setIsUpdating(true);
+    try {
+      if (!companyData?._id) {
+        await createBusiness({
+          token,
           annualTurnover: tempData.annualTurnover,
           yearsInOperation: tempData.yearsInOperation,
           mainClients: tempData.mainClients,
           coreCompetencies: tempData.coreCompetencies,
-        },
-      });
+        });
+        toast.success("Financial capacity information created successfully");
+      } else {
+        await updateBusiness({
+          id: companyData._id as Id<"businesses">,
+          token,
+          annualTurnover: tempData.annualTurnover,
+          yearsInOperation: tempData.yearsInOperation,
+          mainClients: tempData.mainClients,
+          coreCompetencies: tempData.coreCompetencies,
+        });
+        toast.success("Financial capacity information updated successfully");
+      }
+      // Reload profile
+      const result = await getProfile({ token });
+      setCompanyData(result);
+      setEditDialogOpen(null);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to save financial capacity information");
+    } finally {
+      setIsUpdating(false);
     }
-    setEditDialogOpen(null);
   };
   return (
     <>
@@ -261,11 +314,11 @@ export default function FinancialInfo() {
               </Button>
               <Button
                 onClick={handleSaveBanking}
-                disabled={updateMutation.isPending || createMutation.isPending}
+                disabled={isUpdating}
                 className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
               >
                 <Check className="w-4 h-4 mr-2" />
-                {updateMutation.isPending || createMutation.isPending
+                {isUpdating
                   ? "Saving..."
                   : "Save Changes"}
               </Button>
@@ -449,11 +502,11 @@ export default function FinancialInfo() {
                 </Button>
                 <Button
                   onClick={handleSaveCapacity}
-                  disabled={updateMutation.isPending || createMutation.isPending}
+                  disabled={isUpdating}
                   className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
                 >
                   <Check className="w-4 h-4 mr-2" />
-                  {updateMutation.isPending || createMutation.isPending
+                  {isUpdating
                     ? "Saving..."
                     : "Save Changes"}
                 </Button>
