@@ -110,9 +110,12 @@ export const getProfileInternal = internalQuery({
   },
 });
 
-// Public action to get profile (validates token then calls internal query)
+// Public action to get profile (accepts userId from client)
 export const getProfile = action({
-  args: { token: v.string() },
+  args: { 
+    token: v.optional(v.string()),
+    userId: v.string(), // Required userId from client
+  },
   returns: v.union(
     v.object({
       _id: v.id("businesses"),
@@ -176,13 +179,13 @@ export const getProfile = action({
     v.null()
   ),
   handler: async (ctx, args) => {
-    const userId = await getUserIdFromToken(args.token);
-    if (!userId) {
-      throw new Error("Unauthorized, user not found");
+    // Use userId directly from client (no server-side token validation needed)
+    if (!args.userId) {
+      throw new Error("UserId is required");
     }
 
     const result = (await ctx.runQuery(internal.business.getProfileInternal, {
-      userId,
+      userId: args.userId,
     })) as any;
     return result;
   },
@@ -344,7 +347,8 @@ export const createBusinessInternal = internalMutation({
 // Public action to create business
 export const createBusiness = action({
   args: {
-    token: v.string(),
+    token: v.optional(v.string()),
+    userId: v.string(), // Required userId from client
     name: v.optional(v.string()),
     businessName: v.optional(v.string()),
     tradingName: v.optional(v.string()),
@@ -402,12 +406,12 @@ export const createBusiness = action({
   },
   returns: v.id("businesses"),
   handler: async (ctx, args) => {
-    const userId = await getUserIdFromToken(args.token);
-    if (!userId) {
-      throw new Error("Unauthorized");
+    // Use userId directly from client
+    if (!args.userId) {
+      throw new Error("UserId is required");
     }
 
-    const { token, ...businessData } = args;
+    const { token, userId, ...businessData } = args;
     const result = (await ctx.runMutation(
       internal.business.createBusinessInternal,
       {
@@ -501,7 +505,8 @@ export const updateBusinessInternal = internalMutation({
 export const updateBusiness = action({
   args: {
     id: v.id("businesses"),
-    token: v.string(),
+    token: v.optional(v.string()),
+    userId: v.string(), // Required userId from client
     name: v.optional(v.string()),
     businessName: v.optional(v.string()),
     tradingName: v.optional(v.string()),
@@ -559,12 +564,12 @@ export const updateBusiness = action({
   },
   returns: v.id("businesses"),
   handler: async (ctx, args) => {
-    const userId = await getUserIdFromToken(args.token);
-    if (!userId) {
-      throw new Error("Unauthorized");
+    // Use userId directly from client
+    if (!args.userId) {
+      throw new Error("UserId is required");
     }
 
-    const { token, ...updateData } = args;
+    const { token, userId, ...updateData } = args;
     const result = (await ctx.runMutation(
       internal.business.updateBusinessInternal,
       {

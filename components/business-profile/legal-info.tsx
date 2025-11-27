@@ -33,7 +33,7 @@ import { toast } from "react-toastify";
 import { InfoRow } from "./company-info";
 
 export default function LegalInfo() {
-  const { token } = useAuthContext();
+  const { token, user } = useAuthContext();
   const getProfile = useAction(api.business.getProfile);
   const updateBusiness = useAction(api.business.updateBusiness);
   const createBusiness = useAction(api.business.createBusiness);
@@ -43,16 +43,16 @@ export default function LegalInfo() {
 
   // Load profile
   useEffect(() => {
-    if (!token) return;
+    if (!user?.id) return;
 
-    getProfile({ token })
+    getProfile({ userId: user.id })
       .then((result) => {
         setCompanyData(result);
       })
       .catch((err) => {
         console.error("Failed to load company data:", err);
       });
-  }, [token, getProfile]);
+  }, [user?.id, getProfile]);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [addDocumentDialogOpen, setAddDocumentDialogOpen] = useState(false);
   const [tempData, setTempData] = useState({
@@ -87,7 +87,7 @@ export default function LegalInfo() {
   };
   
   const handleSave = async () => {
-    if (!token) {
+    if (!user?.id) {
       toast.error("Authentication required");
       return;
     }
@@ -99,14 +99,21 @@ export default function LegalInfo() {
 
     setIsUpdating(true);
     try {
+      // Filter out system fields
+      const updateData: any = { ...tempData };
+      delete updateData._id;
+      delete updateData.id;
+      delete updateData._creationTime;
+      delete updateData.userId;
+      
       await updateBusiness({
         id: companyData._id as Id<"businesses">,
-        token,
-        ...tempData,
+        userId: user.id,
+        ...updateData,
       });
       toast.success("Legal information updated successfully");
       // Reload profile
-      const result = await getProfile({ token });
+      const result = await getProfile({ userId: user.id });
       setCompanyData(result);
       setEditDialogOpen(false);
     } catch (err: any) {

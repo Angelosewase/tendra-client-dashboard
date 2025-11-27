@@ -74,7 +74,7 @@ export const InfoRow = ({
 );
 
 const CompanyInformationTab = () => {
-  const { token } = useAuthContext();
+  const { token, user } = useAuthContext();
   const getProfile = useAction(api.business.getProfile);
   const updateBusiness = useAction(api.business.updateBusiness);
   const createBusiness = useAction(api.business.createBusiness);
@@ -86,13 +86,13 @@ const CompanyInformationTab = () => {
 
   // Load profile
   useEffect(() => {
-    if (!token) {
+    if (!token || !user?.id) {
       setIsLoading(false);
       return;
     }
 
     setIsLoading(true);
-    getProfile({ token })
+    getProfile({ userId: user.id })
       .then((result) => {
         setCompanyProfile(result);
         setError(null);
@@ -104,7 +104,7 @@ const CompanyInformationTab = () => {
       .finally(() => {
         setIsLoading(false);
       });
-  }, [token, getProfile]);
+  }, [token, user?.id, getProfile]);
 
   // Transform backend data to frontend format
   const companyData = useMemo(() => {
@@ -202,7 +202,7 @@ const CompanyInformationTab = () => {
   };
 
   const handleSave = async () => {
-    if (!token) {
+    if (!user?.id) {
       toast.error("Authentication required");
       return;
     }
@@ -211,7 +211,7 @@ const CompanyInformationTab = () => {
     try {
       if (!companyData._id) {
         // Create new business if doesn't exist
-        const createData = {
+        const createData: any = {
           name: tempData.businessName,
           ...tempData,
           bankingInfo: tempData.bankName
@@ -224,19 +224,31 @@ const CompanyInformationTab = () => {
               }
             : undefined,
         };
+        // Remove system fields
+        delete createData._id;
+        delete createData.id;
+        delete createData._creationTime;
+        delete createData.userId;
         delete createData.bankName;
         delete createData.accountName;
         delete createData.accountNumber;
         delete createData.branch;
         delete createData.swiftCode;
-        await createBusiness({ token, ...createData });
+        await createBusiness({ userId: user.id, ...createData });
         toast.success("Company created successfully");
         // Reload profile
-        const result = await getProfile({ token });
+        const result = await getProfile({ userId: user.id });
         setCompanyProfile(result);
       } else {
         // Update existing business
         const updateData: any = { ...tempData };
+        
+        // Remove system fields that shouldn't be in the update
+        delete updateData._id;
+        delete updateData.id;
+        delete updateData._creationTime;
+        delete updateData.userId;
+        
         // Transform banking info
         if (updateData.bankName || updateData.accountName) {
           updateData.bankingInfo = {
@@ -259,12 +271,12 @@ const CompanyInformationTab = () => {
         }
         await updateBusiness({
           id: companyData._id as Id<"businesses">,
-          token,
+          userId: user.id,
           ...updateData,
         });
         toast.success("Company information updated successfully");
         // Reload profile
-        const result = await getProfile({ token });
+        const result = await getProfile({ userId: user.id });
         setCompanyProfile(result);
       }
       setEditDialogOpen(null);

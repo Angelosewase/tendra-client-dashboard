@@ -67,7 +67,7 @@ export default function FinancialInfo() {
     mainClients?: string;
     coreCompetencies?: string;
   }>({});
-  const { token } = useAuthContext();
+  const { token, user } = useAuthContext();
   const getProfile = useAction(api.business.getProfile);
   const updateBusiness = useAction(api.business.updateBusiness);
   const createBusiness = useAction(api.business.createBusiness);
@@ -77,16 +77,16 @@ export default function FinancialInfo() {
 
   // Load profile
   useEffect(() => {
-    if (!token) return;
+    if (!user?.id) return;
 
-    getProfile({ token })
+    getProfile({ userId: user.id })
       .then((result) => {
         setCompanyData(result);
       })
       .catch((err) => {
         console.error("Failed to load company data:", err);
       });
-  }, [token, getProfile]);
+  }, [user?.id, getProfile]);
 
   const openEditDialog = (section: "banking" | "capacity") => {
     if (section === "banking") {
@@ -115,7 +115,7 @@ export default function FinancialInfo() {
   };
 
   const handleSaveBanking = async () => {
-    if (!token) {
+    if (!user?.id) {
       toast.error("Authentication required");
       return;
     }
@@ -124,20 +124,20 @@ export default function FinancialInfo() {
     try {
       if (!companyData?._id) {
         await createBusiness({
-          token,
+          userId: user.id,
           bankingInfo: { ...tempData },
         });
         toast.success("Banking information created successfully");
       } else {
         await updateBusiness({
           id: companyData._id as Id<"businesses">,
-          token,
+          userId: user.id,
           bankingInfo: { ...tempData },
         });
         toast.success("Banking information updated successfully");
       }
       // Reload profile
-      const result = await getProfile({ token });
+      const result = await getProfile({ userId: user.id });
       setCompanyData(result);
       setEditDialogOpen(null);
     } catch (err: any) {
@@ -148,7 +148,7 @@ export default function FinancialInfo() {
   };
 
   const handleSaveCapacity = async () => {
-    if (!token) {
+    if (!user?.id) {
       toast.error("Authentication required");
       return;
     }
@@ -157,7 +157,7 @@ export default function FinancialInfo() {
     try {
       if (!companyData?._id) {
         await createBusiness({
-          token,
+          userId: user.id,
           annualTurnover: tempData.annualTurnover,
           yearsInOperation: tempData.yearsInOperation,
           mainClients: tempData.mainClients,
@@ -167,7 +167,7 @@ export default function FinancialInfo() {
       } else {
         await updateBusiness({
           id: companyData._id as Id<"businesses">,
-          token,
+          userId: user.id,
           annualTurnover: tempData.annualTurnover,
           yearsInOperation: tempData.yearsInOperation,
           mainClients: tempData.mainClients,
@@ -176,7 +176,7 @@ export default function FinancialInfo() {
         toast.success("Financial capacity information updated successfully");
       }
       // Reload profile
-      const result = await getProfile({ token });
+      const result = await getProfile({ userId: user.id });
       setCompanyData(result);
       setEditDialogOpen(null);
     } catch (err: any) {
