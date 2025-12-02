@@ -113,11 +113,6 @@ const statCardData: Array<{
     className: "text-center flex items-center justify-start mx-1",
   },
   {
-    label: "Prep progress",
-    value: "60%",
-    className: "text-center flex items-center justify-start mx-1",
-  },
-  {
     label: "Compliance",
     value: "92%",
     className: "text-center flex items-center justify-start text-foreground mx-1",
@@ -138,7 +133,7 @@ export function WelcomeSection() {
     <div className="space-y-6 p-8">
       {/* Welcome Header */}
       <div className="w-full flex items-center justify-between">
-        <h2 className="text-4xl font-semibold text-foreground">
+        <h2 className="text-4xl  text-foreground">
           Welcome back, {userName}
         </h2>
         <div className="flex items-center gap-3">

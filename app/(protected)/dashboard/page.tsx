@@ -13,7 +13,7 @@ function DashboardPage() {
 
       {/* Main Content Grid */}
       <div className="  px-4 pb-8">
-        <div className=" grid grid-cols-1 lg:grid-cols-[60%_39%] gap-2">
+        <div className=" grid grid-cols-1 lg:grid-cols-[60%_39%] gap-0">
           {/* Left Side - 2/3 width: Immediate Deadlines and Tender Pipeline Overview */}
           <div className="space-y-6 grid grid-cols-1  gap-4 ">
             {/* <QuickActions /> */}

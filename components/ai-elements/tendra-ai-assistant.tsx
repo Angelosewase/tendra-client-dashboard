@@ -225,8 +225,8 @@ export function TendraAIAssistant() {
   };
 
   return (
-    <Card className=" border-none shadow-none relative overflow-hidden  p-0 h-full bg-transparent  ">
-      <CardHeader className="p-0 -mb-4 relative">
+    <Card className=" border-none shadow-none relative overflow-hidden p-4 p-0 h-full bg-transparent  ">
+      <CardHeader className="p-0 -mb-4 relative pl-4">
         <div className="flex items-center gap-2">
           <div className="relative">
             <Sparkles className="h-5 w-5 text-foreground/70" />
@@ -240,17 +240,17 @@ export function TendraAIAssistant() {
       <CardContent className="space-y-3 p-0 mt-6 relative">
         {state === "initial" && (
           <div className="space-y-3">
-            <p className=" text-muted-foreground mb-2  ">
+            <p className=" text-muted-foreground mb-2 ml-4  ">
               Select an AI function
             </p>
-            <div className="space-y-3 max-h-[600px] -ml-4  overflow-y-auto pr-1 p-4">
+            <div className="space-y-3 max-h-[600px]   overflow-y-auto  p-4 ">
               {aiActions.map((action, index) => {
                 const Icon = action.icon;
                 return (
                   <div
                     key={action.id}
                     className={cn(
-                      "w-full relative group rounded-xl border border-border/50 overflow-hidden transition-all duration-300",
+                      "w-full relative group rounded-xl border border-border/50 overflow-hidden transition-all duration-300 shadow",
                       "hover:border-foreground/30 hover:shadow-md hover:shadow-black/5 bg-card"
                     )}
                   >
@@ -310,10 +310,10 @@ export function TendraAIAssistant() {
         )}
 
         {state === "file-selection" && selectedAction && (
-          <div className="space-y-4">
+          <div className="space-y-4 p-4">
             <div className="flex items-center justify-between">
               <div className="flex-1">
-                <h3 className="font-medium text-sm mb-1">
+                <h3 className="font-medium text-sm mb-2">
                   {selectedAction.name}
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
@@ -374,7 +374,7 @@ export function TendraAIAssistant() {
                     <Label htmlFor="file-upload" className="text-sm font-medium">
                       Select Document
                     </Label>
-                    <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-foreground/30 transition-colors">
+                    <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-foreground/30 transition-colors flex items-center justify-center ">
                       <Label htmlFor="file-upload" className="cursor-pointer">
                         <div className="flex flex-col items-center gap-2">
                           <Upload className="w-8 h-8 text-muted-foreground" />
@@ -454,7 +454,7 @@ export function TendraAIAssistant() {
         )}
 
         {state === "processing" && selectedAction && (selectedFile || selectedDocument) && (
-          <div className="space-y-4">
+          <div className="space-y-4 p-4 ">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-medium text-sm">
@@ -498,7 +498,7 @@ export function TendraAIAssistant() {
         )}
 
         {state === "complete" && selectedAction && (selectedFile || selectedDocument) && resultId && (
-          <div className="space-y-4">
+          <div className="space-y-4 p-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-medium text-sm">
