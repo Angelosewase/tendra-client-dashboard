@@ -3,6 +3,7 @@
 import React, { useState, createContext, useContext } from "react";
 import { LayoutDashboard, Target, Activity, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface Tab {
   id: string;
@@ -51,22 +52,19 @@ export function AnalyticsTabs({
               const isLast = idx === tabs.length - 1;
 
               return (
-                <button
+                <Button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
+                  variant={isActive ? "default" : "outline"}
                   className={cn(
-                    "flex items-center gap-2 text-sm font-semibold  transition-all py-2 px-4 duration-200 border border-border -ml-px",
-                    !isFirst && "border-l-0",
+                    "-ml-px rounded-none hover:cursor-pointer",
                     isFirst && "rounded-l-lg",
-                    isLast && "rounded-r-lg",
-                    isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-transparent text-muted-foreground hover:text-foreground"
+                    isLast && "rounded-r-lg"
                   )}
                 >
                   <Icon className="h-5 w-5" />
                   <span>{tab.label}</span>
-                </button>
+                </Button>
               );
             })}
           </div>
