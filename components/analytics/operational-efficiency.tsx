@@ -71,44 +71,50 @@ export function OperationalEfficiency() {
 
   return (
     <Card className="w-full shadow-none border-none h-full">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Activity className="h-5 w-5" />
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <Activity className="h-5 w-5 text-primary" />
           Operational Efficiency
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="text-xs mt-1">
           Project delays, task completion, and execution metrics
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4">
         {/* Key Metrics */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <div className="text-sm text-muted-foreground">Avg. Project Delay</div>
-            <div className="text-2xl font-bold">{averageProjectDelay} days</div>
-            <Badge variant="secondary" className="mt-1 text-xs">
-              {averageProjectDelay < 5 ? "Good" : "Needs attention"}
-            </Badge>
-          </div>
-          <div className="space-y-1">
-            <div className="text-sm text-muted-foreground">Task Completion Rate</div>
-            <div className="text-2xl font-bold text-green-600">{taskCompletionRate}%</div>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <CheckCircle2 className="h-3 w-3 text-green-600" />
-              <span>vs 85% planned</span>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2 p-3 rounded-lg bg-muted/30 border border-border/50">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Avg. Delay</div>
             </div>
+            <div className="text-2xl font-bold tracking-tight">{averageProjectDelay}</div>
+            <div className="flex items-center gap-2">
+              <Badge variant={averageProjectDelay < 5 ? "default" : "secondary"} className="text-xs px-2 py-0.5">
+                {averageProjectDelay < 5 ? "Good" : "Needs attention"}
+              </Badge>
+              <p className="text-xs text-muted-foreground">days</p>
+            </div>
+          </div>
+          <div className="space-y-2 p-3 rounded-lg bg-green-500/5 border border-green-500/20">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-green-600" />
+              <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Task Completion</div>
+            </div>
+            <div className="text-2xl font-bold tracking-tight text-green-600">{taskCompletionRate}%</div>
+            <p className="text-xs text-muted-foreground">vs 85% planned</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <div className="text-sm text-muted-foreground">Activity Overrun Frequency</div>
-            <div className="text-2xl font-bold text-yellow-600">{activityOverrunFrequency}%</div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2 p-3 rounded-lg bg-yellow-500/5 border border-yellow-500/20">
+            <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Overrun Frequency</div>
+            <div className="text-2xl font-bold tracking-tight text-yellow-600">{activityOverrunFrequency}%</div>
             <p className="text-xs text-muted-foreground">Tasks exceeding planned time/cost</p>
           </div>
-          <div className="space-y-1">
-            <div className="text-sm text-muted-foreground">Execution Success Score</div>
-            <div className="text-2xl font-bold text-green-600">{executionSuccessScore}%</div>
+          <div className="space-y-2 p-3 rounded-lg bg-green-500/5 border border-green-500/20">
+            <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Success Score</div>
+            <div className="text-2xl font-bold tracking-tight text-green-600">{executionSuccessScore}%</div>
             <p className="text-xs text-muted-foreground">On-time & on-budget composite</p>
           </div>
         </div>

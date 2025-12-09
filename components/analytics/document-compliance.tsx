@@ -52,40 +52,43 @@ export function DocumentCompliance() {
 
   return (
     <Card className="w-full shadow-none border-none h-full">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileText className="h-5 w-5" />
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <FileText className="h-5 w-5 text-primary" />
           Document & Compliance
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="text-xs mt-1">
           Document quality, timeliness, and compliance metrics
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4">
         {/* Key Metrics */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <div className="text-sm text-muted-foreground">Submission Timeliness</div>
-            <div className="text-2xl font-bold text-green-600">{documentTimeliness}%</div>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Clock className="h-3 w-3" />
-              <span>On-time submissions</span>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2 p-3 rounded-lg bg-green-500/5 border border-green-500/20">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-green-600" />
+              <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Timeliness</div>
             </div>
+            <div className="text-3xl font-bold tracking-tight text-green-600">{documentTimeliness}%</div>
+            <p className="text-xs text-muted-foreground">On-time submissions</p>
           </div>
-          <div className="space-y-1">
-            <div className="text-sm text-muted-foreground">Compliance Score</div>
-            <div className="text-2xl font-bold text-green-600">{complianceScore}%</div>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <CheckCircle2 className="h-3 w-3 text-green-600" />
-              <span>Completeness & accuracy</span>
+          <div className="space-y-2 p-3 rounded-lg bg-green-500/5 border border-green-500/20">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-green-600" />
+              <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Compliance</div>
             </div>
+            <div className="text-3xl font-bold tracking-tight text-green-600">{complianceScore}%</div>
+            <p className="text-xs text-muted-foreground">Completeness & accuracy</p>
           </div>
         </div>
 
-        <div className="space-y-1">
-          <div className="text-sm text-muted-foreground">Re-submission Frequency</div>
-          <div className="text-2xl font-bold text-yellow-600">{resubmissionFrequency}%</div>
-          <p className="text-xs text-muted-foreground">Docs requiring correction</p>
+        <div className="space-y-2 p-4 rounded-lg bg-yellow-500/5 border border-yellow-500/20">
+          <div className="flex items-center gap-2">
+            <FileText className="h-4 w-4 text-yellow-600" />
+            <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Re-submission Frequency</div>
+          </div>
+          <div className="text-3xl font-bold tracking-tight text-yellow-600">{resubmissionFrequency}%</div>
+          <p className="text-xs text-muted-foreground">Documents requiring correction</p>
         </div>
       </CardContent>
     </Card>
@@ -163,30 +166,30 @@ export function FrequentMissingDocs() {
           <BarChart
             accessibilityLayer
             data={frequentMissingDocs}
+            layout="vertical"
             margin={{
-              top: 20,
-              right: 10,
+              top: 10,
+              right: 60,
               left: 10,
-              bottom: 60,
+              bottom: 10,
             }}
           >
-            <CartesianGrid vertical={false} />
+            <CartesianGrid horizontal={false} />
             <XAxis
-              dataKey="name"
-              tickLine={false}
-              tickMargin={10}
-              axisLine={false}
-              angle={-45}
-              textAnchor="end"
-              height={60}
-              interval={0}
-              tick={{ fontSize: 11 }}
-            />
-            <YAxis
+              type="number"
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              width={40}
+              tick={{ fontSize: 11 }}
+            />
+            <YAxis
+              type="category"
+              dataKey="name"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              width={0}
+              tick={false}
             />
             <ChartTooltip
               cursor={false}
@@ -195,14 +198,23 @@ export function FrequentMissingDocs() {
             <Bar
               dataKey="count"
               fill="var(--color-count)"
-              radius={4}
+              radius={[0, 4, 4, 0]}
             >
               <LabelList
+                dataKey="name"
+                position="insideLeft"
+                offset={8}
+                className="fill-white"
+                fontSize={11}
+                fontWeight={500}
+              />
+              <LabelList
                 dataKey="count"
-                position="top"
+                position="right"
                 offset={8}
                 className="fill-foreground"
                 fontSize={11}
+                fontWeight={600}
                 formatter={(value: number) => `${value}x`}
               />
             </Bar>
@@ -282,30 +294,30 @@ export function ErrorProneDocuments() {
           <BarChart
             accessibilityLayer
             data={errorProneDocuments}
+            layout="vertical"
             margin={{
-              top: 20,
-              right: 10,
+              top: 10,
+              right: 60,
               left: 10,
-              bottom: 60,
+              bottom: 10,
             }}
           >
-            <CartesianGrid vertical={false} />
+            <CartesianGrid horizontal={false} />
             <XAxis
-              dataKey="name"
-              tickLine={false}
-              tickMargin={10}
-              axisLine={false}
-              angle={-45}
-              textAnchor="end"
-              height={60}
-              interval={0}
-              tick={{ fontSize: 11 }}
-            />
-            <YAxis
+              type="number"
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              width={40}
+              tick={{ fontSize: 11 }}
+            />
+            <YAxis
+              type="category"
+              dataKey="name"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              width={0}
+              tick={false}
             />
             <ChartTooltip
               cursor={false}
@@ -314,14 +326,23 @@ export function ErrorProneDocuments() {
             <Bar
               dataKey="errors"
               fill="var(--color-errors)"
-              radius={4}
+              radius={[0, 4, 4, 0]}
             >
               <LabelList
+                dataKey="name"
+                position="insideLeft"
+                offset={8}
+                className="fill-white"
+                fontSize={11}
+                fontWeight={500}
+              />
+              <LabelList
                 dataKey="errors"
-                position="top"
+                position="right"
                 offset={8}
                 className="fill-foreground"
                 fontSize={11}
+                fontWeight={600}
                 formatter={(value: number) => `${value}`}
               />
             </Bar>
