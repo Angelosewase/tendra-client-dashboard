@@ -7,6 +7,7 @@ import {
 } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
+import { Id } from "./_generated/dataModel";
 
 // Helper type for tender return value
 const tenderReturnValidator = v.union(
@@ -60,28 +61,8 @@ const tenderReturnValidator = v.union(
   v.null()
 );
 
-// Internal query to get business by userId
-const getBusinessByUserId = internalQuery({
-  args: { userId: v.string() },
-  returns: v.union(
-    v.object({
-      _id: v.id("businesses"),
-      userId: v.string(),
-    }),
-    v.null()
-  ),
-  handler: async (ctx, args) => {
-    const business = await ctx.db
-      .query("businesses")
-      .withIndex("by_userId", (q) => q.eq("userId", args.userId))
-      .first();
-
-    return business || null;
-  },
-});
-
 // Internal query to get the next display code
-const getNextDisplayCode = internalQuery({
+export const getNextDisplayCode = internalQuery({
   args: {},
   returns: v.string(),
   handler: async (ctx) => {
@@ -177,7 +158,7 @@ export const createTenderInternal = internalMutation({
       finalDisplayCode = await ctx.runQuery(internal.tenders.getNextDisplayCode, {});
     }
 
-    const tenderId = await ctx.db.insert("tenders", {
+    const tenderId: Id<"tenders"> = await ctx.db.insert("tenders", {
       businessId,
       userId,
       displayCode: finalDisplayCode,
@@ -407,20 +388,7 @@ export const getTender = query({
 // List tenders by business (public query)
 export const listTendersByBusiness = query({
   args: { businessId: v.id("businesses") },
-  returns: v.array(
-    v.object({
-      _id: v.id("tenders"),
-      _creationTime: v.number(),
-      businessId: v.id("businesses"),
-      userId: v.string(),
-      tenderTitle: v.optional(v.string()),
-      referenceCode: v.optional(v.string()),
-      status: v.optional(v.string()),
-      submissionDeadline: v.optional(v.number()),
-      estimatedValue: v.optional(v.number()),
-      currency: v.optional(v.string()),
-    })
-  ),
+  returns: v.array(tenderReturnValidator),
   handler: async (ctx, args) => {
     const tenders = await ctx.db
       .query("tenders")
@@ -435,20 +403,7 @@ export const listTendersByBusiness = query({
 // List tenders by user (public query)
 export const listTendersByUser = query({
   args: { userId: v.string() },
-  returns: v.array(
-    v.object({
-      _id: v.id("tenders"),
-      _creationTime: v.number(),
-      businessId: v.id("businesses"),
-      userId: v.string(),
-      tenderTitle: v.optional(v.string()),
-      referenceCode: v.optional(v.string()),
-      status: v.optional(v.string()),
-      submissionDeadline: v.optional(v.number()),
-      estimatedValue: v.optional(v.number()),
-      currency: v.optional(v.string()),
-    })
-  ),
+  returns: v.array(tenderReturnValidator),
   handler: async (ctx, args) => {
     const tenders = await ctx.db
       .query("tenders")
@@ -457,6 +412,33 @@ export const listTendersByUser = query({
       .collect();
 
     return tenders;
+  },
+});
+
+// Get business by userId (public query for getting businessId)
+export const getBusinessByUserId = query({
+  args: { userId: v.string() },
+  returns: v.union(
+    v.object({
+      _id: v.id("businesses"),
+      userId: v.string(),
+    }),
+    v.null()
+  ),
+  handler: async (ctx, args) => {
+    const business = await ctx.db
+      .query("businesses")
+      .withIndex("by_userId", (q) => q.eq("userId", args.userId))
+      .first();
+
+    if (!business) {
+      return null;
+    }
+
+    return {
+      _id: business._id,
+      userId: business.userId,
+    };
   },
 });
 

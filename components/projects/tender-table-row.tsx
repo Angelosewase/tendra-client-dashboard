@@ -101,7 +101,7 @@ export function TenderTableRow({
         </p>
       </TableCell>
       <TableCell>
-        <Badge variant="outline">{tender.progress}%</Badge>
+        <Badge variant="outline">—</Badge>
       </TableCell>
       <TableCell>
         <p className="text-sm">

@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuthContext } from "@/contexts/auth-context";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -19,7 +22,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { LayoutGrid, TableIcon, Plus, Trash2, List } from "lucide-react";
+import { LayoutGrid, TableIcon, Plus, Trash2, List, Loader2 } from "lucide-react";
 import { SearchBar } from "./search-bar";
 import { FilterBar, FilterStatus, FilterSector } from "./filter-bar";
 import { Pagination } from "./pagination";
@@ -28,192 +31,56 @@ import { TenderCard, Tender } from "./tender-card";
 import { TenderTableRow } from "./tender-table-row";
 import { useRouter } from "next/navigation";
 
-// Mock data - replace with actual data source
-const mockTenders: Tender[] = [
-  {
-    id: "TND-2025-001",
-    title: "Supply of IT Equipment",
-    referenceCode: "RDB/PROC/2025/01",
-    procuringEntity: "Rwanda Development Board",
-    sector: "ICT / Supplies",
-    publishedDate: "2025-10-25",
-    submissionDeadline: "2025-11-20",
-    daysLeft: 3,
-    estimatedValue: 24000,
-    currency: "USD",
-    status: "Submitted",
-    progress: 80,
-    nextStep: "Upload financial statement",
-    documentsCount: 2,
-    requiredDocuments: ["Company Reg", "Tax Clearance"],
-    notes: "Awaiting clarifications from RDB",
-  },
-  {
-    id: "TND-2025-002",
-    title: "Road Construction - Southern Province",
-    referenceCode: "MININFRA/ROADS/2025/12",
-    procuringEntity: "Ministry of Infrastructure",
-    sector: "Construction / Infrastructure",
-    publishedDate: "2025-10-15",
-    submissionDeadline: "2025-11-30",
-    daysLeft: 13,
-    estimatedValue: 850000,
-    currency: "USD",
-    status: "Draft",
-    progress: 45,
-    nextStep: "Complete technical proposal",
-    documentsCount: 1,
-    requiredDocuments: [
-      "Company Reg",
-      "Tax Clearance",
-      "VAT Certificate",
-      "Insurance",
-    ],
-    notes: "Site visit scheduled for next week",
-  },
-  {
-    id: "TND-2025-003",
-    title: "Medical Supplies and Equipment",
-    referenceCode: "MOH/PROC/2025/08",
-    procuringEntity: "Ministry of Health",
-    sector: "Healthcare / Supplies",
-    publishedDate: "2025-09-20",
-    submissionDeadline: "2025-10-28",
-    daysLeft: -8,
-    estimatedValue: 156000,
-    currency: "USD",
-    status: "Lost",
-    progress: 100,
-    nextStep: "",
-    documentsCount: 4,
-    requiredDocuments: [
-      "Company Reg",
-      "Tax Clearance",
-      "VAT Certificate",
-      "Product Certificates",
-    ],
-    notes: "Lost to competitor. Request feedback from procurement team.",
-  },
-  {
-    id: "TND-2025-004",
-    title: "Security Services for Government Buildings",
-    referenceCode: "MINIJUST/SEC/2025/03",
-    procuringEntity: "Ministry of Justice",
-    sector: "Security / Services",
-    publishedDate: "2025-10-30",
-    submissionDeadline: "2025-12-15",
-    daysLeft: 28,
-    estimatedValue: 420000,
-    currency: "RWF",
-    status: "Draft",
-    progress: 25,
-    nextStep: "Upload company profile",
-    documentsCount: 0,
-    requiredDocuments: ["Company Reg", "Tax Clearance", "Security License"],
-    notes: "",
-  },
-  {
-    id: "TND-2025-005",
-    title: "School Furniture Supply - Eastern Province",
-    referenceCode: "MINEDUC/FURN/2025/15",
-    procuringEntity: "Ministry of Education",
-    sector: "Education / Supplies",
-    publishedDate: "2025-10-10",
-    submissionDeadline: "2025-11-15",
-    daysLeft: -2,
-    estimatedValue: 95000,
-    currency: "USD",
-    status: "Awarded",
-    progress: 100,
-    nextStep: "",
-    documentsCount: 3,
-    requiredDocuments: ["Company Reg", "Tax Clearance", "VAT Certificate"],
-    notes: "Contract signed. Awaiting purchase order.",
-  },
-  {
-    id: "TND-2025-006",
-    title: "Software Development - Tax Management System",
-    referenceCode: "RRA/ICT/2025/22",
-    procuringEntity: "Rwanda Revenue Authority",
-    sector: "ICT / Software",
-    publishedDate: "2025-10-28",
-    submissionDeadline: "2025-12-01",
-    daysLeft: 14,
-    estimatedValue: 580000,
-    currency: "USD",
-    status: "Submitted",
-    progress: 90,
-    nextStep: "Await technical evaluation",
-    documentsCount: 5,
-    requiredDocuments: [
-      "Company Reg",
-      "Tax Clearance",
-      "VAT Certificate",
-      "ISO Certificate",
-      "Reference Letters",
-    ],
-    notes: "Technical presentation scheduled for Nov 25",
-  },
-  {
-    id: "TND-2025-007",
-    title: "Office Stationery Supply - Annual Contract",
-    referenceCode: "MINALOC/STAT/2025/05",
-    procuringEntity: "Ministry of Local Government",
-    sector: "Office / Supplies",
-    publishedDate: "2025-11-01",
-    submissionDeadline: "2025-11-25",
-    daysLeft: 8,
-    estimatedValue: 32000,
-    currency: "RWF",
-    status: "Draft",
-    progress: 60,
-    nextStep: "Upload pricing schedule",
-    documentsCount: 1,
-    requiredDocuments: ["Company Reg", "Tax Clearance"],
-    notes: "Framework contract for 2 years",
-  },
-  {
-    id: "TND-2025-008",
-    title: "Water Pipeline Installation",
-    referenceCode: "WASAC/INFRA/2025/18",
-    procuringEntity: "Water and Sanitation Corporation",
-    sector: "Construction / Infrastructure",
-    publishedDate: "2025-09-15",
-    submissionDeadline: "2025-10-20",
-    daysLeft: -27,
-    estimatedValue: 1200000,
-    currency: "USD",
-    status: "Archived",
-    progress: 100,
-    nextStep: "",
-    documentsCount: 4,
-    requiredDocuments: [
-      "Company Reg",
-      "Tax Clearance",
-      "VAT Certificate",
-      "Engineering License",
-    ],
-    notes: "Archived - Did not submit due to capacity constraints",
-  },
-  {
-    id: "TND-2025-009",
-    title: "Agricultural Equipment Supply",
-    referenceCode: "MINAGRI/EQUIP/2025/09",
-    procuringEntity: "Ministry of Agriculture",
-    sector: "Agriculture / Supplies",
-    publishedDate: "2025-08-10",
-    submissionDeadline: "2025-09-15",
-    daysLeft: -45,
-    estimatedValue: 125000,
-    currency: "USD",
-    status: "Trashed",
-    progress: 30,
-    nextStep: "",
-    documentsCount: 1,
-    requiredDocuments: ["Company Reg", "Tax Clearance", "Product Certificates"],
-    notes: "Deleted by user - No longer pursuing this opportunity",
-  },
-];
+// Helper function to map Convex tender to Tender interface
+const mapTenderToInterface = (tender: any): Tender | null => {
+  if (!tender) return null;
+
+  // Calculate days left
+  const submissionDeadline = tender.submissionDeadline
+    ? new Date(tender.submissionDeadline)
+    : null;
+  const daysLeft = submissionDeadline
+    ? Math.ceil((submissionDeadline.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    : 0;
+
+  // Get required documents
+  const requiredDocuments = tender.requiredDocuments
+    ? tender.requiredDocuments.map((doc: any) => doc.name || doc)
+    : [];
+
+  // Format dates
+  const publishedDate = tender.publishedDate
+    ? new Date(tender.publishedDate).toISOString().split("T")[0]
+    : new Date().toISOString().split("T")[0];
+  const submissionDeadlineStr = submissionDeadline
+    ? submissionDeadline.toISOString().split("T")[0]
+    : new Date().toISOString().split("T")[0];
+
+  // Use displayCode if available, otherwise use _id
+  const id = tender.displayCode || tender._id;
+
+  return {
+    id: id as string,
+    title: tender.tenderTitle || "Untitled Tender",
+    referenceCode: tender.referenceCode || "",
+    procuringEntity: tender.procuringEntity || "Unknown Entity",
+    sector: tender.category || "General",
+    publishedDate,
+    submissionDeadline: submissionDeadlineStr,
+    daysLeft,
+    estimatedValue: tender.estimatedValue || 0,
+    currency: tender.currency || "USD",
+    status: tender.status
+      ? tender.status.charAt(0).toUpperCase() + tender.status.slice(1)
+      : "Draft",
+    progress: 0, // Progress field removed, default to 0
+    nextStep: tender.nextStep || undefined,
+    documentsCount: 0, // Will be calculated when documents are available
+    requiredDocuments,
+    notes: tender.internalNotes || undefined,
+  };
+};
+
 
 const statusColors = {
   Draft: "bg-muted text-muted-foreground",
@@ -225,6 +92,29 @@ const statusColors = {
 };
 
 const Tenders = () => {
+  const { user } = useAuthContext();
+  const router = useRouter();
+
+  // Get business by userId
+  const business = useQuery(
+    api.tenders.getBusinessByUserId,
+    user?.id ? { userId: user.id } : "skip"
+  );
+
+  // Get tenders by businessId
+  const rawTenders = useQuery(
+    api.tenders.listTendersByBusiness,
+    business?._id ? { businessId: business._id } : "skip"
+  );
+
+  // Map tenders to interface
+  const tenders = useMemo(() => {
+    if (!rawTenders) return [];
+    return rawTenders
+      .map(mapTenderToInterface)
+      .filter((t): t is Tender => t !== null);
+  }, [rawTenders]);
+
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [trashView, setTrashView] = useState<"all" | "active" | "trashed">(
     "active"
@@ -244,16 +134,16 @@ const Tenders = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const router = useRouter();
+
   // Get unique sectors from tenders
   const availableSectors = useMemo(() => {
-    const sectors = new Set(mockTenders.map((t) => t.sector));
+    const sectors = new Set(tenders.map((t) => t.sector));
     return Array.from(sectors).sort();
-  }, []);
+  }, [tenders]);
 
   // Filter and search tenders
   const filteredTenders = useMemo(() => {
-    return mockTenders.filter((tender) => {
+    return tenders.filter((tender) => {
       // Trash view filter
       const matchesTrashView =
         trashView === "all" ||
@@ -364,13 +254,11 @@ const Tenders = () => {
 
   // Action handlers
   const handleView = (id: string) => {
-    console.log("View tender:", id);
-    // Implement view logic
+    router.push(`/projects/${id}`);
   };
 
   const handleEdit = (id: string) => {
-    console.log("Edit tender:", id);
-    // Implement edit logic
+    router.push(`/projects/${id}?edit=true`);
   };
 
   const handleComplete = (id: string) => {
@@ -520,7 +408,12 @@ const Tenders = () => {
         />
 
         {/* Content */}
-        {viewMode === "cards" ? (
+        {rawTenders === undefined ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <span className="ml-2 text-muted-foreground">Loading tenders...</span>
+          </div>
+        ) : viewMode === "cards" ? (
           <div className="space-y-4">
             {paginatedTenders.map((tender) => (
               <TenderCard
