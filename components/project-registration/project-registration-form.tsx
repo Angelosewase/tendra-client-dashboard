@@ -28,7 +28,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { CalendarIcon, Info, Check, Loader2, AlertCircle } from "lucide-react";
+import { CalendarIcon, Info, Check, Loader2, AlertCircle, Plus, X } from "lucide-react";
 
 interface TenderFormData {
   // Basic Information
@@ -56,13 +56,12 @@ interface TenderFormData {
   fundingSource: string;
   // Requirements
   eligibilityCriteria: string;
-  requiredDocuments: Record<string, boolean>;
+  requiredDocuments: string[]; // Array of document names
   technicalRequirements: string;
   submissionFormat: string;
   submissionInstructions: string;
   // Status & Tracking
   status: string;
-  progress: string;
   nextStep: string;
   assignedUser: string;
   internalNotes: string;
@@ -105,19 +104,11 @@ export function TenderRegistrationForm() {
     paymentTerms: "",
     fundingSource: "",
     eligibilityCriteria: "",
-    requiredDocuments: {
-      "Company Registration": false,
-      "Tax Clearance Certificate": false,
-      "Financial Statements": false,
-      "Project References": false,
-      "Technical Proposal": false,
-      "Bank Guarantee": false,
-    },
+    requiredDocuments: [],
     technicalRequirements: "",
     submissionFormat: "",
     submissionInstructions: "",
     status: "draft",
-    progress: "",
     nextStep: "",
     assignedUser: "",
     internalNotes: "",
@@ -162,9 +153,12 @@ export function TenderRegistrationForm() {
   };
 
   const prepareTenderData = (isDraft: boolean = false) => {
-    const requiredDocs = Object.entries(formData.requiredDocuments)
-      .filter(([_, checked]) => checked)
-      .map(([name]) => ({ name, required: true }));
+    const requiredDocs = formData.requiredDocuments
+      .filter((name) => name.trim() !== "")
+      .map((name) => ({
+        name: name.trim(),
+        required: true,
+      }));
 
     return {
       tenderTitle: formData.tenderTitle || undefined,
@@ -193,7 +187,6 @@ export function TenderRegistrationForm() {
       submissionFormat: formData.submissionFormat || undefined,
       submissionInstructions: formData.submissionInstructions || undefined,
       status: isDraft ? "draft" : formData.status || "draft",
-      progress: formData.progress ? parseFloat(formData.progress) : undefined,
       nextStep: formData.nextStep || undefined,
       assignedUser: formData.assignedUser || undefined,
       internalNotes: formData.internalNotes || undefined,
@@ -1075,31 +1068,52 @@ export function TenderRegistrationForm() {
                       <Label className="text-sm font-medium ">
                         Required Documents
                       </Label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-5  rounded-md border ">
-                        {Object.keys(formData.requiredDocuments).map((docName) => (
-                          <div key={docName} className="flex items-center space-x-2">
-                            <Checkbox
-                              id={docName}
-                              checked={formData.requiredDocuments[docName]}
-                              onCheckedChange={(checked) =>
-                                updateFormData("requiredDocuments", {
-                                  ...formData.requiredDocuments,
-                                  [docName]: checked,
-                                })
-                              }
-                              className=""
+                      <div className="space-y-2">
+                        {formData.requiredDocuments.map((doc, index) => (
+                          <div key={index} className="flex items-center gap-2">
+                            <Input
+                              value={doc}
+                              onChange={(e) => {
+                                const newDocs = [...formData.requiredDocuments];
+                                newDocs[index] = e.target.value;
+                                updateFormData("requiredDocuments", newDocs);
+                              }}
+                              placeholder="Document name"
+                              className="flex-1 h-9"
                             />
-                            <Label
-                              htmlFor={docName}
-                              className="text-sm font-normal "
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() => {
+                                const newDocs = formData.requiredDocuments.filter(
+                                  (_, i) => i !== index
+                                );
+                                updateFormData("requiredDocuments", newDocs);
+                              }}
+                              className="h-9 w-9"
                             >
-                              {docName}
-                            </Label>
+                              <X className="h-4 w-4" />
+                            </Button>
                           </div>
                         ))}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            updateFormData("requiredDocuments", [
+                              ...formData.requiredDocuments,
+                              "",
+                            ]);
+                          }}
+                          className="w-full h-9"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add Document
+                        </Button>
                       </div>
                       <p className="text-xs ">
-                        Select all documents bidders must submit
+                        Add all documents bidders must submit
                       </p>
                     </div>
 
@@ -1227,27 +1241,6 @@ export function TenderRegistrationForm() {
                           </SelectContent>
                         </Select>
                         <p className="text-xs ">Current status of the tender</p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label
-                          htmlFor="progress"
-                          className="text-sm font-medium "
-                        >
-                          Progress (%)
-                        </Label>
-                        <Input
-                          id="progress"
-                          type="number"
-                          placeholder="60"
-                          min="0"
-                          max="100"
-                          value={formData.progress}
-                          onChange={(e) => updateFormData("progress", e.target.value)}
-                          className="   placeholder:text-[#484f58] h-9"
-                        />
-                        <p className="text-xs ">
-                          Completion percentage (0-100)
-                        </p>
                       </div>
                     </div>
 

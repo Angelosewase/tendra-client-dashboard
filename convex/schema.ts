@@ -66,6 +66,7 @@ export default defineSchema({
     // Basic Information
     tenderTitle: v.optional(v.string()),
     referenceCode: v.optional(v.string()),
+    displayCode: v.optional(v.string()), // TND-XXXX format for user display
     description: v.optional(v.string()),
     category: v.optional(v.string()),
     procuringEntity: v.optional(v.string()),
@@ -101,7 +102,6 @@ export default defineSchema({
     submissionInstructions: v.optional(v.string()),
     // Status & Tracking
     status: v.optional(v.string()),
-    progress: v.optional(v.number()),
     nextStep: v.optional(v.string()),
     assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
@@ -113,6 +113,7 @@ export default defineSchema({
   })
     .index("by_businessId", ["businessId"])
     .index("by_userId", ["userId"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status"])
+    .index("by_displayCode", ["displayCode"]),
 });
 

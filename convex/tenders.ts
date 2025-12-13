@@ -17,6 +17,7 @@ const tenderReturnValidator = v.union(
     userId: v.string(),
     tenderTitle: v.optional(v.string()),
     referenceCode: v.optional(v.string()),
+    displayCode: v.optional(v.string()),
     description: v.optional(v.string()),
     category: v.optional(v.string()),
     procuringEntity: v.optional(v.string()),
@@ -48,7 +49,6 @@ const tenderReturnValidator = v.union(
     submissionFormat: v.optional(v.string()),
     submissionInstructions: v.optional(v.string()),
     status: v.optional(v.string()),
-    progress: v.optional(v.number()),
     nextStep: v.optional(v.string()),
     assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
@@ -80,6 +80,37 @@ const getBusinessByUserId = internalQuery({
   },
 });
 
+// Internal query to get the next display code
+const getNextDisplayCode = internalQuery({
+  args: {},
+  returns: v.string(),
+  handler: async (ctx) => {
+    // Get all tenders ordered by creation time
+    const tenders = await ctx.db
+      .query("tenders")
+      .order("desc")
+      .collect();
+
+    // Find the highest display code number
+    let maxNumber = 0;
+    for (const tender of tenders) {
+      if (tender.displayCode) {
+        const match = tender.displayCode.match(/^TND-(\d{4})$/);
+        if (match) {
+          const number = parseInt(match[1], 10);
+          if (number > maxNumber) {
+            maxNumber = number;
+          }
+        }
+      }
+    }
+
+    // Generate next code
+    const nextNumber = maxNumber + 1;
+    return `TND-${nextNumber.toString().padStart(4, "0")}`;
+  },
+});
+
 // Internal mutation to create tender
 export const createTenderInternal = internalMutation({
   args: {
@@ -87,6 +118,7 @@ export const createTenderInternal = internalMutation({
     userId: v.string(),
     tenderTitle: v.optional(v.string()),
     referenceCode: v.optional(v.string()),
+    displayCode: v.optional(v.string()),
     description: v.optional(v.string()),
     category: v.optional(v.string()),
     procuringEntity: v.optional(v.string()),
@@ -118,7 +150,6 @@ export const createTenderInternal = internalMutation({
     submissionFormat: v.optional(v.string()),
     submissionInstructions: v.optional(v.string()),
     status: v.optional(v.string()),
-    progress: v.optional(v.number()),
     nextStep: v.optional(v.string()),
     assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
@@ -129,7 +160,7 @@ export const createTenderInternal = internalMutation({
   },
   returns: v.id("tenders"),
   handler: async (ctx, args) => {
-    const { businessId, userId, ...tenderData } = args;
+    const { businessId, userId, displayCode, ...tenderData } = args;
 
     // Verify business exists and belongs to user
     const business = await ctx.db.get(businessId);
@@ -140,9 +171,16 @@ export const createTenderInternal = internalMutation({
       throw new Error("Unauthorized");
     }
 
+    // Generate displayCode if not provided
+    let finalDisplayCode = displayCode;
+    if (!finalDisplayCode) {
+      finalDisplayCode = await ctx.runQuery(internal.tenders.getNextDisplayCode, {});
+    }
+
     const tenderId = await ctx.db.insert("tenders", {
       businessId,
       userId,
+      displayCode: finalDisplayCode,
       ...tenderData,
     });
 
@@ -157,6 +195,7 @@ export const createTender = action({
     userId: v.string(),
     tenderTitle: v.optional(v.string()),
     referenceCode: v.optional(v.string()),
+    displayCode: v.optional(v.string()),
     description: v.optional(v.string()),
     category: v.optional(v.string()),
     procuringEntity: v.optional(v.string()),
@@ -188,7 +227,6 @@ export const createTender = action({
     submissionFormat: v.optional(v.string()),
     submissionInstructions: v.optional(v.string()),
     status: v.optional(v.string()),
-    progress: v.optional(v.number()),
     nextStep: v.optional(v.string()),
     assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
@@ -232,6 +270,7 @@ export const updateTenderInternal = internalMutation({
     userId: v.string(),
     tenderTitle: v.optional(v.string()),
     referenceCode: v.optional(v.string()),
+    displayCode: v.optional(v.string()),
     description: v.optional(v.string()),
     category: v.optional(v.string()),
     procuringEntity: v.optional(v.string()),
@@ -263,7 +302,6 @@ export const updateTenderInternal = internalMutation({
     submissionFormat: v.optional(v.string()),
     submissionInstructions: v.optional(v.string()),
     status: v.optional(v.string()),
-    progress: v.optional(v.number()),
     nextStep: v.optional(v.string()),
     assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
@@ -298,6 +336,7 @@ export const updateTender = action({
     userId: v.string(),
     tenderTitle: v.optional(v.string()),
     referenceCode: v.optional(v.string()),
+    displayCode: v.optional(v.string()),
     description: v.optional(v.string()),
     category: v.optional(v.string()),
     procuringEntity: v.optional(v.string()),
@@ -329,7 +368,6 @@ export const updateTender = action({
     submissionFormat: v.optional(v.string()),
     submissionInstructions: v.optional(v.string()),
     status: v.optional(v.string()),
-    progress: v.optional(v.number()),
     nextStep: v.optional(v.string()),
     assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
