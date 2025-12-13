@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -126,6 +126,7 @@ export function TendraAIAssistant() {
   const [processingStep, setProcessingStep] = useState(0);
   const [resultId, setResultId] = useState<string | null>(null);
   const [fileSelectionMode, setFileSelectionMode] = useState<"upload" | "existing">("upload");
+  const timeoutIdsRef = useRef<NodeJS.Timeout[]>([]);
 
   const handleActionSelect = (action: AIAction) => {
     setSelectedAction(action);
@@ -150,6 +151,9 @@ export function TendraAIAssistant() {
   };
 
   const startProcessing = () => {
+    // Clear any existing timeouts first
+    clearAllTimeouts();
+    
     // Simulate processing steps
     setProcessingStep(0);
     const processingSteps = getProcessingSteps();
@@ -161,7 +165,7 @@ export function TendraAIAssistant() {
     }));
 
     steps.forEach(({ delay, step }) => {
-      setTimeout(() => {
+      const timeoutId = setTimeout(() => {
         setProcessingStep(step);
         if (step === totalSteps) {
           // Generate a mock result ID
@@ -170,10 +174,20 @@ export function TendraAIAssistant() {
           setState("complete");
         }
       }, delay);
+      timeoutIdsRef.current.push(timeoutId);
     });
   };
 
+  const clearAllTimeouts = () => {
+    timeoutIdsRef.current.forEach((timeoutId) => {
+      clearTimeout(timeoutId);
+    });
+    timeoutIdsRef.current = [];
+  };
+
   const handleReset = () => {
+    // Clear all pending timeouts before resetting state
+    clearAllTimeouts();
     setState("initial");
     setSelectedAction(null);
     setSelectedFile(null);
@@ -182,6 +196,13 @@ export function TendraAIAssistant() {
     setResultId(null);
     setFileSelectionMode("upload");
   };
+
+  // Cleanup effect to clear timeouts on unmount
+  useEffect(() => {
+    return () => {
+      clearAllTimeouts();
+    };
+  }, []);
 
   const handleViewResults = () => {
     if (resultId) {
@@ -225,7 +246,7 @@ export function TendraAIAssistant() {
   };
 
   return (
-    <Card className=" border-none shadow-none relative overflow-hidden p-4 p-0 h-full bg-transparent  ">
+    <Card className=" border-none shadow-none relative overflow-hidden  p-0 h-full bg-transparent  ">
       <CardHeader className="p-0 -mb-4 relative pl-4">
         <div className="flex items-center gap-2">
           <div className="relative">
