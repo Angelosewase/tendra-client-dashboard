@@ -2,6 +2,11 @@
 
 import type React from "react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAction } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuthContext } from "@/contexts/auth-context";
+import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,18 +25,107 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { CalendarIcon, Info, Check } from "lucide-react";
+import { CalendarIcon, Info, Check, Loader2, AlertCircle } from "lucide-react";
 
-export  function TenderRegistrationForm() {
+interface TenderFormData {
+  // Basic Information
+  tenderTitle: string;
+  referenceCode: string;
+  description: string;
+  category: string;
+  procuringEntity: string;
+  country: string;
+  region: string;
+  tenderType: string;
+  // Timeline
+  publishedDate: Date | undefined;
+  clarificationDeadline: Date | undefined;
+  submissionDeadline: Date | undefined;
+  openingDate: Date | undefined;
+  evaluationDate: Date | undefined;
+  awardDate: Date | undefined;
+  // Financials
+  currency: string;
+  estimatedValue: string;
+  bidSecurityRequired: boolean;
+  bidSecurityAmount: string;
+  paymentTerms: string;
+  fundingSource: string;
+  // Requirements
+  eligibilityCriteria: string;
+  requiredDocuments: Record<string, boolean>;
+  technicalRequirements: string;
+  submissionFormat: string;
+  submissionInstructions: string;
+  // Status & Tracking
+  status: string;
+  progress: string;
+  nextStep: string;
+  assignedUser: string;
+  internalNotes: string;
+  // Communication
+  contactPerson: string;
+  contactEmail: string;
+  contactPhone: string;
+  externalLinks: string;
+}
+
+export function TenderRegistrationForm() {
+  const router = useRouter();
+  const { user, token } = useAuthContext();
+  const createTender = useAction(api.tenders.createTender);
+
   const [currentStep, setCurrentStep] = useState(1);
-  const [publishedDate, setPublishedDate] = useState<Date>();
-  const [clarificationDeadline, setClarificationDeadline] = useState<Date>();
-  const [submissionDeadline, setSubmissionDeadline] = useState<Date>();
-  const [openingDate, setOpeningDate] = useState<Date>();
-  const [evaluationDate, setEvaluationDate] = useState<Date>();
-  const [awardDate, setAwardDate] = useState<Date>();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [formData, setFormData] = useState<TenderFormData>({
+    tenderTitle: "",
+    referenceCode: "",
+    description: "",
+    category: "",
+    procuringEntity: "",
+    country: "rwanda",
+    region: "",
+    tenderType: "",
+    publishedDate: undefined,
+    clarificationDeadline: undefined,
+    submissionDeadline: undefined,
+    openingDate: undefined,
+    evaluationDate: undefined,
+    awardDate: undefined,
+    currency: "rwf",
+    estimatedValue: "",
+    bidSecurityRequired: false,
+    bidSecurityAmount: "",
+    paymentTerms: "",
+    fundingSource: "",
+    eligibilityCriteria: "",
+    requiredDocuments: {
+      "Company Registration": false,
+      "Tax Clearance Certificate": false,
+      "Financial Statements": false,
+      "Project References": false,
+      "Technical Proposal": false,
+      "Bank Guarantee": false,
+    },
+    technicalRequirements: "",
+    submissionFormat: "",
+    submissionInstructions: "",
+    status: "draft",
+    progress: "",
+    nextStep: "",
+    assignedUser: "",
+    internalNotes: "",
+    contactPerson: "",
+    contactEmail: "",
+    contactPhone: "",
+    externalLinks: "",
+  });
 
   const totalSteps = 6;
   const isFirstStep = currentStep === 1;
@@ -46,6 +140,11 @@ export  function TenderRegistrationForm() {
     { number: 6, title: "Communication", description: "Contact & files" },
   ];
 
+  const updateFormData = (field: keyof TenderFormData, value: any) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    setError(null);
+  };
+
   const nextStep = () => {
     if (currentStep < totalSteps) {
       setCurrentStep(currentStep + 1);
@@ -58,13 +157,140 @@ export  function TenderRegistrationForm() {
     }
   };
 
-  const handleSaveDraft = () => {
-    console.log("Save as draft clicked");
+  const convertDateToTimestamp = (date: Date | undefined): number | undefined => {
+    return date ? date.getTime() : undefined;
   };
 
-  const handlePrimaryAction = () => {
+  const prepareTenderData = (isDraft: boolean = false) => {
+    const requiredDocs = Object.entries(formData.requiredDocuments)
+      .filter(([_, checked]) => checked)
+      .map(([name]) => ({ name, required: true }));
+
+    return {
+      tenderTitle: formData.tenderTitle || undefined,
+      referenceCode: formData.referenceCode || undefined,
+      description: formData.description || undefined,
+      category: formData.category || undefined,
+      procuringEntity: formData.procuringEntity || undefined,
+      country: formData.country || undefined,
+      region: formData.region || undefined,
+      tenderType: formData.tenderType || undefined,
+      publishedDate: convertDateToTimestamp(formData.publishedDate),
+      clarificationDeadline: convertDateToTimestamp(formData.clarificationDeadline),
+      submissionDeadline: convertDateToTimestamp(formData.submissionDeadline),
+      openingDate: convertDateToTimestamp(formData.openingDate),
+      evaluationDate: convertDateToTimestamp(formData.evaluationDate),
+      awardDate: convertDateToTimestamp(formData.awardDate),
+      currency: formData.currency || undefined,
+      estimatedValue: formData.estimatedValue ? parseFloat(formData.estimatedValue) : undefined,
+      bidSecurityRequired: formData.bidSecurityRequired || undefined,
+      bidSecurityAmount: formData.bidSecurityAmount ? parseFloat(formData.bidSecurityAmount) : undefined,
+      paymentTerms: formData.paymentTerms || undefined,
+      fundingSource: formData.fundingSource || undefined,
+      eligibilityCriteria: formData.eligibilityCriteria || undefined,
+      requiredDocuments: requiredDocs.length > 0 ? requiredDocs : undefined,
+      technicalRequirements: formData.technicalRequirements || undefined,
+      submissionFormat: formData.submissionFormat || undefined,
+      submissionInstructions: formData.submissionInstructions || undefined,
+      status: isDraft ? "draft" : formData.status || "draft",
+      progress: formData.progress ? parseFloat(formData.progress) : undefined,
+      nextStep: formData.nextStep || undefined,
+      assignedUser: formData.assignedUser || undefined,
+      internalNotes: formData.internalNotes || undefined,
+      contactPerson: formData.contactPerson || undefined,
+      contactEmail: formData.contactEmail || undefined,
+      contactPhone: formData.contactPhone || undefined,
+      externalLinks: formData.externalLinks || undefined,
+    };
+  };
+
+  const validateCurrentStep = (): boolean => {
+    if (currentStep === 1) {
+      if (!formData.tenderTitle.trim()) {
+        setError("Tender title is required");
+        return false;
+      }
+      if (!formData.referenceCode.trim()) {
+        setError("Reference code is required");
+        return false;
+      }
+      if (!formData.description.trim()) {
+        setError("Description is required");
+        return false;
+      }
+    }
+    if (currentStep === 2) {
+      if (!formData.submissionDeadline) {
+        setError("Submission deadline is required");
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const handleSaveDraft = async () => {
+    if (!user?.id) {
+      toast.error("Please log in to save your tender");
+      return;
+    }
+
+    setIsSavingDraft(true);
+    setError(null);
+
+    try {
+      const tenderData = prepareTenderData(true);
+      await createTender({
+        token: token || undefined,
+        userId: user.id,
+        ...tenderData,
+      });
+
+      toast.success("Tender saved as draft successfully!");
+      router.push("/projects");
+    } catch (err: any) {
+      const errorMessage = err?.message || "Failed to save tender. Please try again.";
+      setError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
+
+  const handlePrimaryAction = async () => {
     if (isLastStep) {
-      console.log("Submit form");
+      if (!user?.id) {
+        toast.error("Please log in to submit your tender");
+        return;
+      }
+
+      if (!validateCurrentStep()) {
+        return;
+      }
+
+      setIsSubmitting(true);
+      setError(null);
+
+      try {
+        const tenderData = prepareTenderData(false);
+        const tenderId = await createTender({
+          token: token || undefined,
+          userId: user.id,
+          ...tenderData,
+        });
+
+        toast.success("Tender registered successfully!");
+        router.push(`/projects/${tenderId}`);
+      } catch (err: any) {
+        const errorMessage = err?.message || "Failed to register tender. Please try again.";
+        setError(errorMessage);
+        toast.error(errorMessage);
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    if (!validateCurrentStep()) {
       return;
     }
 
@@ -177,6 +403,12 @@ export  function TenderRegistrationForm() {
             </div>
 
             <div className="p-6">
+              {error && (
+                <Alert variant="destructive" className="mb-6">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
               <form className="space-y-6">
                 {/* Step 1: Basic Information */}
                 {currentStep === 1 && (
@@ -201,6 +433,8 @@ export  function TenderRegistrationForm() {
                           id="tenderTitle"
                           placeholder="e.g., Supply of Laptops for ICT Lab"
                           required
+                          value={formData.tenderTitle}
+                          onChange={(e) => updateFormData("tenderTitle", e.target.value)}
                           className="   placeholder:text-[#484f58] h-9"
                         />
                         <p className="text-xs ">
@@ -219,6 +453,8 @@ export  function TenderRegistrationForm() {
                           id="referenceCode"
                           placeholder="e.g., REB/PROC/ICT/2025/04"
                           required
+                          value={formData.referenceCode}
+                          onChange={(e) => updateFormData("referenceCode", e.target.value)}
                           className="   placeholder:text-[#484f58] h-9"
                         />
                         <p className="text-xs ">
@@ -238,6 +474,8 @@ export  function TenderRegistrationForm() {
                           placeholder="Provide a detailed description of the tender scope, deliverables, and objectives..."
                           rows={4}
                           required
+                          value={formData.description}
+                          onChange={(e) => updateFormData("description", e.target.value)}
                           className="resize-none    placeholder:text-[#484f58]"
                         />
                         <p className="text-xs ">
@@ -254,7 +492,10 @@ export  function TenderRegistrationForm() {
                           >
                             Category / Sector *
                           </Label>
-                          <Select>
+                          <Select
+                            value={formData.category}
+                            onValueChange={(value) => updateFormData("category", value)}
+                          >
                             <SelectTrigger id="category" className="w-full h-9">
                               <SelectValue placeholder="Select category" />
                             </SelectTrigger>
@@ -295,6 +536,8 @@ export  function TenderRegistrationForm() {
                             id="procuringEntity"
                             placeholder="e.g., Rwanda Education Board"
                             required
+                            value={formData.procuringEntity}
+                            onChange={(e) => updateFormData("procuringEntity", e.target.value)}
                             className="   placeholder:text-[#484f58] h-9"
                           />
                           <p className="text-xs ">
@@ -311,7 +554,10 @@ export  function TenderRegistrationForm() {
                           >
                             Country
                           </Label>
-                          <Select defaultValue="rwanda">
+                          <Select
+                            value={formData.country}
+                            onValueChange={(value) => updateFormData("country", value)}
+                          >
                             <SelectTrigger id="country" className="w-full h-9">
                               <SelectValue />
                             </SelectTrigger>
@@ -338,7 +584,10 @@ export  function TenderRegistrationForm() {
                           >
                             Region / District
                           </Label>
-                          <Select>
+                          <Select
+                            value={formData.region}
+                            onValueChange={(value) => updateFormData("region", value)}
+                          >
                             <SelectTrigger id="region" className="w-full h-9">
                               <SelectValue placeholder="Select region" />
                             </SelectTrigger>
@@ -373,7 +622,10 @@ export  function TenderRegistrationForm() {
                         >
                           Tender Type *
                         </Label>
-                        <Select>
+                        <Select
+                          value={formData.tenderType}
+                          onValueChange={(value) => updateFormData("tenderType", value)}
+                        >
                           <SelectTrigger id="tenderType" className="w-full h-9">
                             <SelectValue placeholder="Select type" />
                           </SelectTrigger>
@@ -422,21 +674,21 @@ export  function TenderRegistrationForm() {
                               variant="outline"
                               className={cn(
                                 "w-full justify-start text-left font-normal h-9   hover:",
-                                !publishedDate && "text-[#484f58]",
-                                publishedDate && ""
+                                !formData.publishedDate && "text-[#484f58]",
+                                formData.publishedDate && ""
                               )}
                             >
                               <CalendarIcon className="mr-2 h-4 w-4" />
-                              {publishedDate
-                                ? format(publishedDate, "PPP")
+                              {formData.publishedDate
+                                ? format(formData.publishedDate, "PPP")
                                 : "Select date"}
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent className="w-auto p-0 " align="start">
                             <Calendar
                               mode="single"
-                              selected={publishedDate}
-                              onSelect={setPublishedDate}
+                              selected={formData.publishedDate}
+                              onSelect={(date) => updateFormData("publishedDate", date)}
                               initialFocus
                               className=""
                             />
@@ -457,21 +709,21 @@ export  function TenderRegistrationForm() {
                               variant="outline"
                               className={cn(
                                 "w-full justify-start text-left font-normal h-9   hover:",
-                                !clarificationDeadline && "text-[#484f58]",
-                                clarificationDeadline && ""
+                                !formData.clarificationDeadline && "text-[#484f58]",
+                                formData.clarificationDeadline && ""
                               )}
                             >
                               <CalendarIcon className="mr-2 h-4 w-4" />
-                              {clarificationDeadline
-                                ? format(clarificationDeadline, "PPP")
+                              {formData.clarificationDeadline
+                                ? format(formData.clarificationDeadline, "PPP")
                                 : "Select date"}
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent className="w-auto p-0 " align="start">
                             <Calendar
                               mode="single"
-                              selected={clarificationDeadline}
-                              onSelect={setClarificationDeadline}
+                              selected={formData.clarificationDeadline}
+                              onSelect={(date) => updateFormData("clarificationDeadline", date)}
                               initialFocus
                               className=""
                             />
@@ -492,21 +744,21 @@ export  function TenderRegistrationForm() {
                               variant="outline"
                               className={cn(
                                 "w-full justify-start text-left font-normal h-9   hover:",
-                                !submissionDeadline && "text-[#484f58]",
-                                submissionDeadline && ""
+                                !formData.submissionDeadline && "text-[#484f58]",
+                                formData.submissionDeadline && ""
                               )}
                             >
                               <CalendarIcon className="mr-2 h-4 w-4" />
-                              {submissionDeadline
-                                ? format(submissionDeadline, "PPP")
+                              {formData.submissionDeadline
+                                ? format(formData.submissionDeadline, "PPP")
                                 : "Select date"}
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent className="w-auto p-0 " align="start">
                             <Calendar
                               mode="single"
-                              selected={submissionDeadline}
-                              onSelect={setSubmissionDeadline}
+                              selected={formData.submissionDeadline}
+                              onSelect={(date) => updateFormData("submissionDeadline", date)}
                               initialFocus
                               className=""
                             />
@@ -527,21 +779,21 @@ export  function TenderRegistrationForm() {
                               variant="outline"
                               className={cn(
                                 "w-full justify-start text-left font-normal h-9   hover:",
-                                !openingDate && "text-[#484f58]",
-                                openingDate && ""
+                                !formData.openingDate && "text-[#484f58]",
+                                formData.openingDate && ""
                               )}
                             >
                               <CalendarIcon className="mr-2 h-4 w-4" />
-                              {openingDate
-                                ? format(openingDate, "PPP")
+                              {formData.openingDate
+                                ? format(formData.openingDate, "PPP")
                                 : "Select date"}
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent className="w-auto p-0 " align="start">
                             <Calendar
                               mode="single"
-                              selected={openingDate}
-                              onSelect={setOpeningDate}
+                              selected={formData.openingDate}
+                              onSelect={(date) => updateFormData("openingDate", date)}
                               initialFocus
                               className=""
                             />
@@ -562,21 +814,21 @@ export  function TenderRegistrationForm() {
                               variant="outline"
                               className={cn(
                                 "w-full justify-start text-left font-normal h-9   hover:",
-                                !evaluationDate && "text-[#484f58]",
-                                evaluationDate && ""
+                                !formData.evaluationDate && "text-[#484f58]",
+                                formData.evaluationDate && ""
                               )}
                             >
                               <CalendarIcon className="mr-2 h-4 w-4" />
-                              {evaluationDate
-                                ? format(evaluationDate, "PPP")
+                              {formData.evaluationDate
+                                ? format(formData.evaluationDate, "PPP")
                                 : "Select date"}
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent className="w-auto p-0 " align="start">
                             <Calendar
                               mode="single"
-                              selected={evaluationDate}
-                              onSelect={setEvaluationDate}
+                              selected={formData.evaluationDate}
+                              onSelect={(date) => updateFormData("evaluationDate", date)}
                               initialFocus
                               className=""
                             />
@@ -597,21 +849,21 @@ export  function TenderRegistrationForm() {
                               variant="outline"
                               className={cn(
                                 "w-full justify-start text-left font-normal h-9   hover:",
-                                !awardDate && "text-[#484f58]",
-                                awardDate && ""
+                                !formData.awardDate && "text-[#484f58]",
+                                formData.awardDate && ""
                               )}
                             >
                               <CalendarIcon className="mr-2 h-4 w-4" />
-                              {awardDate
-                                ? format(awardDate, "PPP")
+                              {formData.awardDate
+                                ? format(formData.awardDate, "PPP")
                                 : "Select date"}
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent className="w-auto p-0 " align="start">
                             <Calendar
                               mode="single"
-                              selected={awardDate}
-                              onSelect={setAwardDate}
+                              selected={formData.awardDate}
+                              onSelect={(date) => updateFormData("awardDate", date)}
                               initialFocus
                               className=""
                             />
@@ -644,7 +896,10 @@ export  function TenderRegistrationForm() {
                         >
                           Currency *
                         </Label>
-                        <Select defaultValue="rwf">
+                        <Select
+                          value={formData.currency}
+                          onValueChange={(value) => updateFormData("currency", value)}
+                        >
                           <SelectTrigger id="currency" className=" w-full  h-9">
                             <SelectValue />
                           </SelectTrigger>
@@ -677,6 +932,8 @@ export  function TenderRegistrationForm() {
                           placeholder="35000000"
                           min="0"
                           step="0.01"
+                          value={formData.estimatedValue}
+                          onChange={(e) => updateFormData("estimatedValue", e.target.value)}
                           className="   placeholder:text-[#484f58] h-9"
                         />
                         <p className="text-xs ">
@@ -687,7 +944,12 @@ export  function TenderRegistrationForm() {
 
                     <div className="space-y-4 p-5  rounded-md border ">
                       <div className="flex items-center space-x-2">
-                        <Checkbox id="bidSecurityRequired" className="" />
+                        <Checkbox
+                          id="bidSecurityRequired"
+                          checked={formData.bidSecurityRequired}
+                          onCheckedChange={(checked) => updateFormData("bidSecurityRequired", checked)}
+                          className=""
+                        />
                         <Label
                           htmlFor="bidSecurityRequired"
                           className="text-sm font-medium  leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
@@ -708,6 +970,8 @@ export  function TenderRegistrationForm() {
                           placeholder="500000"
                           min="0"
                           step="0.01"
+                          value={formData.bidSecurityAmount}
+                          onChange={(e) => updateFormData("bidSecurityAmount", e.target.value)}
                           className="  placeholder:text-[#484f58] h-9"
                         />
                         <p className="text-xs ">
@@ -728,6 +992,8 @@ export  function TenderRegistrationForm() {
                         id="paymentTerms"
                         placeholder="e.g., 30% advance payment, 70% upon delivery and acceptance"
                         rows={3}
+                        value={formData.paymentTerms}
+                        onChange={(e) => updateFormData("paymentTerms", e.target.value)}
                         className="resize-none    placeholder:text-[#484f58]"
                       />
                       <p className="text-xs ">
@@ -742,7 +1008,10 @@ export  function TenderRegistrationForm() {
                       >
                         Funding Source
                       </Label>
-                      <Select>
+                      <Select
+                        value={formData.fundingSource}
+                        onValueChange={(value) => updateFormData("fundingSource", value)}
+                      >
                         <SelectTrigger
                           id="fundingSource"
                           className=" w-full  h-9"
@@ -793,6 +1062,8 @@ export  function TenderRegistrationForm() {
                         id="eligibilityCriteria"
                         placeholder="e.g., Valid business license, tax clearance certificate, minimum 3 years experience in similar projects..."
                         rows={4}
+                        value={formData.eligibilityCriteria}
+                        onChange={(e) => updateFormData("eligibilityCriteria", e.target.value)}
                         className="resize-none    placeholder:text-[#484f58]"
                       />
                       <p className="text-xs ">
@@ -805,60 +1076,27 @@ export  function TenderRegistrationForm() {
                         Required Documents
                       </Label>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-5  rounded-md border ">
-                        <div className="flex items-center space-x-2">
-                          <Checkbox id="doc1" className="" />
-                          <Label
-                            htmlFor="doc1"
-                            className="text-sm font-normal "
-                          >
-                            Company Registration
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Checkbox id="doc2" className="" />
-                          <Label
-                            htmlFor="doc2"
-                            className="text-sm font-normal "
-                          >
-                            Tax Clearance Certificate
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Checkbox id="doc3" className="" />
-                          <Label
-                            htmlFor="doc3"
-                            className="text-sm font-normal "
-                          >
-                            Financial Statements
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Checkbox id="doc4" className="" />
-                          <Label
-                            htmlFor="doc4"
-                            className="text-sm font-normal "
-                          >
-                            Project References
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Checkbox id="doc5" className="" />
-                          <Label
-                            htmlFor="doc5"
-                            className="text-sm font-normal "
-                          >
-                            Technical Proposal
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Checkbox id="doc6" className="" />
-                          <Label
-                            htmlFor="doc6"
-                            className="text-sm font-normal "
-                          >
-                            Bank Guarantee
-                          </Label>
-                        </div>
+                        {Object.keys(formData.requiredDocuments).map((docName) => (
+                          <div key={docName} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={docName}
+                              checked={formData.requiredDocuments[docName]}
+                              onCheckedChange={(checked) =>
+                                updateFormData("requiredDocuments", {
+                                  ...formData.requiredDocuments,
+                                  [docName]: checked,
+                                })
+                              }
+                              className=""
+                            />
+                            <Label
+                              htmlFor={docName}
+                              className="text-sm font-normal "
+                            >
+                              {docName}
+                            </Label>
+                          </div>
+                        ))}
                       </div>
                       <p className="text-xs ">
                         Select all documents bidders must submit
@@ -876,6 +1114,8 @@ export  function TenderRegistrationForm() {
                         id="technicalRequirements"
                         placeholder="e.g., Minimum specifications: 8GB RAM, 512GB SSD, Intel i5 processor, 3-year warranty..."
                         rows={4}
+                        value={formData.technicalRequirements}
+                        onChange={(e) => updateFormData("technicalRequirements", e.target.value)}
                         className="resize-none    placeholder:text-[#484f58]"
                       />
                       <p className="text-xs ">
@@ -890,7 +1130,10 @@ export  function TenderRegistrationForm() {
                       >
                         Submission Format
                       </Label>
-                      <Select>
+                      <Select
+                        value={formData.submissionFormat}
+                        onValueChange={(value) => updateFormData("submissionFormat", value)}
+                      >
                         <SelectTrigger
                           id="submissionFormat"
                           className="w-full h-9"
@@ -925,6 +1168,8 @@ export  function TenderRegistrationForm() {
                         id="submissionInstructions"
                         placeholder="e.g., Upload signed PDF documents through the Umucyo procurement portal..."
                         rows={3}
+                        value={formData.submissionInstructions}
+                        onChange={(e) => updateFormData("submissionInstructions", e.target.value)}
                         className="resize-none    placeholder:text-[#484f58]"
                       />
                       <p className="text-xs ">
@@ -953,7 +1198,10 @@ export  function TenderRegistrationForm() {
                         >
                           Status *
                         </Label>
-                        <Select defaultValue="draft">
+                        <Select
+                          value={formData.status}
+                          onValueChange={(value) => updateFormData("status", value)}
+                        >
                           <SelectTrigger id="status" className="  w-full h-9">
                             <SelectValue />
                           </SelectTrigger>
@@ -993,6 +1241,8 @@ export  function TenderRegistrationForm() {
                           placeholder="60"
                           min="0"
                           max="100"
+                          value={formData.progress}
+                          onChange={(e) => updateFormData("progress", e.target.value)}
                           className="   placeholder:text-[#484f58] h-9"
                         />
                         <p className="text-xs ">
@@ -1011,6 +1261,8 @@ export  function TenderRegistrationForm() {
                       <Input
                         id="nextStep"
                         placeholder="e.g., Submit financial documents"
+                        value={formData.nextStep}
+                        onChange={(e) => updateFormData("nextStep", e.target.value)}
                         className="   placeholder:text-[#484f58] h-9"
                       />
                       <p className="text-xs ">What needs to be done next</p>
@@ -1026,6 +1278,8 @@ export  function TenderRegistrationForm() {
                       <Input
                         id="assignedUser"
                         placeholder="e.g., Procurement Team"
+                        value={formData.assignedUser}
+                        onChange={(e) => updateFormData("assignedUser", e.target.value)}
                         className="   placeholder:text-[#484f58] h-9"
                       />
                       <p className="text-xs ">
@@ -1044,6 +1298,8 @@ export  function TenderRegistrationForm() {
                         id="internalNotes"
                         placeholder="Add any internal comments, reminders, or observations..."
                         rows={4}
+                        value={formData.internalNotes}
+                        onChange={(e) => updateFormData("internalNotes", e.target.value)}
                         className="resize-none    placeholder:text-[#484f58]"
                       />
                       <p className="text-xs ">
@@ -1074,6 +1330,8 @@ export  function TenderRegistrationForm() {
                       <Input
                         id="contactPerson"
                         placeholder="e.g., Alice Niyonzima - Procurement Officer"
+                        value={formData.contactPerson}
+                        onChange={(e) => updateFormData("contactPerson", e.target.value)}
                         className="   placeholder:text-[#484f58] h-9"
                       />
                       <p className="text-xs ">
@@ -1094,6 +1352,8 @@ export  function TenderRegistrationForm() {
                           type="email"
                           placeholder="procurement@reb.gov.rw"
                           required
+                          value={formData.contactEmail}
+                          onChange={(e) => updateFormData("contactEmail", e.target.value)}
                           className="   placeholder:text-[#484f58] h-9"
                         />
                         <p className="text-xs ">
@@ -1111,6 +1371,8 @@ export  function TenderRegistrationForm() {
                           id="contactPhone"
                           type="tel"
                           placeholder="+250 788 123 456"
+                          value={formData.contactPhone}
+                          onChange={(e) => updateFormData("contactPhone", e.target.value)}
                           className="   placeholder:text-[#484f58] h-9"
                         />
                         <p className="text-xs ">
@@ -1130,6 +1392,8 @@ export  function TenderRegistrationForm() {
                         id="externalLinks"
                         type="url"
                         placeholder="https://www.umucyo.gov.rw/tender?id=1024"
+                        value={formData.externalLinks}
+                        onChange={(e) => updateFormData("externalLinks", e.target.value)}
                         className="   placeholder:text-[#484f58] h-9"
                       />
                       <p className="text-xs ">
@@ -1144,7 +1408,7 @@ export  function TenderRegistrationForm() {
                     variant="outline"
                     type="button"
                     onClick={prevStep}
-                    disabled={isFirstStep}
+                    disabled={isFirstStep || isSubmitting || isSavingDraft}
                     className="sm:w-auto"
                   >
                     Back
@@ -1154,16 +1418,34 @@ export  function TenderRegistrationForm() {
                       variant="outline"
                       type="button"
                       onClick={handleSaveDraft}
+                      disabled={isSubmitting || isSavingDraft}
                       className="sm:w-auto"
                     >
-                      Save as Draft
+                      {isSavingDraft ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Saving...
+                        </>
+                      ) : (
+                        "Save as Draft"
+                      )}
                     </Button>
                     <Button
                       type="button"
                       onClick={handlePrimaryAction}
+                      disabled={isSubmitting || isSavingDraft}
                       className="sm:w-auto"
                     >
-                      {isLastStep ? "Submit" : "Next"}
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Submitting...
+                        </>
+                      ) : isLastStep ? (
+                        "Submit"
+                      ) : (
+                        "Next"
+                      )}
                     </Button>
                   </div>
                 </div>

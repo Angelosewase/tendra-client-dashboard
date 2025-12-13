@@ -10,6 +10,7 @@
 
 import type * as business from "../business.js";
 import type * as http from "../http.js";
+import type * as tenders from "../tenders.js";
 
 import type {
   ApiFromModules,
@@ -20,6 +21,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   business: typeof business;
   http: typeof http;
+  tenders: typeof tenders;
 }>;
 
 /**
