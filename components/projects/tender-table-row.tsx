@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Clock, MoreVertical, Eye, Edit, CheckCircle, Trash2 } from "lucide-react"
+import { Clock, MoreVertical, Eye, Edit, CheckCircle, Trash2, RotateCcw } from "lucide-react"
 import { Tender } from "./tender-card"
 
 interface TenderTableRowProps {
@@ -23,6 +23,7 @@ interface TenderTableRowProps {
   onEdit: (id: string) => void
   onComplete: (id: string) => void
   onDelete: (id: string) => void
+  onRestore?: (id: string) => void
 }
 
 export function TenderTableRow({
@@ -34,6 +35,7 @@ export function TenderTableRow({
   onEdit,
   onComplete,
   onDelete,
+  onRestore,
 }: TenderTableRowProps) {
   return (
     <TableRow className={isSelected ? "bg-muted/50" : ""}>
@@ -101,7 +103,7 @@ export function TenderTableRow({
         </p>
       </TableCell>
       <TableCell>
-        <Badge variant="outline">{tender.progress}%</Badge>
+        <Badge variant="outline">—</Badge>
       </TableCell>
       <TableCell>
         <p className="text-sm">
@@ -130,13 +132,20 @@ export function TenderTableRow({
               Complete
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => onDelete(tender.id)}
-              className="text-destructive"
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete
-            </DropdownMenuItem>
+            {tender.status === "Trashed" && onRestore ? (
+              <DropdownMenuItem onClick={() => onRestore(tender.id)}>
+                <RotateCcw className="h-4 w-4 mr-2" />
+                Restore
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                onClick={() => onDelete(tender.id)}
+                className="text-destructive"
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </TableCell>

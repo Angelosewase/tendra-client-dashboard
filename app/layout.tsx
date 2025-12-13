@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { AuthProvider, ToastProvider, ThemeProvider, QueryProvider } from "@/providers";
-import { Inter } from "next/font/google";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
+import {
+  AuthProvider,
+  ToastProvider,
+  ThemeProvider,
+  QueryProvider,
+} from "@/providers";
+import { ConvexClientProvider } from "@/providers/convex-provide";
 
 export const metadata: Metadata = {
   title: "Tendra  Dashboard",
@@ -22,18 +21,20 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <QueryProvider>
-            <ToastProvider>
-              <AuthProvider>{children}</AuthProvider>
-            </ToastProvider>
-          </QueryProvider>
-        </ThemeProvider>
+        <ConvexClientProvider>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+            <QueryProvider>
+              <ToastProvider>
+                <AuthProvider>{children}</AuthProvider>
+              </ToastProvider>
+            </QueryProvider>
+          </ThemeProvider>
+        </ConvexClientProvider>
       </body>
     </html>
   );

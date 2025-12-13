@@ -37,6 +37,7 @@ import {
   Play,
   Paperclip,
   CheckCheck,
+  RotateCcw,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -52,7 +53,7 @@ export interface Tender {
   estimatedValue: number;
   currency: string;
   status: string;
-  progress: number;
+  progress?: number; // Optional since it's been removed from schema
   nextStep?: string;
   documentsCount: number;
   requiredDocuments: string[];
@@ -68,6 +69,7 @@ interface TenderCardProps {
   onEdit: (id: string) => void;
   onComplete: (id: string) => void;
   onDelete: (id: string) => void;
+  onRestore?: (id: string) => void;
   onUploadDocument?: (id: string) => void;
   onStartNextStep?: (id: string) => void;
 }
@@ -81,6 +83,7 @@ export function TenderCard({
   onEdit,
   onComplete,
   onDelete,
+  onRestore,
   onUploadDocument,
   onStartNextStep,
 }: TenderCardProps) {
@@ -321,13 +324,20 @@ export function TenderCard({
                       Mark Complete
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onClick={() => onDelete(tender.id)}
-                      className="text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Delete
-                    </DropdownMenuItem>
+                    {tender.status === "Trashed" && onRestore ? (
+                      <DropdownMenuItem onClick={() => onRestore(tender.id)}>
+                        <RotateCcw className="h-4 w-4 mr-2" />
+                        Restore
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem
+                        onClick={() => onDelete(tender.id)}
+                        className="text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete
+                      </DropdownMenuItem>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -403,7 +413,7 @@ export function TenderCard({
                 </Badge>
               )}
             </div>
-            {tender.progress > 0 && (
+            {false && (
               <div className="mt-1">
                 <div className="h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
                   <div

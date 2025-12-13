@@ -30,10 +30,190 @@ import {
   Share,
   MoreHorizontal,
   Plus,
+  Search,
+  PieChart,
+  Settings2,
+  Building2,
+  BarChart,
+  Folder,
+  LifeBuoy,
+  MessageSquare,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
+import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+
+// Navigation items matching sidebar structure
+const navigationItems = [
+  {
+    title: "Dashboard",
+    url: "/dashboard",
+    icon: PieChart,
+    category: "Main",
+  },
+  {
+    title: "Projects",
+    url: "/projects",
+    icon: Folder,
+    category: "Main",
+  },
+  {
+    title: "Analytics",
+    url: "/analytics",
+    icon: BarChart,
+    category: "Main",
+  },
+  {
+    title: "Business Profile",
+    url: "/business-profile",
+    icon: Building2,
+    category: "Main",
+  },
+  {
+    title: "Settings",
+    url: "#",
+    icon: Settings2,
+    category: "Main",
+  },
+  {
+    title: "Support",
+    url: "#",
+    icon: LifeBuoy,
+    category: "Secondary",
+  },
+  {
+    title: "Feedback",
+    url: "#",
+    icon: MessageSquare,
+    category: "Secondary",
+  },
+  {
+    title: "Supply of it equipment",
+    url: "#",
+    icon: Folder,
+    category: "Projects",
+  },
+  {
+    title: "Road construction -souther province",
+    url: "#",
+    icon: Folder,
+    category: "Projects",
+  },
+  {
+    title: "Medical supplies and equipment",
+    url: "#",
+    icon: Folder,
+    category: "Projects",
+  },
+];
+
+// Navigation Search Component
+function NavigationSearch() {
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const filteredItems = navigationItems.filter((item) =>
+    item.title.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleItemClick = (url: string) => {
+    if (url && url !== "#") {
+      router.push(url);
+      setIsOpen(false);
+      setSearchQuery("");
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      setIsOpen(false);
+      setSearchQuery("");
+    } else if (e.key === "Enter" && filteredItems.length > 0) {
+      handleItemClick(filteredItems[0].url);
+    }
+  };
+
+  return (
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <PopoverTrigger asChild>
+        <div className="relative w-[500px]">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <Input
+            ref={inputRef}
+            type="text"
+            placeholder="Search navigation..."
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setIsOpen(true);
+            }}
+            onFocus={() => setIsOpen(true)}
+            onKeyDown={handleKeyDown}
+            className="pl-9 h-9 text-sm"
+          />
+        </div>
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-[500px] p-0"
+        align="start"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
+        {filteredItems.length > 0 ? (
+          <div className="max-h-[300px] overflow-y-auto">
+            {["Main", "Secondary", "Projects"].map((category) => {
+              const categoryItems = filteredItems.filter(
+                (item) => item.category === category
+              );
+              if (categoryItems.length === 0) return null;
+
+              return (
+                <div key={category}>
+                  <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b">
+                    {category}
+                  </div>
+                  {categoryItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.title}
+                        onClick={() => handleItemClick(item.url)}
+                        className={cn(
+                          "w-full flex items-center gap-3 px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer",
+                          item.url === "#" && "opacity-50 cursor-not-allowed"
+                        )}
+                        disabled={item.url === "#"}
+                      >
+                        <Icon className="h-4 w-4 text-muted-foreground" />
+                        <span className="flex-1 text-left">{item.title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        ) : searchQuery ? (
+          <div className="p-4 text-sm text-muted-foreground text-center">
+            No results found
+          </div>
+        ) : (
+          <div className="p-4 text-sm text-muted-foreground text-center">
+            Start typing to search...
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 // Function to generate breadcrumb items from pathname
 function generateBreadcrumbs(pathname: string) {
@@ -126,9 +306,8 @@ export default function ProtectedLayout({
         <AppSidebar />
         <SidebarInset className="border border-gray-100 dark:border-black shadow-none overflow-x-auto ">
           <header className="flex h-12 shrink-0 items-center gap-2 px-4 border-b">
-            <SidebarTrigger className="-ml-1" />
-
-            <div className="flex items-center flex-1">
+            <div className="flex items-center gap-2">
+              <SidebarTrigger className="-ml-1" />
               <Breadcrumb>
                 <BreadcrumbList>
                   {breadcrumbs.map((crumb, index) => (
@@ -153,6 +332,10 @@ export default function ProtectedLayout({
                   ))}
                 </BreadcrumbList>
               </Breadcrumb>
+            </div>
+
+            <div className="flex-1 flex justify-center">
+              <NavigationSearch />
             </div>
 
             <div className="flex items-center">

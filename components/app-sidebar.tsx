@@ -1,7 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { PieChart, Settings2, BookOpen, Frame, Folder } from "lucide-react";
+import { 
+  PieChart, 
+  Settings2, 
+  Building2, 
+  BarChart, 
+  Folder,
+  LifeBuoy,
+  MessageSquare
+} from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
 import { NavProjects } from "@/components/nav-projects";
@@ -30,13 +38,13 @@ const data = {
     },
     {
       title: "Analytics",
-      url: "#",
-      icon: Frame,
+      url: "/analytics",
+      icon: BarChart,
     },
     {
       title: "Business Profile",
       url: "/business-profile",
-      icon: BookOpen,
+      icon: Building2,
     },
     {
       title: "Settings",
@@ -48,25 +56,25 @@ const data = {
     {
       title: "Support",
       url: "#",
-      icon: Settings2,
+      icon: LifeBuoy,
     },
     {
       title: "Feedback",
       url: "#",
-      icon: BookOpen,
+      icon: MessageSquare,
     },
   ],
   projects: [
     {
-      name: "Design Engineering",
+      name: "Supply of it equipment",
       url: "#",
     },
     {
-      name: "Sales & Marketing",
+      name: "Road construction -souther province ",
       url: "#",
     },
     {
-      name: "Travel",
+      name: "Medical supplies and equipment",
       url: "#",
     },
   ],
