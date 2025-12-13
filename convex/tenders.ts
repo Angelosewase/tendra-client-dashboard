@@ -8,6 +8,7 @@ import {
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
+import { paginationOptsValidator } from "convex/server";
 
 // Helper type for tender return value
 const tenderReturnValidator = v.union(
@@ -415,6 +416,126 @@ export const listTendersByUser = query({
   },
 });
 
+// Paginated query with filtering, search, and pagination
+export const listTendersPaginated = query({
+  args: {
+    businessId: v.id("businesses"),
+    paginationOpts: paginationOptsValidator,
+    trashView: v.union(v.literal("all"), v.literal("active"), v.literal("trashed")),
+    statusFilter: v.optional(v.string()),
+    sectorFilter: v.optional(v.string()),
+    searchQuery: v.optional(v.string()),
+    publishedDateStart: v.optional(v.number()),
+    publishedDateEnd: v.optional(v.number()),
+    deadlineDateStart: v.optional(v.number()),
+    deadlineDateEnd: v.optional(v.number()),
+  },
+  returns: v.object({
+    page: v.array(tenderReturnValidator),
+    isDone: v.boolean(),
+    continueCursor: v.union(v.string(), v.null()),
+  }),
+  handler: async (ctx, args) => {
+    // Get all tenders for the business
+    let query = ctx.db
+      .query("tenders")
+      .withIndex("by_businessId", (q) => q.eq("businessId", args.businessId))
+      .order("desc");
+
+    // Apply filters
+    const allTenders = await query.collect();
+
+    // Filter tenders based on criteria
+    const activeStatuses = ["draft", "submitted"];
+    const filteredTenders = allTenders.filter((tender) => {
+      // Trash view filter
+      let matchesTrashView = true;
+      if (args.trashView === "trashed") {
+        matchesTrashView = tender.status === "trashed";
+      } else if (args.trashView === "active") {
+        matchesTrashView = activeStatuses.includes(tender.status || "");
+      } else if (args.trashView === "all") {
+        matchesTrashView = true;
+      }
+
+      // Status filter
+      let matchesStatus = true;
+      if (args.statusFilter && args.statusFilter !== "all") {
+        const statusLower = (tender.status || "").toLowerCase();
+        const filterLower = args.statusFilter.toLowerCase();
+        if (args.trashView === "all") {
+          matchesStatus = statusLower === filterLower;
+        } else if (args.trashView === "active") {
+          if (activeStatuses.includes(filterLower)) {
+            matchesStatus = statusLower === filterLower;
+          } else {
+            matchesStatus = false;
+          }
+        } else if (args.trashView === "trashed") {
+          matchesStatus = true; // Ignore status filter in trashed view
+        }
+      }
+
+      // Sector filter
+      const matchesSector =
+        !args.sectorFilter || args.sectorFilter === "all" || tender.category === args.sectorFilter;
+
+      // Search filter
+      const searchLower = (args.searchQuery || "").toLowerCase();
+      const matchesSearch =
+        !searchLower ||
+        (tender.tenderTitle || "").toLowerCase().includes(searchLower) ||
+        (tender.referenceCode || "").toLowerCase().includes(searchLower) ||
+        (tender.displayCode || "").toLowerCase().includes(searchLower) ||
+        (tender.procuringEntity || "").toLowerCase().includes(searchLower);
+
+      // Published date filter
+      const matchesPublishedDate =
+        (!args.publishedDateStart || !tender.publishedDate || tender.publishedDate >= args.publishedDateStart) &&
+        (!args.publishedDateEnd || !tender.publishedDate || tender.publishedDate <= args.publishedDateEnd);
+
+      // Deadline date filter
+      const matchesDeadlineDate =
+        (!args.deadlineDateStart || !tender.submissionDeadline || tender.submissionDeadline >= args.deadlineDateStart) &&
+        (!args.deadlineDateEnd || !tender.submissionDeadline || tender.submissionDeadline <= args.deadlineDateEnd);
+
+      return (
+        matchesTrashView &&
+        matchesStatus &&
+        matchesSector &&
+        matchesSearch &&
+        matchesPublishedDate &&
+        matchesDeadlineDate
+      );
+    });
+
+    // Manual pagination since we need to filter first
+    const startIndex = 0; // We'll use cursor-based approach differently
+    const numItems = args.paginationOpts.numItems;
+    const cursor = args.paginationOpts.cursor;
+    
+    // Parse cursor to get start index
+    let startIdx = 0;
+    if (cursor) {
+      const parsed = parseInt(cursor, 10);
+      if (!isNaN(parsed)) {
+        startIdx = parsed;
+      }
+    }
+
+    const endIdx = startIdx + numItems;
+    const page = filteredTenders.slice(startIdx, endIdx);
+    const isDone = endIdx >= filteredTenders.length;
+    const continueCursor = isDone ? null : endIdx.toString();
+
+    return {
+      page,
+      isDone,
+      continueCursor,
+    };
+  },
+});
+
 // Get business by userId (public query for getting businessId)
 export const getBusinessByUserId = query({
   args: { userId: v.string() },
@@ -439,6 +560,254 @@ export const getBusinessByUserId = query({
       _id: business._id,
       userId: business.userId,
     };
+  },
+});
+
+// Internal mutation to delete a tender
+export const deleteTenderInternal = internalMutation({
+  args: {
+    id: v.id("tenders"),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const tender = await ctx.db.get(args.id);
+    if (!tender) {
+      throw new Error("Tender not found");
+    }
+
+    if (tender.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    await ctx.db.delete(args.id);
+    return null;
+  },
+});
+
+// Public mutation to delete a tender
+export const deleteTender = mutation({
+  args: {
+    id: v.id("tenders"),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await ctx.runMutation(internal.tenders.deleteTenderInternal, {
+      id: args.id,
+      userId: args.userId,
+    });
+    return null;
+  },
+});
+
+// Internal mutation to trash a tender (update status to "trashed")
+export const trashTenderInternal = internalMutation({
+  args: {
+    id: v.id("tenders"),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const tender = await ctx.db.get(args.id);
+    if (!tender) {
+      throw new Error("Tender not found");
+    }
+
+    if (tender.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    await ctx.db.patch(args.id, {
+      status: "trashed",
+    });
+    return null;
+  },
+});
+
+// Public mutation to trash a tender
+export const trashTender = mutation({
+  args: {
+    id: v.id("tenders"),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await ctx.runMutation(internal.tenders.trashTenderInternal, {
+      id: args.id,
+      userId: args.userId,
+    });
+    return null;
+  },
+});
+
+// Internal mutation to bulk delete tenders
+export const bulkDeleteTendersInternal = internalMutation({
+  args: {
+    ids: v.array(v.id("tenders")),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const id of args.ids) {
+      const tender = await ctx.db.get(id);
+      if (!tender) {
+        continue; // Skip if not found
+      }
+
+      if (tender.userId !== args.userId) {
+        throw new Error(`Unauthorized to delete tender ${id}`);
+      }
+
+      await ctx.db.delete(id);
+    }
+    return null;
+  },
+});
+
+// Public mutation to bulk delete tenders
+export const bulkDeleteTenders = mutation({
+  args: {
+    ids: v.array(v.id("tenders")),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await ctx.runMutation(internal.tenders.bulkDeleteTendersInternal, {
+      ids: args.ids,
+      userId: args.userId,
+    });
+    return null;
+  },
+});
+
+// Internal mutation to bulk trash tenders
+export const bulkTrashTendersInternal = internalMutation({
+  args: {
+    ids: v.array(v.id("tenders")),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const id of args.ids) {
+      const tender = await ctx.db.get(id);
+      if (!tender) {
+        continue; // Skip if not found
+      }
+
+      if (tender.userId !== args.userId) {
+        throw new Error(`Unauthorized to trash tender ${id}`);
+      }
+
+      await ctx.db.patch(id, {
+        status: "trashed",
+      });
+    }
+    return null;
+  },
+});
+
+// Public mutation to bulk trash tenders
+export const bulkTrashTenders = mutation({
+  args: {
+    ids: v.array(v.id("tenders")),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await ctx.runMutation(internal.tenders.bulkTrashTendersInternal, {
+      ids: args.ids,
+      userId: args.userId,
+    });
+    return null;
+  },
+});
+
+// Internal mutation to restore a tender from trash
+export const restoreTenderInternal = internalMutation({
+  args: {
+    id: v.id("tenders"),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const tender = await ctx.db.get(args.id);
+    if (!tender) {
+      throw new Error("Tender not found");
+    }
+
+    if (tender.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    // Restore to "Draft" status if it was trashed
+    if (tender.status === "trashed") {
+      await ctx.db.patch(args.id, {
+        status: "draft",
+      });
+    }
+    return null;
+  },
+});
+
+// Public mutation to restore a tender
+export const restoreTender = mutation({
+  args: {
+    id: v.id("tenders"),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await ctx.runMutation(internal.tenders.restoreTenderInternal, {
+      id: args.id,
+      userId: args.userId,
+    });
+    return null;
+  },
+});
+
+// Internal mutation to bulk restore tenders
+export const bulkRestoreTendersInternal = internalMutation({
+  args: {
+    ids: v.array(v.id("tenders")),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const id of args.ids) {
+      const tender = await ctx.db.get(id);
+      if (!tender) {
+        continue; // Skip if not found
+      }
+
+      if (tender.userId !== args.userId) {
+        throw new Error(`Unauthorized to restore tender ${id}`);
+      }
+
+      // Restore to "Draft" status if it was trashed
+      if (tender.status === "trashed") {
+        await ctx.db.patch(id, {
+          status: "draft",
+        });
+      }
+    }
+    return null;
+  },
+});
+
+// Public mutation to bulk restore tenders
+export const bulkRestoreTenders = mutation({
+  args: {
+    ids: v.array(v.id("tenders")),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await ctx.runMutation(internal.tenders.bulkRestoreTendersInternal, {
+      ids: args.ids,
+      userId: args.userId,
+    });
+    return null;
   },
 });
 

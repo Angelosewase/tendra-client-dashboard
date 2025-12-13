@@ -8,22 +8,26 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
-import { CheckSquare, MoreVertical, Trash2, Archive, CheckCircle } from "lucide-react"
+import { CheckSquare, MoreVertical, Trash2, Archive, CheckCircle, RotateCcw } from "lucide-react"
 
 interface BulkActionsBarProps {
   selectedCount: number
   onDelete: () => void
   onArchive: () => void
+  onRestore?: () => void
   onComplete: () => void
   onClearSelection: () => void
+  showRestore?: boolean
 }
 
 export function BulkActionsBar({
   selectedCount,
   onDelete,
   onArchive,
+  onRestore,
   onComplete,
   onClearSelection,
+  showRestore = false,
 }: BulkActionsBarProps) {
   if (selectedCount === 0) return null
 
@@ -45,24 +49,39 @@ export function BulkActionsBar({
       </div>
 
       <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onComplete}
-          className="h-8"
-        >
-          <CheckCircle className="h-4 w-4 mr-1" />
-          Complete
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onArchive}
-          className="h-8"
-        >
-          <Archive className="h-4 w-4 mr-1" />
-          Archive
-        </Button>
+        {showRestore && onRestore && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRestore}
+            className="h-8"
+          >
+            <RotateCcw className="h-4 w-4 mr-1" />
+            Restore
+          </Button>
+        )}
+        {!showRestore && (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onComplete}
+              className="h-8"
+            >
+              <CheckCircle className="h-4 w-4 mr-1" />
+              Complete
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onArchive}
+              className="h-8"
+            >
+              <Archive className="h-4 w-4 mr-1" />
+              Archive
+            </Button>
+          </>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="h-8">

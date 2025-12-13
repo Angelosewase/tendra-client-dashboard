@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { useQuery } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useAuthContext } from "@/contexts/auth-context";
+import { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -34,9 +35,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { LayoutGrid, TableIcon, Plus, Trash2, List, Loader2 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { SearchBar } from "./search-bar";
 import { FilterBar, FilterStatus, FilterSector } from "./filter-bar";
-import { Pagination } from "./pagination";
 import { BulkActionsBar } from "./bulk-actions-bar";
 import { TenderCard, Tender } from "./tender-card";
 import { TenderTableRow } from "./tender-table-row";
@@ -106,26 +113,21 @@ const Tenders = () => {
   const { user } = useAuthContext();
   const router = useRouter();
 
+  // Mutations
+  const deleteTender = useMutation(api.tenders.deleteTender);
+  const trashTender = useMutation(api.tenders.trashTender);
+  const restoreTender = useMutation(api.tenders.restoreTender);
+  const bulkDeleteTenders = useMutation(api.tenders.bulkDeleteTenders);
+  const bulkTrashTenders = useMutation(api.tenders.bulkTrashTenders);
+  const bulkRestoreTenders = useMutation(api.tenders.bulkRestoreTenders);
+
   // Get business by userId
   const business = useQuery(
     api.tenders.getBusinessByUserId,
     user?.id ? { userId: user.id } : "skip"
   );
 
-  // Get tenders by businessId
-  const rawTenders = useQuery(
-    api.tenders.listTendersByBusiness,
-    business?._id ? { businessId: business._id } : "skip"
-  );
-
-  // Map tenders to interface
-  const tenders = useMemo(() => {
-    if (!rawTenders) return [];
-    return rawTenders
-      .map(mapTenderToInterface)
-      .filter((t): t is Tender => t !== null);
-  }, [rawTenders]);
-
+  // State declarations
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [trashView, setTrashView] = useState<"all" | "active" | "trashed">(
     "active"
@@ -149,117 +151,116 @@ const Tenders = () => {
   const [trashDialogOpen, setTrashDialogOpen] = useState(false);
   const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
   const [bulkTrashDialogOpen, setBulkTrashDialogOpen] = useState(false);
+  const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
+  const [bulkRestoreDialogOpen, setBulkRestoreDialogOpen] = useState(false);
   const [actionTenderId, setActionTenderId] = useState<string | null>(null);
 
-  // Get unique sectors from tenders
-  const availableSectors = useMemo(() => {
-    const sectors = new Set(tenders.map((t) => t.sector));
-    return Array.from(sectors).sort();
-  }, [tenders]);
+  // Pagination state - track cursor history for navigation
+  const [paginationCursor, setPaginationCursor] = useState<string | null>(null);
+  const [cursorHistory, setCursorHistory] = useState<string[]>([]);
 
-  // Filter and search tenders
-  const filteredTenders = useMemo(() => {
-    return tenders.filter((tender) => {
-      // Define active statuses - tenders that are in progress (not completed/trashed)
-      const activeStatuses = ["Draft", "Submitted"];
-      const inactiveStatuses = ["Trashed", "Archived", "Lost", "Awarded"];
-
-      // Trash view filter - this is the primary filter
-      let matchesTrashView = true;
-      if (trashView === "trashed") {
-        // Trashed view: only show trashed items
-        matchesTrashView = tender.status === "Trashed";
-      } else if (trashView === "active") {
-        // Active view: only show active statuses (Draft, Submitted)
-        // Exclude all inactive statuses
-        matchesTrashView = activeStatuses.includes(tender.status);
-      } else if (trashView === "all") {
-        // All view: show everything
-        matchesTrashView = true;
-      }
-
-      // Search filter
-      const matchesSearch =
-        searchQuery === "" ||
-        tender.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        tender.referenceCode
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase()) ||
-        tender.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        tender.procuringEntity
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase());
-
-      // Status filter - works in conjunction with trashView
-      let matchesStatus = true;
-      if (statusFilter !== "all") {
-        if (trashView === "all") {
-          // In "all" view, status filter applies to all statuses
-          matchesStatus = tender.status === statusFilter;
-        } else if (trashView === "active") {
-          // In "active" view, status filter only applies if it's an active status
-          // If user selects an inactive status filter while in active view, show nothing
-          if (activeStatuses.includes(statusFilter)) {
-            matchesStatus = tender.status === statusFilter;
-          } else {
-            // Filtering for inactive status in active view = no results
-            matchesStatus = false;
-          }
-        } else if (trashView === "trashed") {
-          // In "trashed" view, status filter is ignored (only trashed items shown)
-          matchesStatus = true;
+  // Get paginated tenders with filters
+  const tendersResult = useQuery(
+    api.tenders.listTendersPaginated,
+    business?._id
+      ? {
+          businessId: business._id,
+          paginationOpts: {
+            numItems: pageSize,
+            cursor: paginationCursor,
+          },
+          trashView,
+          statusFilter: statusFilter !== "all" ? statusFilter : undefined,
+          sectorFilter: sectorFilter !== "all" ? sectorFilter : undefined,
+          searchQuery: searchQuery || undefined,
+          publishedDateStart: publishedDateStart
+            ? publishedDateStart.getTime()
+            : undefined,
+          publishedDateEnd: publishedDateEnd
+            ? publishedDateEnd.getTime()
+            : undefined,
+          deadlineDateStart: deadlineDateStart
+            ? deadlineDateStart.getTime()
+            : undefined,
+          deadlineDateEnd: deadlineDateEnd
+            ? deadlineDateEnd.getTime()
+            : undefined,
         }
-      }
+      : "skip"
+  );
 
-      // Sector filter
-      const matchesSector =
-        sectorFilter === "all" || tender.sector === sectorFilter;
+  // Map tenders to interface
+  const tenders = useMemo(() => {
+    if (!tendersResult?.page) return [];
+    return tendersResult.page
+      .map(mapTenderToInterface)
+      .filter((t): t is Tender => t !== null);
+  }, [tendersResult]);
 
-      // Published date filter
-      const publishedDate = new Date(tender.publishedDate);
-      const matchesPublishedDate =
-        (!publishedDateStart || publishedDate >= publishedDateStart) &&
-        (!publishedDateEnd || publishedDate <= publishedDateEnd);
+  // Helper function to get _id from tender id (displayCode or _id)
+  const getTenderId = (tenderId: string): Id<"tenders"> | null => {
+    if (!tendersResult?.page) return null;
+    // First try to find by displayCode
+    const tenderByDisplayCode = tendersResult.page.find(
+      (t) => t.displayCode === tenderId
+    );
+    if (tenderByDisplayCode) {
+      return tenderByDisplayCode._id;
+    }
+    // Then try to find by _id
+    const tenderById = tendersResult.page.find((t) => t._id === tenderId);
+    if (tenderById) {
+      return tenderById._id;
+    }
+    return null;
+  };
 
-      // Deadline date filter
-      const deadlineDate = new Date(tender.submissionDeadline);
-      const matchesDeadlineDate =
-        (!deadlineDateStart || deadlineDate >= deadlineDateStart) &&
-        (!deadlineDateEnd || deadlineDate <= deadlineDateEnd);
+  // Get all tenders for ID lookup (we'll need this for actions)
+  const allRawTenders = useQuery(
+    api.tenders.listTendersByBusiness,
+    business?._id ? { businessId: business._id } : "skip"
+  );
 
-      return (
-        matchesTrashView &&
-        matchesSearch &&
-        matchesStatus &&
-        matchesSector &&
-        matchesPublishedDate &&
-        matchesDeadlineDate
-      );
-    });
-  }, [
-    tenders,
-    trashView,
-    searchQuery,
-    statusFilter,
-    sectorFilter,
-    publishedDateStart,
-    publishedDateEnd,
-    deadlineDateStart,
-    deadlineDateEnd,
-  ]);
+  // Helper to get _id from all tenders (for actions on tenders not in current page)
+  const getTenderIdFromAll = (tenderId: string): Id<"tenders"> | null => {
+    if (!allRawTenders) return null;
+    const tenderByDisplayCode = allRawTenders.find(
+      (t) => t.displayCode === tenderId
+    );
+    if (tenderByDisplayCode) {
+      return tenderByDisplayCode._id;
+    }
+    const tenderById = allRawTenders.find((t) => t._id === tenderId);
+    if (tenderById) {
+      return tenderById._id;
+    }
+    return null;
+  };
 
-  // Paginate tenders
-  const paginatedTenders = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    const end = start + pageSize;
-    return filteredTenders.slice(start, end);
-  }, [filteredTenders, currentPage, pageSize]);
+  // Get unique sectors from all tenders (for filter dropdown)
+  const availableSectors = useQuery(
+    api.tenders.listTendersByBusiness,
+    business?._id ? { businessId: business._id } : "skip"
+  );
 
-  const totalPages = Math.ceil(filteredTenders.length / pageSize);
+  const availableSectorsList = useMemo(() => {
+    if (!availableSectors) return [];
+    const sectors = new Set(
+      availableSectors
+        .map((t) => t.category)
+        .filter((c): c is string => !!c)
+    );
+    return Array.from(sectors).sort();
+  }, [availableSectors]);
 
-  // Reset to page 1 when filters change
+  // Use tenders directly from paginated query (already filtered)
+  const paginatedTenders = tenders;
+
+  // Reset pagination cursor when filters change
   useEffect(() => {
+    setPaginationCursor(null);
     setCurrentPage(1);
+    setCursorHistory([]);
   }, [
     trashView,
     searchQuery,
@@ -269,18 +270,16 @@ const Tenders = () => {
     publishedDateEnd,
     deadlineDateStart,
     deadlineDateEnd,
+    pageSize,
   ]);
 
-  // Reset status filter when switching views if it conflicts
   useEffect(() => {
     const activeStatuses = ["Draft", "Submitted"];
     if (trashView === "active" && statusFilter !== "all" && !activeStatuses.includes(statusFilter)) {
-      // If switching to active view with an inactive status filter, reset to "all"
       setStatusFilter("all");
     }
   }, [trashView, statusFilter]);
 
-  // Selection handlers
   const handleSelect = (id: string, selected: boolean) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -305,7 +304,6 @@ const Tenders = () => {
     paginatedTenders.length > 0 &&
     paginatedTenders.every((t) => selectedIds.has(t.id));
 
-  // Action handlers
   const handleView = (id: string) => {
     router.push(`/projects/${id}`);
   };
@@ -316,7 +314,6 @@ const Tenders = () => {
 
   const handleComplete = (id: string) => {
     console.log("Complete tender:", id);
-    // Implement complete logic
     setSelectedIds((prev) => {
       const next = new Set(prev);
       next.delete(id);
@@ -334,35 +331,71 @@ const Tenders = () => {
     setTrashDialogOpen(true);
   };
 
-  const confirmDelete = () => {
-    if (actionTenderId) {
-      console.log("Delete tender:", actionTenderId);
-      // TODO: Implement delete logic with Convex mutation
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        next.delete(actionTenderId);
-        return next;
-      });
+  const handleRestore = (id: string) => {
+    setActionTenderId(id);
+    setRestoreDialogOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (actionTenderId && user?.id) {
+      const tenderId = getTenderIdFromAll(actionTenderId);
+      if (tenderId) {
+        try {
+          await deleteTender({ id: tenderId, userId: user.id });
+          setSelectedIds((prev) => {
+            const next = new Set(prev);
+            next.delete(actionTenderId);
+            return next;
+          });
+        } catch (error) {
+          console.error("Failed to delete tender:", error);
+        }
+      }
     }
     setDeleteDialogOpen(false);
     setActionTenderId(null);
   };
 
-  const confirmTrash = () => {
-    if (actionTenderId) {
-      console.log("Trash tender:", actionTenderId);
-      // TODO: Implement trash logic with Convex mutation (update status to "trashed")
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        next.delete(actionTenderId);
-        return next;
-      });
+  const confirmTrash = async () => {
+    if (actionTenderId && user?.id) {
+      const tenderId = getTenderIdFromAll(actionTenderId);
+      if (tenderId) {
+        try {
+          await trashTender({ id: tenderId, userId: user.id });
+          setSelectedIds((prev) => {
+            const next = new Set(prev);
+            next.delete(actionTenderId);
+            return next;
+          });
+        } catch (error) {
+          console.error("Failed to trash tender:", error);
+        }
+      }
     }
     setTrashDialogOpen(false);
     setActionTenderId(null);
   };
 
-  // Bulk action handlers
+  const confirmRestore = async () => {
+    if (actionTenderId && user?.id) {
+      const tenderId = getTenderIdFromAll(actionTenderId);
+      if (tenderId) {
+        try {
+          await restoreTender({ id: tenderId, userId: user.id });
+          setSelectedIds((prev) => {
+            const next = new Set(prev);
+            next.delete(actionTenderId);
+            return next;
+          });
+        } catch (error) {
+          console.error("Failed to restore tender:", error);
+        }
+      }
+    }
+    setRestoreDialogOpen(false);
+    setActionTenderId(null);
+  };
+
   const handleBulkDelete = () => {
     if (selectedIds.size > 0) {
       setBulkDeleteDialogOpen(true);
@@ -375,31 +408,72 @@ const Tenders = () => {
     }
   };
 
-  const confirmBulkDelete = () => {
-    console.log("Bulk delete:", Array.from(selectedIds));
-    // TODO: Implement bulk delete logic with Convex mutation
-    setSelectedIds(new Set());
+  const handleBulkRestore = () => {
+    if (selectedIds.size > 0) {
+      setBulkRestoreDialogOpen(true);
+    }
+  };
+
+  const confirmBulkDelete = async () => {
+    if (selectedIds.size > 0 && user?.id) {
+      const tenderIds = Array.from(selectedIds)
+        .map((id) => getTenderIdFromAll(id))
+        .filter((id): id is Id<"tenders"> => id !== null);
+
+      if (tenderIds.length > 0) {
+        try {
+          await bulkDeleteTenders({ ids: tenderIds, userId: user.id });
+          setSelectedIds(new Set());
+        } catch (error) {
+          console.error("Failed to bulk delete tenders:", error);
+        }
+      }
+    }
     setBulkDeleteDialogOpen(false);
   };
 
-  const confirmBulkTrash = () => {
-    console.log("Bulk trash:", Array.from(selectedIds));
-    // TODO: Implement bulk trash logic with Convex mutation (update status to "trashed")
-    setSelectedIds(new Set());
+  const confirmBulkTrash = async () => {
+    if (selectedIds.size > 0 && user?.id) {
+      const tenderIds = Array.from(selectedIds)
+        .map((id) => getTenderIdFromAll(id))
+        .filter((id): id is Id<"tenders"> => id !== null);
+
+      if (tenderIds.length > 0) {
+        try {
+          await bulkTrashTenders({ ids: tenderIds, userId: user.id });
+          setSelectedIds(new Set());
+        } catch (error) {
+          console.error("Failed to bulk trash tenders:", error);
+        }
+      }
+    }
     setBulkTrashDialogOpen(false);
+  };
+
+  const confirmBulkRestore = async () => {
+    if (selectedIds.size > 0 && user?.id) {
+      const tenderIds = Array.from(selectedIds)
+        .map((id) => getTenderIdFromAll(id))
+        .filter((id): id is Id<"tenders"> => id !== null);
+
+      if (tenderIds.length > 0) {
+        try {
+          await bulkRestoreTenders({ ids: tenderIds, userId: user.id });
+          setSelectedIds(new Set());
+        } catch (error) {
+          console.error("Failed to bulk restore tenders:", error);
+        }
+      }
+    }
+    setBulkRestoreDialogOpen(false);
   };
 
   const handleBulkComplete = () => {
     console.log("Bulk complete:", Array.from(selectedIds));
-    // Implement bulk complete logic
     setSelectedIds(new Set());
   };
 
-  const handleCreate = () => {
-    console.log("Create new tender");
-    setIsCreateDialogOpen(false);
-    // Implement create logic
-  };
+
 
   function handleCreateNewTender() {
     router.push("/projects/create");
@@ -482,7 +556,7 @@ const Tenders = () => {
           onStatusChange={setStatusFilter}
           sectorFilter={sectorFilter}
           onSectorChange={setSectorFilter}
-          availableSectors={availableSectors}
+          availableSectors={availableSectorsList}
           publishedDateStart={publishedDateStart}
           publishedDateEnd={publishedDateEnd}
           onPublishedDateStartChange={setPublishedDateStart}
@@ -498,12 +572,14 @@ const Tenders = () => {
           selectedCount={selectedIds.size}
           onDelete={handleBulkDelete}
           onArchive={handleBulkTrash}
+          onRestore={handleBulkRestore}
           onComplete={handleBulkComplete}
           onClearSelection={() => setSelectedIds(new Set())}
+          showRestore={trashView === "trashed"}
         />
 
         {/* Content */}
-        {business === undefined || rawTenders === undefined ? (
+        {business === undefined || tendersResult === undefined ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             <span className="ml-2 text-muted-foreground">Loading tenders...</span>
@@ -525,13 +601,14 @@ const Tenders = () => {
                 onComplete={handleComplete}
                 onDelete={(id) => {
                   // Check if tender is trashed, if so use delete, otherwise use trash
-                  const tender = tenders.find((t) => t.id === id);
+                  const tender = paginatedTenders.find((t) => t.id === id);
                   if (tender?.status === "Trashed") {
                     handleDelete(id);
                   } else {
                     handleTrash(id);
                   }
                 }}
+                onRestore={trashView === "trashed" ? handleRestore : undefined}
               />
             ))
           ) : (
@@ -577,13 +654,14 @@ const Tenders = () => {
                     onComplete={handleComplete}
                     onDelete={(id) => {
                       // Check if tender is trashed, if so use delete, otherwise use trash
-                      const tender = tenders.find((t) => t.id === id);
+                      const tender = paginatedTenders.find((t) => t.id === id);
                       if (tender?.status === "Trashed") {
                         handleDelete(id);
                       } else {
                         handleTrash(id);
                       }
                     }}
+                    onRestore={trashView === "trashed" ? handleRestore : undefined}
                   />
                 ))
               ) : (
@@ -601,18 +679,69 @@ const Tenders = () => {
       )}
 
             {/* Pagination */}
-            {filteredTenders.length > 0 && (
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                pageSize={pageSize}
-                totalItems={filteredTenders.length}
-                onPageChange={setCurrentPage}
-                onPageSizeChange={(size) => {
-                  setPageSize(size);
-                  setCurrentPage(1);
-                }}
-              />
+            {paginatedTenders.length > 0 && (
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (currentPage > 1) {
+                        const newPage = currentPage - 1;
+                        setCurrentPage(newPage);
+                        // Get cursor from history (previous page's cursor)
+                        const prevCursor = newPage > 1 ? cursorHistory[newPage - 2] : null;
+                        setPaginationCursor(prevCursor);
+                        // Remove future cursors from history
+                        setCursorHistory(cursorHistory.slice(0, newPage - 1));
+                      }
+                    }}
+                    disabled={currentPage === 1}
+                  >
+                    Previous
+                  </Button>
+                  <span className="text-sm text-muted-foreground">
+                    Page {currentPage}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (tendersResult && !tendersResult.isDone && tendersResult.continueCursor) {
+                        const newPage = currentPage + 1;
+                        setCurrentPage(newPage);
+                        // Save current cursor to history
+                        setCursorHistory([...cursorHistory, paginationCursor || "0"]);
+                        setPaginationCursor(tendersResult.continueCursor);
+                      }
+                    }}
+                    disabled={!tendersResult || tendersResult.isDone || !tendersResult.continueCursor}
+                  >
+                    Next
+                  </Button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Select
+                    value={pageSize.toString()}
+                    onValueChange={(value) => {
+                      setPageSize(Number(value));
+                      setCurrentPage(1);
+                      setPaginationCursor(null);
+                      setCursorHistory([]);
+                    }}
+                  >
+                    <SelectTrigger className="w-[100px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="5">5 per page</SelectItem>
+                      <SelectItem value="10">10 per page</SelectItem>
+                      <SelectItem value="20">20 per page</SelectItem>
+                      <SelectItem value="50">50 per page</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             )}
           </>
         )}
@@ -700,6 +829,47 @@ const Tenders = () => {
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction onClick={confirmBulkTrash}>
                 Move to Trash
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Restore Confirmation Dialog */}
+        <AlertDialog open={restoreDialogOpen} onOpenChange={setRestoreDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Restore Tender</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to restore this tender? It will be moved back to
+                Draft status.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmRestore}>
+                Restore
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Bulk Restore Confirmation Dialog */}
+        <AlertDialog
+          open={bulkRestoreDialogOpen}
+          onOpenChange={setBulkRestoreDialogOpen}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Restore {selectedIds.size} Tender(s)</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to restore {selectedIds.size} selected tender(s)?
+                They will be moved back to Draft status.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmBulkRestore}>
+                Restore {selectedIds.size} Tender(s)
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
