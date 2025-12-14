@@ -55,9 +55,9 @@ interface TenderFormData {
   paymentTerms: string;
   fundingSource: string;
   // Requirements
-  eligibilityCriteria: string;
+  eligibilityCriteria: string[]; // Array of eligibility criteria
   requiredDocuments: string[]; // Array of document names
-  technicalRequirements: string;
+  technicalRequirements: string[]; // Array of technical requirements
   submissionFormat: string;
   submissionInstructions: string;
   // Status & Tracking
@@ -103,9 +103,9 @@ export function TenderRegistrationForm() {
     bidSecurityAmount: "",
     paymentTerms: "",
     fundingSource: "",
-    eligibilityCriteria: "",
+    eligibilityCriteria: [],
     requiredDocuments: [],
-    technicalRequirements: "",
+    technicalRequirements: [],
     submissionFormat: "",
     submissionInstructions: "",
     status: "draft",
@@ -181,9 +181,13 @@ export function TenderRegistrationForm() {
       bidSecurityAmount: formData.bidSecurityAmount ? parseFloat(formData.bidSecurityAmount) : undefined,
       paymentTerms: formData.paymentTerms || undefined,
       fundingSource: formData.fundingSource || undefined,
-      eligibilityCriteria: formData.eligibilityCriteria || undefined,
+      eligibilityCriteria: formData.eligibilityCriteria.filter((criteria) => criteria.trim() !== "").length > 0
+        ? formData.eligibilityCriteria.filter((criteria) => criteria.trim() !== "")
+        : undefined,
       requiredDocuments: requiredDocs.length > 0 ? requiredDocs : undefined,
-      technicalRequirements: formData.technicalRequirements || undefined,
+      technicalRequirements: formData.technicalRequirements.filter((req) => req.trim() !== "").length > 0
+        ? formData.technicalRequirements.filter((req) => req.trim() !== "")
+        : undefined,
       submissionFormat: formData.submissionFormat || undefined,
       submissionInstructions: formData.submissionInstructions || undefined,
       status: isDraft ? "draft" : formData.status || "draft",
@@ -265,14 +269,14 @@ export function TenderRegistrationForm() {
 
       try {
         const tenderData = prepareTenderData(false);
-        const tenderId = await createTender({
+        const tenderCode = await createTender({
           token: token || undefined,
           userId: user.id,
           ...tenderData,
         });
 
         toast.success("Tender registered successfully!");
-        router.push(`/projects/${tenderId}`);
+        router.push(`/projects/${tenderCode}`);
       } catch (err: any) {
         const errorMessage = err?.message || "Failed to register tender. Please try again.";
         setError(errorMessage);
@@ -1045,20 +1049,53 @@ export function TenderRegistrationForm() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label
-                        htmlFor="eligibilityCriteria"
-                        className="text-sm font-medium "
-                      >
+                      <Label className="text-sm font-medium ">
                         Eligibility Criteria
                       </Label>
-                      <Textarea
-                        id="eligibilityCriteria"
-                        placeholder="e.g., Valid business license, tax clearance certificate, minimum 3 years experience in similar projects..."
-                        rows={4}
-                        value={formData.eligibilityCriteria}
-                        onChange={(e) => updateFormData("eligibilityCriteria", e.target.value)}
-                        className="resize-none    placeholder:text-[#484f58]"
-                      />
+                      <div className="space-y-2">
+                        {formData.eligibilityCriteria.map((criteria, index) => (
+                          <div key={index} className="flex items-center gap-2">
+                            <Input
+                              value={criteria}
+                              onChange={(e) => {
+                                const newCriteria = [...formData.eligibilityCriteria];
+                                newCriteria[index] = e.target.value;
+                                updateFormData("eligibilityCriteria", newCriteria);
+                              }}
+                              placeholder="e.g., Valid business license, tax clearance certificate"
+                              className="flex-1 h-9"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() => {
+                                const newCriteria = formData.eligibilityCriteria.filter(
+                                  (_, i) => i !== index
+                                );
+                                updateFormData("eligibilityCriteria", newCriteria);
+                              }}
+                              className="h-9 w-9"
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            updateFormData("eligibilityCriteria", [
+                              ...formData.eligibilityCriteria,
+                              "",
+                            ]);
+                          }}
+                          className="w-full h-9"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add Criteria
+                        </Button>
+                      </div>
                       <p className="text-xs ">
                         List qualifications and requirements bidders must meet
                       </p>
@@ -1118,20 +1155,53 @@ export function TenderRegistrationForm() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label
-                        htmlFor="technicalRequirements"
-                        className="text-sm font-medium "
-                      >
+                      <Label className="text-sm font-medium ">
                         Technical Requirements
                       </Label>
-                      <Textarea
-                        id="technicalRequirements"
-                        placeholder="e.g., Minimum specifications: 8GB RAM, 512GB SSD, Intel i5 processor, 3-year warranty..."
-                        rows={4}
-                        value={formData.technicalRequirements}
-                        onChange={(e) => updateFormData("technicalRequirements", e.target.value)}
-                        className="resize-none    placeholder:text-[#484f58]"
-                      />
+                      <div className="space-y-2">
+                        {formData.technicalRequirements.map((requirement, index) => (
+                          <div key={index} className="flex items-center gap-2">
+                            <Input
+                              value={requirement}
+                              onChange={(e) => {
+                                const newRequirements = [...formData.technicalRequirements];
+                                newRequirements[index] = e.target.value;
+                                updateFormData("technicalRequirements", newRequirements);
+                              }}
+                              placeholder="e.g., Minimum 8GB RAM, 512GB SSD, Intel i5 processor"
+                              className="flex-1 h-9"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() => {
+                                const newRequirements = formData.technicalRequirements.filter(
+                                  (_, i) => i !== index
+                                );
+                                updateFormData("technicalRequirements", newRequirements);
+                              }}
+                              className="h-9 w-9"
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            updateFormData("technicalRequirements", [
+                              ...formData.technicalRequirements,
+                              "",
+                            ]);
+                          }}
+                          className="w-full h-9"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add Requirement
+                        </Button>
+                      </div>
                       <p className="text-xs ">
                         Specify technical specifications and quality standards
                       </p>

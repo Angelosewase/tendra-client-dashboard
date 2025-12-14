@@ -88,7 +88,7 @@ export default defineSchema({
     paymentTerms: v.optional(v.string()),
     fundingSource: v.optional(v.string()),
     // Requirements
-    eligibilityCriteria: v.optional(v.string()),
+    eligibilityCriteria: v.optional(v.array(v.string())),
     requiredDocuments: v.optional(
       v.array(
         v.object({
@@ -97,7 +97,7 @@ export default defineSchema({
         })
       )
     ),
-    technicalRequirements: v.optional(v.string()),
+    technicalRequirements: v.optional(v.array(v.string())),
     submissionFormat: v.optional(v.string()),
     submissionInstructions: v.optional(v.string()),
     // Status & Tracking
