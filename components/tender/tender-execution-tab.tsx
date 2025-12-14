@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { TenderTabProps } from "./types";
+import { Id } from "@/convex/_generated/dataModel";
 import {
   Card,
   CardContent,
@@ -86,6 +87,7 @@ const sections: Section[] = [
         icon: Calendar,
         description: "View macro timeline and phases",
         component: ExecutionRoadmap,
+        props: { tenderId: undefined }, // Will be set dynamically
       },
     ],
   },
@@ -183,7 +185,11 @@ const sections: Section[] = [
   },
 ];
 
-export default function TenderExecutionTab({ tender }: TenderTabProps) {
+interface TenderExecutionTabProps extends TenderTabProps {
+  tenderId?: Id<"tenders">;
+}
+
+export default function TenderExecutionTab({ tender, tenderId }: TenderExecutionTabProps) {
   const [selectedSection, setSelectedSection] = useState<SectionId>(null);
 
   const currentSection = sections.find((s) => s.id === selectedSection);
@@ -263,7 +269,7 @@ export default function TenderExecutionTab({ tender }: TenderTabProps) {
             <h2 className="text-xl font-semibold tracking-tight -">
               {currentSection.title}
             </h2>
-            <p className="text-muted-foreground">{currentSection.subtitle}</p>
+            {/* <p className="text-muted-foreground">{currentSection.subtitle}</p> */}
           </div>
         </div>
         <div className="space-y-8">
@@ -280,6 +286,11 @@ export default function TenderExecutionTab({ tender }: TenderTabProps) {
               };
               actionProps.deliveryDeadline = tender.submissionDeadline;
               actionProps.contractReference = tender.referenceCode;
+            }
+
+            // Pass tenderId to ExecutionRoadmap
+            if (action.id === "execution-roadmap") {
+              actionProps.tenderId = tenderId;
             }
 
             return (

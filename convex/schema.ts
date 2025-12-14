@@ -162,5 +162,24 @@ export default defineSchema({
     .index("by_tenderId_and_isTrashed", ["tenderId", "isTrashed"])
     .index("by_businessId", ["businessId"])
     .index("by_userId", ["userId"]),
+
+  // Execution phases for tender execution roadmap
+  executionPhases: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    name: v.string(), // Phase name
+    description: v.optional(v.string()), // Phase description
+    startAt: v.number(), // Start date as timestamp
+    endAt: v.number(), // End date as timestamp
+    status: v.union(
+      v.literal("pending"),
+      v.literal("in-progress"),
+      v.literal("completed")
+    ), // Phase status
+    phaseType: v.optional(v.string()), // Phase type for icon/color mapping
+    order: v.optional(v.number()), // Order for sorting phases
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_status", ["tenderId", "status"]),
 });
 

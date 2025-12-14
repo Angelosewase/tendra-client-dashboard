@@ -1,6 +1,11 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useAuthContext } from "@/contexts/auth-context";
+import { toast } from "react-toastify";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +25,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -58,6 +69,13 @@ import {
   CheckSquare,
   Edit,
   Trash2,
+  ChevronDown,
+  Loader2,
+  Clock,
+  Play,
+  Calendar,
+  CalendarDays,
+  CalendarRange,
   type LucideIcon,
 } from "lucide-react";
 
@@ -65,9 +83,13 @@ interface ExecutionPhase extends GanttFeature {
   description?: string;
   icon?: LucideIcon;
   phaseColor?: string;
+  _id?: Id<"executionPhases">;
 }
 
+type PhaseStatus = "pending" | "in-progress" | "completed";
+
 interface ExecutionRoadmapProps {
+  tenderId?: Id<"tenders">;
   phases?: ExecutionPhase[];
 }
 
@@ -176,30 +198,66 @@ const statusOptions: GanttStatus[] = [
 ];
 
 export function ExecutionRoadmap({
+  tenderId,
   phases: initialPhases = defaultPhases,
 }: ExecutionRoadmapProps) {
+  const { user } = useAuthContext();
   const [viewMode, setViewMode] = useState<"roadmap" | "table">("roadmap");
-  const [phases, setPhases] = useState<ExecutionPhase[]>(initialPhases);
+  const [timelineRange, setTimelineRange] = useState<"daily" | "monthly" | "quarterly">("monthly");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [selectedPhase, setSelectedPhase] = useState<ExecutionPhase | null>(
     null
   );
   const [isEditMode, setIsEditMode] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [newPhase, setNewPhase] = useState({
     name: "",
     description: "",
     startAt: "",
     endAt: "",
-    statusId: "pending",
+    statusId: "pending" as PhaseStatus,
   });
   const [editPhase, setEditPhase] = useState({
     name: "",
     description: "",
     startAt: "",
     endAt: "",
-    statusId: "pending",
+    statusId: "pending" as PhaseStatus,
   });
+
+  // Convex queries and mutations
+  const phasesData = useQuery(
+    api.execution.getPhasesByTender,
+    tenderId ? { tenderId } : "skip"
+  );
+  const createPhaseMutation = useMutation(api.execution.createPhase);
+  const updatePhaseMutation = useMutation(api.execution.updatePhase);
+  const updatePhaseStatusMutation = useMutation(api.execution.updatePhaseStatus);
+  const deletePhaseMutation = useMutation(api.execution.deletePhase);
+
+  // Transform Convex data to component format
+  const phases: ExecutionPhase[] = useMemo(() => {
+    if (!phasesData || phasesData.length === 0) {
+      return initialPhases;
+    }
+
+    return phasesData.map((phase) => {
+      const config = getPhaseConfig(phase.name);
+      const statusOption = statusOptions.find((s) => s.id === phase.status) || statusOptions[0];
+      return {
+        id: phase._id,
+        _id: phase._id,
+        name: phase.name,
+        description: phase.description,
+        startAt: new Date(phase.startAt),
+        endAt: new Date(phase.endAt),
+        status: statusOption,
+        phaseType: phase.phaseType,
+        ...config,
+      };
+    });
+  }, [phasesData, initialPhases]);
 
   const groupedPhases = useMemo(() => {
     const groups: Record<string, GanttFeature[]> = {};
@@ -213,70 +271,131 @@ export function ExecutionRoadmap({
     return groups;
   }, [phases]);
 
-  const handleAddPhase = () => {
+  const handleAddPhase = async () => {
     if (!newPhase.name || !newPhase.startAt || !newPhase.endAt) {
       return;
     }
 
-    const selectedStatus =
-      statusOptions.find((s) => s.id === newPhase.statusId) || statusOptions[0];
-    const config = getPhaseConfig(newPhase.name);
-    const phase: ExecutionPhase = {
-      id: `phase-${Date.now()}`,
-      name: newPhase.name,
-      description: newPhase.description,
-      startAt: new Date(newPhase.startAt),
-      endAt: new Date(newPhase.endAt),
-      status: selectedStatus,
-      ...config,
-    };
+    if (!tenderId || !user?.id) {
+      toast.error("Unable to add phase. Please try again.");
+      return;
+    }
 
-    setPhases([...phases, phase]);
-    setNewPhase({
-      name: "",
-      description: "",
-      startAt: "",
-      endAt: "",
-      statusId: "pending",
-    });
-    setIsAddDialogOpen(false);
+    setIsLoading(true);
+    try {
+      await createPhaseMutation({
+        tenderId,
+        userId: user.id,
+        name: newPhase.name,
+        description: newPhase.description || undefined,
+        startAt: new Date(newPhase.startAt).getTime(),
+        endAt: new Date(newPhase.endAt).getTime(),
+        status: newPhase.statusId as PhaseStatus,
+        phaseType: newPhase.name.toLowerCase(),
+      });
+
+      setNewPhase({
+        name: "",
+        description: "",
+        startAt: "",
+        endAt: "",
+        statusId: "pending",
+      });
+      setIsAddDialogOpen(false);
+      toast.success("Phase added successfully");
+    } catch (error) {
+      console.error("Failed to add phase:", error);
+      toast.error("Failed to add phase");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleUpdatePhase = () => {
+  const handleUpdatePhase = async () => {
     if (!selectedPhase || !editPhase.name || !editPhase.startAt || !editPhase.endAt) {
       return;
     }
 
-    const selectedStatus =
-      statusOptions.find((s) => s.id === editPhase.statusId) || statusOptions[0];
-    const config = getPhaseConfig(editPhase.name);
-    
-    setPhases(
-      phases.map((phase) =>
-        phase.id === selectedPhase.id
-          ? {
-              ...phase,
-              name: editPhase.name,
-              description: editPhase.description,
-              startAt: new Date(editPhase.startAt),
-              endAt: new Date(editPhase.endAt),
-              status: selectedStatus,
-              ...config,
-            }
-          : phase
-      )
-    );
-    
-    setIsEditMode(false);
-    setSelectedPhase(null);
+    if (!selectedPhase._id || !user?.id) {
+      toast.error("Unable to update phase. Please try again.");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await updatePhaseMutation({
+        phaseId: selectedPhase._id,
+        userId: user.id,
+        name: editPhase.name,
+        description: editPhase.description || undefined,
+        startAt: new Date(editPhase.startAt).getTime(),
+        endAt: new Date(editPhase.endAt).getTime(),
+        status: editPhase.statusId as PhaseStatus,
+        phaseType: editPhase.name.toLowerCase(),
+      });
+      
+      setIsEditMode(false);
+      setSelectedPhase(null);
+      toast.success("Phase updated successfully");
+    } catch (error) {
+      console.error("Failed to update phase:", error);
+      toast.error("Failed to update phase");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleDeletePhase = () => {
-    if (!selectedPhase) return;
-    
-    setPhases(phases.filter((phase) => phase.id !== selectedPhase.id));
-    setIsDeleteDialogOpen(false);
-    setSelectedPhase(null);
+  // Quick status change handler
+  const handleQuickStatusChange = async (phase: ExecutionPhase, newStatus: PhaseStatus) => {
+    if (!phase._id || !user?.id) {
+      toast.error("Unable to update status. Please try again.");
+      return;
+    }
+
+    try {
+      await updatePhaseStatusMutation({
+        phaseId: phase._id,
+        userId: user.id,
+        status: newStatus,
+      });
+      
+      // Update the selected phase in the dialog to reflect the change immediately
+      const newStatusOption = statusOptions.find(s => s.id === newStatus);
+      if (selectedPhase && selectedPhase._id === phase._id && newStatusOption) {
+        setSelectedPhase({
+          ...selectedPhase,
+          status: newStatusOption,
+        });
+      }
+      
+      toast.success(`Phase marked as ${newStatusOption?.name}`);
+    } catch (error) {
+      console.error("Failed to update status:", error);
+      toast.error("Failed to update status");
+    }
+  };
+
+  const handleDeletePhase = async () => {
+    if (!selectedPhase || !selectedPhase._id || !user?.id) {
+      toast.error("Unable to delete phase. Please try again.");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await deletePhaseMutation({
+        phaseId: selectedPhase._id,
+        userId: user.id,
+      });
+      setIsDeleteDialogOpen(false);
+      setSelectedPhase(null);
+      toast.success("Phase deleted successfully");
+    } catch (error) {
+      console.error("Failed to delete phase:", error);
+      toast.error("Failed to delete phase");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleEditClick = () => {
@@ -287,7 +406,7 @@ export function ExecutionRoadmap({
       description: selectedPhase.description || "",
       startAt: selectedPhase.startAt.toISOString().split("T")[0],
       endAt: selectedPhase.endAt.toISOString().split("T")[0],
-      statusId: selectedPhase.status.id,
+      statusId: selectedPhase.status.id as PhaseStatus,
     });
     setIsEditMode(true);
   };
@@ -335,26 +454,62 @@ export function ExecutionRoadmap({
   return (
     <div className="space-y-4">
       {/* Header with view toggle and add button */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center ">
-          <Button
-            variant={viewMode === "roadmap" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setViewMode("roadmap")}
-            className="rounded-r-none"
-          >
-            <BarChart3 className="h-4 w-4 mr-2" />
-            Roadmap
-          </Button>
-          <Button
-            variant={viewMode === "table" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setViewMode("table")}
-            className="rounded-l-none"
-          >
-            <TableIcon className="h-4 w-4 mr-2" />
-            Table
-          </Button>
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-4">
+          {/* View Mode Toggle */}
+          <div className="flex items-center">
+            <Button
+              variant={viewMode === "roadmap" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setViewMode("roadmap")}
+              className="rounded-r-none"
+            >
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Roadmap
+            </Button>
+            <Button
+              variant={viewMode === "table" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setViewMode("table")}
+              className="rounded-l-none"
+            >
+              <TableIcon className="h-4 w-4 mr-2" />
+              Table
+            </Button>
+          </div>
+
+          {/* Timeline Range Toggle - Only show when in roadmap view */}
+          {viewMode === "roadmap" && (
+            <div className="flex items-center">
+              <Button
+                variant={timelineRange === "daily" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setTimelineRange("daily")}
+                className="rounded-r-none"
+              >
+                <Calendar className="h-4 w-4 mr-2" />
+                Daily
+              </Button>
+              <Button
+                variant={timelineRange === "monthly" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setTimelineRange("monthly")}
+                className="rounded-none border-x-0"
+              >
+                <CalendarDays className="h-4 w-4 mr-2" />
+                Monthly
+              </Button>
+              <Button
+                variant={timelineRange === "quarterly" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setTimelineRange("quarterly")}
+                className="rounded-l-none"
+              >
+                <CalendarRange className="h-4 w-4 mr-2" />
+                Quarterly
+              </Button>
+            </div>
+          )}
         </div>
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
@@ -425,7 +580,7 @@ export function ExecutionRoadmap({
                 <Label htmlFor="phase-status">Status</Label>
                 <Select
                   value={newPhase.statusId}
-                  onValueChange={(value) =>
+                  onValueChange={(value: PhaseStatus) =>
                     setNewPhase({ ...newPhase, statusId: value })
                   }
                 >
@@ -446,10 +601,20 @@ export function ExecutionRoadmap({
               <Button
                 variant="outline"
                 onClick={() => setIsAddDialogOpen(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button onClick={handleAddPhase}>Add Phase</Button>
+              <Button onClick={handleAddPhase} disabled={isLoading}>
+                {isLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Adding...
+                  </>
+                ) : (
+                  "Add Phase"
+                )}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -584,7 +749,7 @@ export function ExecutionRoadmap({
                     <Label htmlFor="edit-phase-status">Status</Label>
                     <Select
                       value={editPhase.statusId}
-                      onValueChange={(value) =>
+                      onValueChange={(value: PhaseStatus) =>
                         setEditPhase({ ...editPhase, statusId: value })
                       }
                     >
@@ -615,11 +780,38 @@ export function ExecutionRoadmap({
                     </div>
                   )}
 
+              {/* Quick Status Change */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Quick Status Change
+                </h3>
+                <div className="flex items-center gap-2">
+                  {statusOptions.map((status) => (
+                    <Button
+                      key={status.id}
+                      variant={selectedPhase.status.id === status.id ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => handleQuickStatusChange(selectedPhase, status.id as PhaseStatus)}
+                      className="flex items-center gap-1.5"
+                      style={selectedPhase.status.id === status.id ? {
+                        backgroundColor: status.color,
+                        borderColor: status.color,
+                      } : undefined}
+                    >
+                      {status.id === "pending" && <Clock className="h-3.5 w-3.5" />}
+                      {status.id === "in-progress" && <Play className="h-3.5 w-3.5" />}
+                      {status.id === "completed" && <CheckCircle2 className="h-3.5 w-3.5" />}
+                      {status.name}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
               {/* Status and Progress */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <h3 className="text-sm font-semibold text-foreground">
-                    Status
+                    Current Status
                   </h3>
                   <span
                     className="inline-flex items-center rounded-full px-3 py-1.5 text-sm font-medium border"
@@ -690,23 +882,14 @@ export function ExecutionRoadmap({
                 </div>
               </div>
 
-              {/* Additional Information */}
+              {/* Phase Type */}
               <div className="space-y-2 pt-2 border-t">
                 <h3 className="text-sm font-semibold text-foreground">
-                  Phase Information
+                  Phase Type
                 </h3>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <p className="text-muted-foreground">Phase ID</p>
-                    <p className="font-medium">{selectedPhase.id}</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Phase Type</p>
-                    <p className="font-medium capitalize">
-                      {selectedPhase.name.toLowerCase().replace(/\s+/g, " ")}
-                    </p>
-                  </div>
-                </div>
+                <p className="text-sm font-medium capitalize">
+                  {selectedPhase.name.toLowerCase().replace(/\s+/g, " ")}
+                </p>
               </div>
                 </>
               )}
@@ -726,10 +909,20 @@ export function ExecutionRoadmap({
                         statusId: "pending",
                       });
                     }}
+                    disabled={isLoading}
                   >
                     Cancel
                   </Button>
-                  <Button onClick={handleUpdatePhase}>Update Phase</Button>
+                  <Button onClick={handleUpdatePhase} disabled={isLoading}>
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Updating...
+                      </>
+                    ) : (
+                      "Update Phase"
+                    )}
+                  </Button>
                 </>
               ) : (
                 <Button variant="outline" onClick={() => setSelectedPhase(null)}>
@@ -755,12 +948,22 @@ export function ExecutionRoadmap({
             <Button
               variant="outline"
               onClick={() => setIsDeleteDialogOpen(false)}
+              disabled={isLoading}
             >
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDeletePhase}>
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete
+            <Button variant="destructive" onClick={handleDeletePhase} disabled={isLoading}>
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -771,7 +974,7 @@ export function ExecutionRoadmap({
         <Card className="shadow-none p-0 -ml-8 -mr-8 border-none ">
           <CardContent className="p-0">
             <div className="h-[95vh] w-full">
-              <GanttProvider range="monthly" zoom={100}>
+              <GanttProvider range={timelineRange} zoom={100}>
                 <GanttSidebar>
                   {Object.entries(groupedPhases).map(
                     ([groupName, groupPhases]) => (
@@ -926,13 +1129,38 @@ export function ExecutionRoadmap({
                         <TableCell className="text-muted-foreground">
                           {phase.description || "-"}
                         </TableCell>
-                        <TableCell>
-                          <span
-                            className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium border"
-                            style={getStatusBadgeColor(phase.status)}
-                          >
-                            {phase.status.name}
-                          </span>
+                        <TableCell onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-auto p-0 hover:bg-transparent"
+                              >
+                                <span
+                                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium border cursor-pointer"
+                                  style={getStatusBadgeColor(phase.status)}
+                                >
+                                  {phase.status.name}
+                                  <ChevronDown className="h-3 w-3" />
+                                </span>
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start">
+                              {statusOptions.map((status) => (
+                                <DropdownMenuItem
+                                  key={status.id}
+                                  onClick={() => handleQuickStatusChange(phase, status.id as PhaseStatus)}
+                                  className="flex items-center gap-2"
+                                >
+                                  {status.id === "pending" && <Clock className="h-3.5 w-3.5 text-amber-500" />}
+                                  {status.id === "in-progress" && <Play className="h-3.5 w-3.5 text-blue-500" />}
+                                  {status.id === "completed" && <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />}
+                                  <span>{status.name}</span>
+                                </DropdownMenuItem>
+                              ))}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                         <TableCell>{formatDate(phase.startAt)}</TableCell>
                         <TableCell>{formatDate(phase.endAt)}</TableCell>
