@@ -157,6 +157,11 @@ export const createTenderInternal = internalMutation({
       ...tenderData,
     });
 
+    // Initialize planning requirements and documents from tender data
+    await ctx.runMutation(internal.planning.initializePlanningFromTender, {
+      tenderId,
+    });
+
     return finalDisplayCode;
   },
 });
