@@ -46,12 +46,12 @@ const tabsConfig = [
     icon: FileText,
     Component: TenderDocumentsTab,
   },
-  {
-    id: "submission",
-    label: "Submission",
-    icon: Send,
-    Component: TenderSubmissionTab,
-  },
+  // {
+  //   id: "submission",
+  //   label: "Submission",
+  //   icon: Send,
+  //   Component: TenderSubmissionTab,
+  // },
   {
     id: "execution",
     label: "Execution",

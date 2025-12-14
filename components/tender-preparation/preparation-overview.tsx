@@ -79,13 +79,11 @@ export function PreparationOverview({
       <header className="px-6 pt-4">
         <p className="text-xs uppercase tracking-wide text-muted-foreground">Tender Preparation Overview</p>
         <h2 className="text-2xl font-semibold mt-1">Current Readiness Snapshot</h2>
-        <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
-          Stay aligned on what is ready, what still needs attention, and how close the tender package is to being submission-ready.
-        </p>
+
       </header>
 
-      <div className="px-6 pb-6 space-y-8">
-        <section className="rounded-3xl border border-border/60 bg-gradient-to-br from-primary/5 via-background to-secondary/5 p-6 md:p-8">
+      <div className="px-4 pb-4 space-y-8">
+        <section className="rounded-3xl border border-border/60 bg-gradient-to-br from-primary/2 via-background to-secondary/5 p-6 md:p-8">
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div className="space-y-3">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">Overall Readiness</p>
@@ -98,9 +96,9 @@ export function PreparationOverview({
                   {readiness.text}
                 </span>
               </div>
-              <p className="text-sm text-muted-foreground max-w-xl">
+              {/* <p className="text-sm text-muted-foreground max-w-xl">
                 {availableRequirements} of {requirements.length} requirements confirmed • {readyDocuments} of {documents.length} documents ready for upload • {daysToDeadline} days remaining
-              </p>
+              </p> */}
             </div>
 
             <div className="flex flex-col gap-2 text-right text-sm text-muted-foreground">
@@ -110,7 +108,7 @@ export function PreparationOverview({
             </div>
           </div>
 
-          <div className="mt-8 grid gap-8 md:grid-cols-2">
+          <div className="mt-8 grid gap-8 md:grid-cols-1">
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -155,10 +153,10 @@ export function PreparationOverview({
           </div>
         </section>
 
-        <section className={`rounded-2xl border border-dashed px-6 py-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between ${readiness.badgeClasses}`}>
-          <div className="flex items-center gap-3 text-foreground">
+        <section className={`rounded-2xl border border-dashed px-6 py-5 flex flex-col gap-3  md:items-start ${readiness.badgeClasses}`}>
+          <div className="flex items-center gap-3 text-foreground w-full">
             <AlertCircle className="h-6 w-6" />
-            <div>
+            <div className="flex  items-center justify-between flex-1">
               <p className="text-xs uppercase tracking-wide">Readiness Message</p>
               <h3 className="text-sm font-semibold">{readiness.text}</h3>
             </div>
