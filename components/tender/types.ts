@@ -35,5 +35,6 @@ export interface TenderDetails {
 
 export interface TenderTabProps {
   tender: TenderDetails;
+  tenderId?: any;
 }
 

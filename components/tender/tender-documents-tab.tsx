@@ -41,6 +41,7 @@ import {
   FileText,
   LayoutGrid,
   List,
+  Loader2,
   MoreVertical,
   Plus,
   Receipt,
@@ -51,149 +52,29 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-
-type DocumentStatus = "Active" | "Trashed";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useAuthContext } from "@/contexts/auth-context";
+import { FileUploadDialog } from "./file-upload-dialog";
+import { ConfirmationDialog } from "./confirmation-dialog";
+import filesService from "@/services/files.service";
+import { toast } from "react-toastify";
 
 interface TenderDocument {
-  id: string;
+  _id: Id<"files">;
   name: string;
   type: string;
   format: string;
   sizeInBytes: number;
-  status: DocumentStatus;
-  uploadedAt: string;
+  isTrashed: boolean;
+  uploadedAt: number;
   uploadedBy: string;
   version?: string;
   description?: string;
+  externalFileId: string;
 }
 
-const initialDocuments: TenderDocument[] = [
-  {
-    id: "DOC-001",
-    name: "Technical Proposal v1.2",
-    type: "Proposal",
-    format: "pdf",
-    sizeInBytes: 3_280_512,
-    status: "Active",
-    uploadedAt: "2025-10-12T09:15:00Z",
-    uploadedBy: "Alice Mukamana",
-    version: "1.2",
-    description: "Latest consolidated technical submission.",
-  },
-  {
-    id: "DOC-002",
-    name: "Financial Model",
-    type: "Financials",
-    format: "xlsx",
-    sizeInBytes: 1_024_640,
-    status: "Active",
-    uploadedAt: "2025-10-19T14:42:00Z",
-    uploadedBy: "David Uwase",
-    version: "1.0",
-  },
-  {
-    id: "DOC-003",
-    name: "Bank Guarantee",
-    type: "Compliance",
-    format: "pdf",
-    sizeInBytes: 2_456_320,
-    status: "Active",
-    uploadedAt: "2025-10-05T07:30:00Z",
-    uploadedBy: "Grace Niyonsaba",
-    description: "Signed bank guarantee from BK.",
-  },
-  {
-    id: "DOC-004",
-    name: "Tax Clearance Certificate",
-    type: "Compliance",
-    format: "pdf",
-    sizeInBytes: 820_000,
-    status: "Trashed",
-    uploadedAt: "2025-09-30T16:05:00Z",
-    uploadedBy: "Alice Mukamana",
-    description: "Expired certificate, replaced by newer version.",
-  },
-  {
-    id: "DOC-005",
-    name: "Site Visit Notes",
-    type: "Supporting",
-    format: "docx",
-    sizeInBytes: 512_000,
-    status: "Active",
-    uploadedAt: "2025-10-21T12:10:00Z",
-    uploadedBy: "Jean-Claude Habimana",
-  },
-  {
-    id: "DOC-006",
-    name: "Receipt - Tender Purchase",
-    type: "Receipt",
-    format: "pdf",
-    sizeInBytes: 210_432,
-    status: "Active",
-    uploadedAt: "2025-09-28T11:22:00Z",
-    uploadedBy: "Finance Team",
-  },
-  {
-    id: "DOC-007",
-    name: "Signed NDA",
-    type: "Legal",
-    format: "pdf",
-    sizeInBytes: 640_512,
-    status: "Active",
-    uploadedAt: "2025-08-18T08:45:00Z",
-    uploadedBy: "Legal Team",
-  },
-  {
-    id: "DOC-008",
-    name: "Technical Drawings Pack",
-    type: "Drawings",
-    format: "zip",
-    sizeInBytes: 12_540_928,
-    status: "Active",
-    uploadedAt: "2025-10-17T10:50:00Z",
-    uploadedBy: "Engineering Team",
-  },
-  {
-    id: "DOC-009",
-    name: "Clarification Response 02",
-    type: "Correspondence",
-    format: "pdf",
-    sizeInBytes: 456_120,
-    status: "Trashed",
-    uploadedAt: "2025-10-02T15:05:00Z",
-    uploadedBy: "Project Office",
-  },
-  {
-    id: "DOC-010",
-    name: "Insurance Certificate",
-    type: "Compliance",
-    format: "pdf",
-    sizeInBytes: 978_560,
-    status: "Active",
-    uploadedAt: "2025-10-23T06:55:00Z",
-    uploadedBy: "Risk & Compliance",
-  },
-  {
-    id: "DOC-011",
-    name: "Team CV Pack",
-    type: "Supporting",
-    format: "pdf",
-    sizeInBytes: 5_230_720,
-    status: "Active",
-    uploadedAt: "2025-10-15T18:25:00Z",
-    uploadedBy: "HR Team",
-  },
-  {
-    id: "DOC-012",
-    name: "Project Execution Plan",
-    type: "Proposal",
-    format: "pptx",
-    sizeInBytes: 4_560_000,
-    status: "Active",
-    uploadedAt: "2025-10-20T09:40:00Z",
-    uploadedBy: "Project Delivery",
-  },
-];
 
 const documentTypeConfig: Record<
   string,
@@ -262,111 +143,106 @@ function formatUploadedDate(date: string) {
   });
 }
 
-export default function TenderDocumentsTab({ tender }: TenderTabProps) {
-  const [documents, setDocuments] = useState<TenderDocument[]>(initialDocuments);
+export default function TenderDocumentsTab({ tender, tenderId }: TenderTabProps) {
+  const { user } = useAuthContext();
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
-  const [trashView, setTrashView] = useState<"active" | "trashed" | "all">(
-    "active"
-  );
+  const [trashView, setTrashView] = useState<"active" | "trashed" | "all">("active");
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [uploadedDateStart, setUploadedDateStart] = useState<Date | undefined>();
   const [uploadedDateEnd, setUploadedDateEnd] = useState<Date | undefined>();
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<Id<"files">>>(new Set());
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
+  const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
+  const [isDownloading, setIsDownloading] = useState<Set<Id<"files">>>(new Set());
+  
+  // Confirmation dialog state
+  const [confirmationDialog, setConfirmationDialog] = useState<{
+    open: boolean;
+    type: "delete" | "trash" | null;
+    ids: Id<"files">[];
+    isLoading: boolean;
+  }>({
+    open: false,
+    type: null,
+    ids: [],
+    isLoading: false,
+  });
+
+  // Get business ID
+  const business = useQuery(
+    api.tenders.getBusinessByUserId,
+    user?.id ? { userId: user.id } : "skip"
+  );
+
+  // Get files from Convex
+  const filesData = useQuery(
+    api.files.listFiles,
+    tenderId
+      ? {
+          tenderId: tenderId as Id<"tenders">,
+          trashView,
+          typeFilter: typeFilter !== "all" ? typeFilter : undefined,
+          searchQuery: searchQuery || undefined,
+          uploadedDateStart: uploadedDateStart?.getTime(),
+          uploadedDateEnd: uploadedDateEnd?.getTime(),
+          paginationOpts: {
+            numItems: pageSize,
+            cursor: currentPage > 1 ? ((currentPage - 1) * pageSize).toString() : null,
+          },
+        }
+      : "skip"
+  );
+
+  // Get available types
+  const availableTypesData = useQuery(
+    api.files.getAvailableTypes,
+    tenderId ? { tenderId: tenderId as Id<"tenders"> } : "skip"
+  );
+
+  // Mutations
+  const trashFile = useMutation(api.files.trashFile);
+  const restoreFile = useMutation(api.files.restoreFile);
+  const deleteFile = useMutation(api.files.deleteFile);
+  const bulkTrashFiles = useMutation(api.files.bulkTrashFiles);
+  const bulkRestoreFiles = useMutation(api.files.bulkRestoreFiles);
+  const bulkDeleteFiles = useMutation(api.files.bulkDeleteFiles);
+
+  const documents: TenderDocument[] = useMemo(() => {
+    if (!filesData?.page) return [];
+    return filesData.page.map((file) => ({
+      _id: file._id,
+      name: file.name,
+      type: file.type,
+      format: file.format,
+      sizeInBytes: file.sizeInBytes,
+      isTrashed: file.isTrashed,
+      uploadedAt: file.uploadedAt,
+      uploadedBy: file.uploadedBy,
+      version: file.version,
+      description: file.description,
+      externalFileId: file.externalFileId,
+    }));
+  }, [filesData]);
 
   const availableTypes = useMemo(() => {
-    const types = new Set(documents.map((doc) => doc.type));
-    return Array.from(types).sort((a, b) => a.localeCompare(b));
-  }, [documents]);
+    return availableTypesData || [];
+  }, [availableTypesData]);
 
-  const filteredDocuments = useMemo(() => {
-    const startBoundary = uploadedDateStart
-      ? new Date(
-          uploadedDateStart.getFullYear(),
-          uploadedDateStart.getMonth(),
-          uploadedDateStart.getDate(),
-          0,
-          0,
-          0,
-          0
-        )
-      : undefined;
-    const endBoundary = uploadedDateEnd
-      ? new Date(
-          uploadedDateEnd.getFullYear(),
-          uploadedDateEnd.getMonth(),
-          uploadedDateEnd.getDate(),
-          23,
-          59,
-          59,
-          999
-        )
-      : undefined;
-    const loweredQuery = searchQuery.trim().toLowerCase();
-
-    return documents
-      .filter((doc) => {
-        const matchesTrashView =
-          trashView === "all" ||
-          (trashView === "active" && doc.status === "Active") ||
-          (trashView === "trashed" && doc.status === "Trashed");
-
-        const matchesSearch =
-          loweredQuery.length === 0 ||
-          doc.name.toLowerCase().includes(loweredQuery) ||
-          doc.type.toLowerCase().includes(loweredQuery) ||
-          doc.format.toLowerCase().includes(loweredQuery) ||
-          doc.uploadedBy.toLowerCase().includes(loweredQuery);
-
-        const matchesType =
-          typeFilter === "all" || doc.type.toLowerCase() === typeFilter;
-
-        const uploadedDate = new Date(doc.uploadedAt);
-        const matchesDate =
-          (!startBoundary || uploadedDate >= startBoundary) &&
-          (!endBoundary || uploadedDate <= endBoundary);
-
-        return (
-          matchesTrashView && matchesSearch && matchesType && matchesDate
-        );
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
-      );
-  }, [
-    documents,
-    searchQuery,
-    trashView,
-    typeFilter,
-    uploadedDateStart,
-    uploadedDateEnd,
-  ]);
-
-  const paginatedDocuments = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    const end = start + pageSize;
-    return filteredDocuments.slice(start, end);
-  }, [filteredDocuments, currentPage, pageSize]);
-
-  const totalPages =
-    filteredDocuments.length > 0
-      ? Math.ceil(filteredDocuments.length / pageSize)
-      : 1;
+  const paginatedDocuments = documents;
+  const totalPages = filesData
+    ? Math.ceil((filesData.page.length + (currentPage - 1) * pageSize) / pageSize)
+    : 1;
+  const hasMorePages = filesData ? !filesData.isDone : false;
 
   const selectedDocuments = useMemo(
-    () => documents.filter((doc) => selectedIds.has(doc.id)),
+    () => documents.filter((doc) => selectedIds.has(doc._id)),
     [documents, selectedIds]
   );
 
-  const hasSelectedActive = selectedDocuments.some(
-    (doc) => doc.status === "Active"
-  );
-  const hasSelectedTrashed = selectedDocuments.some(
-    (doc) => doc.status === "Trashed"
-  );
+  const hasSelectedActive = selectedDocuments.some((doc) => !doc.isTrashed);
+  const hasSelectedTrashed = selectedDocuments.some((doc) => doc.isTrashed);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -374,19 +250,19 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
 
   useEffect(() => {
     setSelectedIds((prev) => {
-      const next = new Set<string>();
-      filteredDocuments.forEach((doc) => {
-        if (prev.has(doc.id)) {
-          next.add(doc.id);
+      const next = new Set<Id<"files">>();
+      documents.forEach((doc) => {
+        if (prev.has(doc._id)) {
+          next.add(doc._id);
         }
       });
       return next;
     });
-  }, [filteredDocuments]);
+  }, [documents]);
 
   const isAllSelected =
     paginatedDocuments.length > 0 &&
-    paginatedDocuments.every((doc) => selectedIds.has(doc.id));
+    paginatedDocuments.every((doc) => selectedIds.has(doc._id));
 
   const clearAllFilters = () => {
     setTypeFilter("all");
@@ -394,7 +270,7 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
     setUploadedDateEnd(undefined);
   };
 
-  const handleSelect = (id: string, selected: boolean) => {
+  const handleSelect = (id: Id<"files">, selected: boolean) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (selected) {
@@ -410,51 +286,111 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
     if (selected) {
       setSelectedIds((prev) => {
         const next = new Set(prev);
-        paginatedDocuments.forEach((doc) => next.add(doc.id));
+        paginatedDocuments.forEach((doc) => next.add(doc._id));
         return next;
       });
     } else {
       setSelectedIds((prev) => {
         const next = new Set(prev);
-        paginatedDocuments.forEach((doc) => next.delete(doc.id));
+        paginatedDocuments.forEach((doc) => next.delete(doc._id));
         return next;
       });
     }
   };
 
-  const handleMoveToTrash = (ids: string[]) => {
-    setDocuments((prev) =>
-      prev.map((doc) =>
-        ids.includes(doc.id) ? { ...doc, status: "Trashed" } : doc
-      )
-    );
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      ids.forEach((id) => next.delete(id));
-      return next;
+  const handleMoveToTrash = async (ids: Id<"files">[]) => {
+    if (!user?.id) return;
+    setConfirmationDialog({
+      open: true,
+      type: "trash",
+      ids,
+      isLoading: false,
     });
   };
 
-  const handleRestore = (ids: string[]) => {
-    setDocuments((prev) =>
-      prev.map((doc) =>
-        ids.includes(doc.id) ? { ...doc, status: "Active" } : doc
-      )
-    );
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      ids.forEach((id) => next.delete(id));
-      return next;
+  const confirmMoveToTrash = async () => {
+    if (!user?.id) return;
+    setConfirmationDialog((prev) => ({ ...prev, isLoading: true }));
+    try {
+      const ids = confirmationDialog.ids;
+      if (ids.length === 1) {
+        await trashFile({ fileId: ids[0], userId: user.id });
+      } else {
+        await bulkTrashFiles({ fileIds: ids, userId: user.id });
+      }
+      setSelectedIds(new Set());
+      toast.success(`${ids.length} file(s) moved to trash`);
+    } catch (error) {
+      toast.error("Failed to move file(s) to trash");
+    } finally {
+      setConfirmationDialog({
+        open: false,
+        type: null,
+        ids: [],
+        isLoading: false,
+      });
+    }
+  };
+
+  const handleRestore = async (ids: Id<"files">[]) => {
+    if (!user?.id) return;
+    try {
+      if (ids.length === 1) {
+        await restoreFile({ fileId: ids[0], userId: user.id });
+      } else {
+        await bulkRestoreFiles({ fileIds: ids, userId: user.id });
+      }
+      setSelectedIds(new Set());
+      toast.success(`${ids.length} file(s) restored`);
+    } catch (error) {
+      toast.error("Failed to restore file(s)");
+    }
+  };
+
+  const handleDeletePermanently = async (ids: Id<"files">[]) => {
+    if (!user?.id) return;
+    setConfirmationDialog({
+      open: true,
+      type: "delete",
+      ids,
+      isLoading: false,
     });
   };
 
-  const handleDeletePermanently = (ids: string[]) => {
-    setDocuments((prev) => prev.filter((doc) => !ids.includes(doc.id)));
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      ids.forEach((id) => next.delete(id));
-      return next;
-    });
+  const confirmDeletePermanently = async () => {
+    if (!user?.id) return;
+    setConfirmationDialog((prev) => ({ ...prev, isLoading: true }));
+    try {
+      const ids = confirmationDialog.ids;
+      // Delete from external service first
+      for (const id of ids) {
+        const doc = documents.find((d) => d._id === id);
+        if (doc) {
+          try {
+            await filesService.deleteFile(doc.externalFileId);
+          } catch (error) {
+            console.error("Failed to delete file from external service:", error);
+          }
+        }
+      }
+      // Delete from Convex
+      if (ids.length === 1) {
+        await deleteFile({ fileId: ids[0], userId: user.id });
+      } else {
+        await bulkDeleteFiles({ fileIds: ids, userId: user.id });
+      }
+      setSelectedIds(new Set());
+      toast.success(`${ids.length} file(s) deleted permanently`);
+    } catch (error) {
+      toast.error("Failed to delete file(s)");
+    } finally {
+      setConfirmationDialog({
+        open: false,
+        type: null,
+        ids: [],
+        isLoading: false,
+      });
+    }
   };
 
   const handlePageChange = (page: number) => {
@@ -468,22 +404,120 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
   };
 
   const handleUploadDocument = () => {
-    console.log("Upload new document for tender:", tender.id);
+    setUploadDialogOpen(true);
   };
 
-  const handlePreview = (id: string) => {
-    console.log("Preview document:", id);
+  const handlePreview = async (doc: TenderDocument) => {
+    try {
+      setIsDownloading((prev) => new Set(prev).add(doc._id));
+      const presignedUrl = await filesService.getPresignedUrl({
+        fileId: doc.externalFileId,
+        operation: "GET",
+        expiresIn: 3600,
+      });
+      window.open(presignedUrl.url, "_blank");
+    } catch (error) {
+      toast.error("Failed to preview file");
+    } finally {
+      setIsDownloading((prev) => {
+        const next = new Set(prev);
+        next.delete(doc._id);
+        return next;
+      });
+    }
   };
 
-  const handleDownload = (id: string) => {
-    console.log("Download document:", id);
+  const handleDownload = async (doc: TenderDocument) => {
+    try {
+      setIsDownloading((prev) => new Set(prev).add(doc._id));
+      const blob = await filesService.downloadFile(doc.externalFileId);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = doc.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      toast.success("File downloaded successfully");
+    } catch (error) {
+      toast.error("Failed to download file");
+    } finally {
+      setIsDownloading((prev) => {
+        const next = new Set(prev);
+        next.delete(doc._id);
+        return next;
+      });
+    }
   };
 
   const hasActiveFilters =
     typeFilter !== "all" || uploadedDateStart !== undefined || uploadedDateEnd !== undefined;
 
+  // Only show full-page loader if there's no tenderId (initial state)
+  if (!tenderId) {
+    return (
+      <div className="p-4 md:p-6 lg:p-8 flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  // Determine if we're loading (only on initial load, not when filters change)
+  const isLoading = filesData === undefined;
+
   return (
     <div className="space-y-6 px-4 py-6 lg:px-6">
+      <FileUploadDialog
+        open={uploadDialogOpen}
+        onOpenChange={setUploadDialogOpen}
+        tenderId={tenderId as Id<"tenders">}
+        onUploadComplete={() => {
+          setCurrentPage(1);
+        }}
+      />
+      
+      {/* Confirmation Dialog for Delete */}
+      {confirmationDialog.type === "delete" && (
+        <ConfirmationDialog
+          open={confirmationDialog.open}
+          onOpenChange={(open) =>
+            setConfirmationDialog((prev) => ({ ...prev, open }))
+          }
+          title="Delete Files Permanently"
+          description={
+            confirmationDialog.ids.length === 1
+              ? "Are you sure you want to permanently delete this file? This action cannot be undone and the file will be removed from both the system and storage."
+              : `Are you sure you want to permanently delete ${confirmationDialog.ids.length} files? This action cannot be undone and the files will be removed from both the system and storage.`
+          }
+          confirmText="Delete Permanently"
+          cancelText="Cancel"
+          variant="destructive"
+          onConfirm={confirmDeletePermanently}
+          isLoading={confirmationDialog.isLoading}
+        />
+      )}
+
+      {/* Confirmation Dialog for Trash */}
+      {confirmationDialog.type === "trash" && (
+        <ConfirmationDialog
+          open={confirmationDialog.open}
+          onOpenChange={(open) =>
+            setConfirmationDialog((prev) => ({ ...prev, open }))
+          }
+          title="Move Files to Trash"
+          description={
+            confirmationDialog.ids.length === 1
+              ? "Are you sure you want to move this file to trash? You can restore it later if needed."
+              : `Are you sure you want to move ${confirmationDialog.ids.length} files to trash? You can restore them later if needed.`
+          }
+          confirmText="Move to Trash"
+          cancelText="Cancel"
+          variant="default"
+          onConfirm={confirmMoveToTrash}
+          isLoading={confirmationDialog.isLoading}
+        />
+      )}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-xl font-semibold">Tender documents</h2>
@@ -568,7 +602,7 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
               <SelectContent>
                 <SelectItem value="all">All types</SelectItem>
                 {availableTypes.map((type) => (
-                  <SelectItem key={type} value={type.toLowerCase()}>
+                  <SelectItem key={type} value={type}>
                     {type}
                   </SelectItem>
                 ))}
@@ -605,9 +639,7 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
               {typeFilter !== "all" && (
                 <Badge className="gap-1.5 pl-2 pr-1 py-1 text-xs font-normal">
                   <Tag className="h-3 w-3" />
-                  {availableTypes.find(
-                    (type) => type.toLowerCase() === typeFilter
-                  ) ?? typeFilter}
+                  {typeFilter}
                   <button
                     onClick={() => setTypeFilter("all")}
                     className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-background/80"
@@ -662,8 +694,8 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                   onClick={() =>
                     handleMoveToTrash(
                       selectedDocuments
-                        .filter((doc) => doc.status === "Active")
-                        .map((doc) => doc.id)
+                        .filter((doc) => !doc.isTrashed)
+                        .map((doc) => doc._id)
                     )
                   }
                   className="h-8"
@@ -679,8 +711,8 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                   onClick={() =>
                     handleRestore(
                       selectedDocuments
-                        .filter((doc) => doc.status === "Trashed")
-                        .map((doc) => doc.id)
+                        .filter((doc) => doc.isTrashed)
+                        .map((doc) => doc._id)
                     )
                   }
                   className="h-8"
@@ -694,7 +726,7 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                 size="sm"
                 onClick={() =>
                   handleDeletePermanently(
-                    selectedDocuments.map((doc) => doc.id)
+                    selectedDocuments.map((doc) => doc._id)
                   )
                 }
                 className="h-8 border-destructive/40 text-destructive hover:bg-destructive/10"
@@ -716,7 +748,16 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
 
         {viewMode === "cards" ? (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {paginatedDocuments.map((doc) => {
+            {isLoading ? (
+              <div className="col-span-full flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : paginatedDocuments.length === 0 ? (
+              <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
+                No documents found matching your criteria.
+              </div>
+            ) : (
+              paginatedDocuments.map((doc) => {
               const config =
                 documentTypeConfig[doc.type] ?? {
                   icon: FileText,
@@ -726,13 +767,13 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
               const Icon = config.icon;
 
               return (
-                <Card key={doc.id} className="h-full border shadow-sm">
+                <Card key={doc._id} className="h-full border shadow-sm">
                   <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
                     <div className="flex gap-3">
                       <Checkbox
-                        checked={selectedIds.has(doc.id)}
+                        checked={selectedIds.has(doc._id)}
                         onCheckedChange={(checked) =>
-                          handleSelect(doc.id, Boolean(checked))
+                          handleSelect(doc._id, Boolean(checked))
                         }
                         className="mt-1"
                       />
@@ -754,7 +795,7 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                                 v{doc.version}
                               </span>
                             )}
-                            {doc.status === "Trashed" && (
+                            {doc.isTrashed && (
                               <Badge variant="outline" className="border-destructive/40 text-destructive">
                                 Trashed
                               </Badge>
@@ -774,17 +815,23 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44">
-                        <DropdownMenuItem onClick={() => handlePreview(doc.id)}>
+                        <DropdownMenuItem 
+                          onClick={() => handlePreview(doc)}
+                          disabled={isDownloading.has(doc._id)}
+                        >
                           <Eye className="mr-2 h-4 w-4" />
                           Preview
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDownload(doc.id)}>
+                        <DropdownMenuItem 
+                          onClick={() => handleDownload(doc)}
+                          disabled={isDownloading.has(doc._id)}
+                        >
                           <Download className="mr-2 h-4 w-4" />
                           Download
                         </DropdownMenuItem>
-                        {doc.status === "Active" ? (
+                        {!doc.isTrashed ? (
                           <DropdownMenuItem
-                            onClick={() => handleMoveToTrash([doc.id])}
+                            onClick={() => handleMoveToTrash([doc._id])}
                             className="text-destructive"
                           >
                             <Trash2 className="mr-2 h-4 w-4" />
@@ -792,12 +839,12 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                           </DropdownMenuItem>
                         ) : (
                           <>
-                            <DropdownMenuItem onClick={() => handleRestore([doc.id])}>
+                            <DropdownMenuItem onClick={() => handleRestore([doc._id])}>
                               <Undo2 className="mr-2 h-4 w-4" />
                               Restore
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              onClick={() => handleDeletePermanently([doc.id])}
+                              onClick={() => handleDeletePermanently([doc._id])}
                               className="text-destructive"
                             >
                               <XCircle className="mr-2 h-4 w-4" />
@@ -816,25 +863,35 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                       <span>Uploaded by {doc.uploadedBy}</span>
                       <span>{formatFileSize(doc.sizeInBytes)}</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{formatUploadedDate(doc.uploadedAt)}</span>
-                      <div className="flex items-center gap-2">
+                    <div className="flex flex-col text-xs text-muted-foreground">
+                      <span>{formatUploadedDate(new Date(doc.uploadedAt).toISOString())}</span>
+                      <div className="flex  mt-2  items-center gap-2">
                         <Button
                           variant="outline"
                           size="sm"
                           className="h-8"
-                          onClick={() => handleDownload(doc.id)}
+                          onClick={() => handleDownload(doc)}
+                          disabled={isDownloading.has(doc._id)}
                         >
-                          <Download className="mr-2 h-4 w-4" />
+                          {isDownloading.has(doc._id) ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <Download className="mr-2 h-4 w-4" />
+                          )}
                           Download
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
                           className="h-8"
-                          onClick={() => handlePreview(doc.id)}
+                          onClick={() => handlePreview(doc)}
+                          disabled={isDownloading.has(doc._id)}
                         >
-                          <Eye className="mr-2 h-4 w-4" />
+                          {isDownloading.has(doc._id) ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <Eye className="mr-2 h-4 w-4" />
+                          )}
                           Preview
                         </Button>
                       </div>
@@ -842,32 +899,45 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                   </CardContent>
                 </Card>
               );
-            })}
+            })
+            )}
           </div>
         ) : (
           <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">
-                    <Checkbox
-                      checked={isAllSelected}
-                      onCheckedChange={(checked) =>
-                        handleSelectAll(Boolean(checked))
-                      }
-                    />
-                  </TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Format</TableHead>
-                  <TableHead>Size</TableHead>
-                  <TableHead>Uploaded by</TableHead>
-                  <TableHead>Date uploaded</TableHead>
-                  <TableHead className="w-32 text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedDocuments.map((doc) => {
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-12">
+                      <Checkbox
+                        checked={isAllSelected}
+                        onCheckedChange={(checked) =>
+                          handleSelectAll(Boolean(checked))
+                        }
+                      />
+                    </TableHead>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Format</TableHead>
+                    <TableHead>Size</TableHead>
+                    <TableHead>Uploaded by</TableHead>
+                    <TableHead>Date uploaded</TableHead>
+                    <TableHead className="w-32 text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedDocuments.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center py-12 text-sm text-muted-foreground">
+                        No documents found matching your criteria.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    paginatedDocuments.map((doc) => {
                   const config =
                     documentTypeConfig[doc.type] ?? {
                       icon: FileText,
@@ -875,12 +945,12 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                       accentClass: "bg-primary/10 text-primary",
                     };
                   return (
-                    <TableRow key={doc.id}>
+                    <TableRow key={doc._id}>
                       <TableCell>
                         <Checkbox
-                          checked={selectedIds.has(doc.id)}
+                          checked={selectedIds.has(doc._id)}
                           onCheckedChange={(checked) =>
-                            handleSelect(doc.id, Boolean(checked))
+                            handleSelect(doc._id, Boolean(checked))
                           }
                         />
                       </TableCell>
@@ -904,31 +974,41 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                           {doc.uploadedBy}
                         </span>
                       </TableCell>
-                      <TableCell>{formatUploadedDate(doc.uploadedAt)}</TableCell>
+                      <TableCell>{formatUploadedDate(new Date(doc.uploadedAt).toISOString())}</TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-2">
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8"
-                            onClick={() => handlePreview(doc.id)}
+                            onClick={() => handlePreview(doc)}
+                            disabled={isDownloading.has(doc._id)}
                           >
-                            <Eye className="h-4 w-4" />
+                            {isDownloading.has(doc._id) ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
                           </Button>
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8"
-                            onClick={() => handleDownload(doc.id)}
+                            onClick={() => handleDownload(doc)}
+                            disabled={isDownloading.has(doc._id)}
                           >
-                            <Download className="h-4 w-4" />
+                            {isDownloading.has(doc._id) ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Download className="h-4 w-4" />
+                            )}
                           </Button>
-                          {doc.status === "Active" ? (
+                          {!doc.isTrashed ? (
                             <Button
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 text-destructive"
-                              onClick={() => handleMoveToTrash([doc.id])}
+                              onClick={() => handleMoveToTrash([doc._id])}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -938,7 +1018,7 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                                 variant="ghost"
                                 size="icon"
                                 className="h-8 w-8"
-                                onClick={() => handleRestore([doc.id])}
+                                onClick={() => handleRestore([doc._id])}
                               >
                                 <Undo2 className="h-4 w-4" />
                               </Button>
@@ -947,7 +1027,7 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                                 size="icon"
                                 className="h-8 w-8 text-destructive"
                                 onClick={() =>
-                                  handleDeletePermanently([doc.id])
+                                  handleDeletePermanently([doc._id])
                                 }
                               >
                                 <XCircle className="h-4 w-4" />
@@ -958,26 +1038,28 @@ export default function TenderDocumentsTab({ tender }: TenderTabProps) {
                       </TableCell>
                     </TableRow>
                   );
-                })}
-              </TableBody>
-            </Table>
+                  })
+                  )}
+                </TableBody>
+              </Table>
+            )}
           </div>
         )}
 
-        {filteredDocuments.length > 0 ? (
+        {!isLoading && paginatedDocuments.length > 0 ? (
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
             pageSize={pageSize}
-            totalItems={filteredDocuments.length}
+            totalItems={paginatedDocuments.length + (currentPage - 1) * pageSize}
             onPageChange={handlePageChange}
             onPageSizeChange={handlePageSizeChange}
           />
-        ) : (
+        ) : !isLoading ? (
           <div className="py-12 text-center text-sm text-muted-foreground">
             No documents found matching your criteria.
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

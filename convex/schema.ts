@@ -138,5 +138,29 @@ export default defineSchema({
   })
     .index("by_tenderId", ["tenderId"])
     .index("by_tenderId_and_status", ["tenderId", "status"]),
+
+  // Files table for general file management
+  files: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    businessId: v.id("businesses"), // Link to business
+    userId: v.string(), // Store user ID for quick access
+    name: v.string(), // Display name
+    originalName: v.string(), // Original filename
+    type: v.string(), // Document type: Proposal, Financials, Compliance, Supporting, Receipt, Legal, Drawings, Correspondence
+    format: v.string(), // File format: pdf, xlsx, docx, zip, etc.
+    sizeInBytes: v.number(), // File size in bytes
+    externalFileId: v.string(), // External file ID from files API
+    description: v.optional(v.string()), // File description
+    tags: v.optional(v.array(v.string())), // Tags for categorization
+    uploadedBy: v.string(), // User who uploaded the file
+    version: v.optional(v.string()), // File version
+    isTrashed: v.boolean(), // Soft delete flag
+    isActive: v.boolean(), // Active status
+    uploadedAt: v.number(), // Upload timestamp
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_isTrashed", ["tenderId", "isTrashed"])
+    .index("by_businessId", ["businessId"])
+    .index("by_userId", ["userId"]),
 });
 
