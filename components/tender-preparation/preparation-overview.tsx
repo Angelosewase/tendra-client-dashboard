@@ -14,6 +14,7 @@ export interface RequirementItem {
 export interface DocumentItem {
   id: string;
   status: string;
+  name: string;
 }
 
 interface PreparationOverviewProps {
@@ -222,7 +223,7 @@ function DocumentStatuses({ documents }: DocumentStatusesProps) {
     Completed: "bg-emerald-500",
     "In Review": "bg-blue-500",
     Draft: "bg-purple-400",
-    "Not Started": "bg-muted",
+    "Not Started": "bg-muted ",
   };
 
   return (
@@ -232,10 +233,10 @@ function DocumentStatuses({ documents }: DocumentStatusesProps) {
           <span
             key={doc.id}
             className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium text-background ${
-              statusPalette[doc.status] ?? "bg-muted text-foreground"
+              statusPalette[doc.status] ?? "bg-muted text-primary"
             }`}
           >
-            <span className="font-mono text-[10px] uppercase tracking-wide">{doc.id}</span>
+            <span className="font-mono text-[10px] uppercase tracking-wide">{doc.name}</span>
             {doc.status}
           </span>
         ))}

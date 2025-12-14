@@ -131,7 +131,10 @@ export default defineSchema({
     linkedRequirements: v.array(v.id("tenderRequirements")), // Link to requirements
     status: v.string(), // Not Started, Draft, In Review, Completed
     uploadDate: v.optional(v.number()), // Store as timestamp
-    storageId: v.optional(v.id("_storage")), // Link to Convex storage when file is uploaded
+    fileId: v.optional(v.string()), // External file ID from files API
+    originalFileName: v.optional(v.string()), // Original filename from upload
+    fileSize: v.optional(v.number()), // File size in bytes
+    mimeType: v.optional(v.string()), // File MIME type
   })
     .index("by_tenderId", ["tenderId"])
     .index("by_tenderId_and_status", ["tenderId", "status"]),
