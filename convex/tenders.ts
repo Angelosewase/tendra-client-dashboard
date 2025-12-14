@@ -365,6 +365,19 @@ export const getTender = query({
   },
 });
 
+// Get tender by displayCode (public query)
+export const getTenderByDisplayCode = query({
+  args: { displayCode: v.string() },
+  returns: tenderReturnValidator,
+  handler: async (ctx, args) => {
+    const tender = await ctx.db
+      .query("tenders")
+      .withIndex("by_displayCode", (q) => q.eq("displayCode", args.displayCode))
+      .first();
+    return tender;
+  },
+});
+
 // List tenders by business (public query)
 export const listTendersByBusiness = query({
   args: { businessId: v.id("businesses") },
