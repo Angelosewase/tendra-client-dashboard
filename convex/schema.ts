@@ -104,11 +104,6 @@ export default defineSchema({
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
-    // Communication
-    contactPerson: v.optional(v.string()),
-    contactEmail: v.optional(v.string()),
-    contactPhone: v.optional(v.string()),
-    externalLinks: v.optional(v.string()),
   })
     .index("by_businessId", ["businessId"])
     .index("by_userId", ["userId"])
