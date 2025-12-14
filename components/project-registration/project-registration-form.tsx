@@ -55,21 +55,14 @@ interface TenderFormData {
   paymentTerms: string;
   fundingSource: string;
   // Requirements
-  eligibilityCriteria: string;
+  eligibilityCriteria: string[]; // Array of eligibility criteria
   requiredDocuments: string[]; // Array of document names
-  technicalRequirements: string;
+  technicalRequirements: string[]; // Array of technical requirements
   submissionFormat: string;
   submissionInstructions: string;
   // Status & Tracking
   status: string;
-  nextStep: string;
-  assignedUser: string;
   internalNotes: string;
-  // Communication
-  contactPerson: string;
-  contactEmail: string;
-  contactPhone: string;
-  externalLinks: string;
 }
 
 export function TenderRegistrationForm() {
@@ -81,6 +74,7 @@ export function TenderRegistrationForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
 
   const [formData, setFormData] = useState<TenderFormData>({
     tenderTitle: "",
@@ -103,22 +97,16 @@ export function TenderRegistrationForm() {
     bidSecurityAmount: "",
     paymentTerms: "",
     fundingSource: "",
-    eligibilityCriteria: "",
+    eligibilityCriteria: [],
     requiredDocuments: [],
-    technicalRequirements: "",
+    technicalRequirements: [],
     submissionFormat: "",
     submissionInstructions: "",
     status: "draft",
-    nextStep: "",
-    assignedUser: "",
     internalNotes: "",
-    contactPerson: "",
-    contactEmail: "",
-    contactPhone: "",
-    externalLinks: "",
   });
 
-  const totalSteps = 6;
+  const totalSteps = 5;
   const isFirstStep = currentStep === 1;
   const isLastStep = currentStep === totalSteps;
 
@@ -128,17 +116,28 @@ export function TenderRegistrationForm() {
     { number: 3, title: "Financials", description: "Budget & payment" },
     { number: 4, title: "Requirements", description: "Eligibility & docs" },
     { number: 5, title: "Status", description: "Tracking info" },
-    { number: 6, title: "Communication", description: "Contact & files" },
   ];
 
   const updateFormData = (field: keyof TenderFormData, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     setError(null);
+    // Remove current step from completed steps if data changes
+    setCompletedSteps((prev) => {
+      const newSet = new Set(prev);
+      newSet.delete(currentStep);
+      return newSet;
+    });
   };
 
   const nextStep = () => {
     if (currentStep < totalSteps) {
-      setCurrentStep(currentStep + 1);
+      // Validate current step before moving forward
+      if (validateCurrentStep()) {
+        // Mark current step as completed
+        setCompletedSteps((prev) => new Set(prev).add(currentStep));
+        setCurrentStep(currentStep + 1);
+        setError(null);
+      }
     }
   };
 
@@ -181,24 +180,22 @@ export function TenderRegistrationForm() {
       bidSecurityAmount: formData.bidSecurityAmount ? parseFloat(formData.bidSecurityAmount) : undefined,
       paymentTerms: formData.paymentTerms || undefined,
       fundingSource: formData.fundingSource || undefined,
-      eligibilityCriteria: formData.eligibilityCriteria || undefined,
+      eligibilityCriteria: formData.eligibilityCriteria.filter((criteria) => criteria.trim() !== "").length > 0
+        ? formData.eligibilityCriteria.filter((criteria) => criteria.trim() !== "")
+        : undefined,
       requiredDocuments: requiredDocs.length > 0 ? requiredDocs : undefined,
-      technicalRequirements: formData.technicalRequirements || undefined,
+      technicalRequirements: formData.technicalRequirements.filter((req) => req.trim() !== "").length > 0
+        ? formData.technicalRequirements.filter((req) => req.trim() !== "")
+        : undefined,
       submissionFormat: formData.submissionFormat || undefined,
       submissionInstructions: formData.submissionInstructions || undefined,
       status: isDraft ? "draft" : formData.status || "draft",
-      nextStep: formData.nextStep || undefined,
-      assignedUser: formData.assignedUser || undefined,
       internalNotes: formData.internalNotes || undefined,
-      contactPerson: formData.contactPerson || undefined,
-      contactEmail: formData.contactEmail || undefined,
-      contactPhone: formData.contactPhone || undefined,
-      externalLinks: formData.externalLinks || undefined,
     };
   };
 
-  const validateCurrentStep = (): boolean => {
-    if (currentStep === 1) {
+  const validateStep = (step: number): boolean => {
+    if (step === 1) {
       if (!formData.tenderTitle.trim()) {
         setError("Tender title is required");
         return false;
@@ -211,10 +208,54 @@ export function TenderRegistrationForm() {
         setError("Description is required");
         return false;
       }
+      if (!formData.category.trim()) {
+        setError("Category is required");
+        return false;
+      }
+      if (!formData.procuringEntity.trim()) {
+        setError("Procuring entity is required");
+        return false;
+      }
+      if (!formData.tenderType.trim()) {
+        setError("Tender type is required");
+        return false;
+      }
+      return true;
     }
-    if (currentStep === 2) {
+    if (step === 2) {
+      if (!formData.publishedDate) {
+        setError("Published date is required");
+        return false;
+      }
       if (!formData.submissionDeadline) {
         setError("Submission deadline is required");
+        return false;
+      }
+      return true;
+    }
+    if (step === 3) {
+      // Step 3 has no required fields (currency has default)
+      return true;
+    }
+    if (step === 4) {
+      // Step 4 has no required fields
+      return true;
+    }
+    if (step === 5) {
+      // Step 5 has status with default
+      return true;
+    }
+    return true;
+  };
+
+  const validateCurrentStep = (): boolean => {
+    return validateStep(currentStep);
+  };
+
+  const validateAllSteps = (): boolean => {
+    for (let step = 1; step <= totalSteps; step++) {
+      if (!validateStep(step)) {
+        setCurrentStep(step);
         return false;
       }
     }
@@ -256,7 +297,9 @@ export function TenderRegistrationForm() {
         return;
       }
 
-      if (!validateCurrentStep()) {
+      // Validate all steps before submission
+      if (!validateAllSteps()) {
+        toast.error("Please complete all required fields before submitting");
         return;
       }
 
@@ -265,14 +308,14 @@ export function TenderRegistrationForm() {
 
       try {
         const tenderData = prepareTenderData(false);
-        const tenderId = await createTender({
+        const tenderCode = await createTender({
           token: token || undefined,
           userId: user.id,
           ...tenderData,
         });
 
         toast.success("Tender registered successfully!");
-        router.push(`/projects/${tenderId}`);
+        router.push(`/projects/${tenderCode}`);
       } catch (err: any) {
         const errorMessage = err?.message || "Failed to register tender. Please try again.";
         setError(errorMessage);
@@ -283,6 +326,7 @@ export function TenderRegistrationForm() {
       return;
     }
 
+    // For non-last steps, validate and move forward
     if (!validateCurrentStep()) {
       return;
     }
@@ -316,19 +360,45 @@ export function TenderRegistrationForm() {
                             ? "bg-sidebar"
                             : "hover:bg-sidebar"
                         )}
-                        onClick={() => setCurrentStep(step.number)}
+                        onClick={() => {
+                          // Allow navigation to previous steps or already completed steps
+                          if (step.number <= currentStep || completedSteps.has(step.number)) {
+                            setCurrentStep(step.number);
+                          } else {
+                            // If trying to skip ahead, validate all steps from current to target
+                            let allValid = true;
+                            for (let s = currentStep; s < step.number; s++) {
+                              if (!validateStep(s)) {
+                                allValid = false;
+                                setCurrentStep(s); // Navigate to first invalid step
+                                break;
+                              }
+                            }
+                            if (allValid) {
+                              // Mark all validated steps as completed
+                              setCompletedSteps((prev) => {
+                                const newSet = new Set(prev);
+                                for (let s = currentStep; s < step.number; s++) {
+                                  newSet.add(s);
+                                }
+                                return newSet;
+                              });
+                              setCurrentStep(step.number);
+                            }
+                          }
+                        }}
                       >
                         <div
                           className={cn(
                             "flex items-center justify-center w-8 h-8 rounded-full flex-shrink-0 text-xs font-semibold transition-colors",
                             currentStep === step.number
                               ? "bg-[#58a6ff] text-white"
-                              : currentStep > step.number
+                              : completedSteps.has(step.number)
                               ? "bg-[#238636] text-white"
                               : "bg-transparent border-2"
                           )}
                         >
-                          {currentStep > step.number ? (
+                          {completedSteps.has(step.number) ? (
                             <Check className="h-4 w-4" />
                           ) : (
                             step.number
@@ -355,7 +425,7 @@ export function TenderRegistrationForm() {
                         <div
                           className={cn(
                             "absolute left-[27px] top-[52px] w-0.5 h-6 transition-colors",
-                            currentStep > step.number
+                            completedSteps.has(step.number)
                               ? "bg-[#238636]"
                               : "bg-[#30363d]"
                           )}
@@ -377,7 +447,6 @@ export function TenderRegistrationForm() {
                 {currentStep === 3 && "Financial Details"}
                 {currentStep === 4 && "Requirements & Documentation"}
                 {currentStep === 5 && "Status & Tracking"}
-                {currentStep === 6 && "Communication & Contact"}
               </h2>
               <p className="text-sm ">
                 {currentStep === 1 &&
@@ -390,8 +459,6 @@ export function TenderRegistrationForm() {
                   "Define eligibility criteria and technical requirements for bidders"}
                 {currentStep === 5 &&
                   "Configure internal tracking, status updates, and workflow information"}
-                {currentStep === 6 &&
-                  "Add contact information for bidder inquiries"}
               </p>
             </div>
 
@@ -1045,20 +1112,53 @@ export function TenderRegistrationForm() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label
-                        htmlFor="eligibilityCriteria"
-                        className="text-sm font-medium "
-                      >
+                      <Label className="text-sm font-medium ">
                         Eligibility Criteria
                       </Label>
-                      <Textarea
-                        id="eligibilityCriteria"
-                        placeholder="e.g., Valid business license, tax clearance certificate, minimum 3 years experience in similar projects..."
-                        rows={4}
-                        value={formData.eligibilityCriteria}
-                        onChange={(e) => updateFormData("eligibilityCriteria", e.target.value)}
-                        className="resize-none    placeholder:text-[#484f58]"
-                      />
+                      <div className="space-y-2">
+                        {formData.eligibilityCriteria.map((criteria, index) => (
+                          <div key={index} className="flex items-center gap-2">
+                            <Input
+                              value={criteria}
+                              onChange={(e) => {
+                                const newCriteria = [...formData.eligibilityCriteria];
+                                newCriteria[index] = e.target.value;
+                                updateFormData("eligibilityCriteria", newCriteria);
+                              }}
+                              placeholder="e.g., Valid business license, tax clearance certificate"
+                              className="flex-1 h-9"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() => {
+                                const newCriteria = formData.eligibilityCriteria.filter(
+                                  (_, i) => i !== index
+                                );
+                                updateFormData("eligibilityCriteria", newCriteria);
+                              }}
+                              className="h-9 w-9"
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            updateFormData("eligibilityCriteria", [
+                              ...formData.eligibilityCriteria,
+                              "",
+                            ]);
+                          }}
+                          className="w-full h-9"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add Criteria
+                        </Button>
+                      </div>
                       <p className="text-xs ">
                         List qualifications and requirements bidders must meet
                       </p>
@@ -1118,20 +1218,53 @@ export function TenderRegistrationForm() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label
-                        htmlFor="technicalRequirements"
-                        className="text-sm font-medium "
-                      >
+                      <Label className="text-sm font-medium ">
                         Technical Requirements
                       </Label>
-                      <Textarea
-                        id="technicalRequirements"
-                        placeholder="e.g., Minimum specifications: 8GB RAM, 512GB SSD, Intel i5 processor, 3-year warranty..."
-                        rows={4}
-                        value={formData.technicalRequirements}
-                        onChange={(e) => updateFormData("technicalRequirements", e.target.value)}
-                        className="resize-none    placeholder:text-[#484f58]"
-                      />
+                      <div className="space-y-2">
+                        {formData.technicalRequirements.map((requirement, index) => (
+                          <div key={index} className="flex items-center gap-2">
+                            <Input
+                              value={requirement}
+                              onChange={(e) => {
+                                const newRequirements = [...formData.technicalRequirements];
+                                newRequirements[index] = e.target.value;
+                                updateFormData("technicalRequirements", newRequirements);
+                              }}
+                              placeholder="e.g., Minimum 8GB RAM, 512GB SSD, Intel i5 processor"
+                              className="flex-1 h-9"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() => {
+                                const newRequirements = formData.technicalRequirements.filter(
+                                  (_, i) => i !== index
+                                );
+                                updateFormData("technicalRequirements", newRequirements);
+                              }}
+                              className="h-9 w-9"
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            updateFormData("technicalRequirements", [
+                              ...formData.technicalRequirements,
+                              "",
+                            ]);
+                          }}
+                          className="w-full h-9"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add Requirement
+                        </Button>
+                      </div>
                       <p className="text-xs ">
                         Specify technical specifications and quality standards
                       </p>
@@ -1246,42 +1379,6 @@ export function TenderRegistrationForm() {
 
                     <div className="space-y-2">
                       <Label
-                        htmlFor="nextStep"
-                        className="text-sm font-medium "
-                      >
-                        Next Step
-                      </Label>
-                      <Input
-                        id="nextStep"
-                        placeholder="e.g., Submit financial documents"
-                        value={formData.nextStep}
-                        onChange={(e) => updateFormData("nextStep", e.target.value)}
-                        className="   placeholder:text-[#484f58] h-9"
-                      />
-                      <p className="text-xs ">What needs to be done next</p>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label
-                        htmlFor="assignedUser"
-                        className="text-sm font-medium "
-                      >
-                        Assigned User / Department
-                      </Label>
-                      <Input
-                        id="assignedUser"
-                        placeholder="e.g., Procurement Team"
-                        value={formData.assignedUser}
-                        onChange={(e) => updateFormData("assignedUser", e.target.value)}
-                        className="   placeholder:text-[#484f58] h-9"
-                      />
-                      <p className="text-xs ">
-                        Who is responsible for this tender
-                      </p>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label
                         htmlFor="internalNotes"
                         className="text-sm font-medium "
                       >
@@ -1302,99 +1399,6 @@ export function TenderRegistrationForm() {
                   </div>
                 )}
 
-                {/* Step 6: Communication & Contact */}
-                {currentStep === 6 && (
-                  <div className="space-y-6">
-                    <div className="p-4  rounded-md border  flex items-start gap-2">
-                      <Info className="h-4 w-4 text-[#58a6ff] mt-0.5 flex-shrink-0" />
-                      <p className="text-sm ">
-                        Provide accurate contact information so bidders can
-                        reach you with questions or clarifications.
-                      </p>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label
-                        htmlFor="contactPerson"
-                        className="text-sm font-medium "
-                      >
-                        Contact Person
-                      </Label>
-                      <Input
-                        id="contactPerson"
-                        placeholder="e.g., Alice Niyonzima - Procurement Officer"
-                        value={formData.contactPerson}
-                        onChange={(e) => updateFormData("contactPerson", e.target.value)}
-                        className="   placeholder:text-[#484f58] h-9"
-                      />
-                      <p className="text-xs ">
-                        Name and title of the contact person
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                      <div className="space-y-2">
-                        <Label
-                          htmlFor="contactEmail"
-                          className="text-sm font-medium "
-                        >
-                          Contact Email *
-                        </Label>
-                        <Input
-                          id="contactEmail"
-                          type="email"
-                          placeholder="procurement@reb.gov.rw"
-                          required
-                          value={formData.contactEmail}
-                          onChange={(e) => updateFormData("contactEmail", e.target.value)}
-                          className="   placeholder:text-[#484f58] h-9"
-                        />
-                        <p className="text-xs ">
-                          Official email for tender inquiries
-                        </p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label
-                          htmlFor="contactPhone"
-                          className="text-sm font-medium "
-                        >
-                          Contact Phone
-                        </Label>
-                        <Input
-                          id="contactPhone"
-                          type="tel"
-                          placeholder="+250 788 123 456"
-                          value={formData.contactPhone}
-                          onChange={(e) => updateFormData("contactPhone", e.target.value)}
-                          className="   placeholder:text-[#484f58] h-9"
-                        />
-                        <p className="text-xs ">
-                          Phone number for urgent matters
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label
-                        htmlFor="externalLinks"
-                        className="text-sm font-medium "
-                      >
-                        External Links / URLs
-                      </Label>
-                      <Input
-                        id="externalLinks"
-                        type="url"
-                        placeholder="https://www.umucyo.gov.rw/tender?id=1024"
-                        value={formData.externalLinks}
-                        onChange={(e) => updateFormData("externalLinks", e.target.value)}
-                        className="   placeholder:text-[#484f58] h-9"
-                      />
-                      <p className="text-xs ">
-                        Link to external tender portal or additional information
-                      </p>
-                    </div>
-                  </div>
-                )}
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:justify-between border-t mt-10 pt-6">
                   <Button
@@ -1432,10 +1436,10 @@ export function TenderRegistrationForm() {
                       {isSubmitting ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Submitting...
+                          Saving...
                         </>
                       ) : isLastStep ? (
-                        "Submit"
+                        "Save"
                       ) : (
                         "Next"
                       )}

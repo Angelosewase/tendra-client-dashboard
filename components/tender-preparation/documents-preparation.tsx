@@ -63,10 +63,10 @@ export function DocumentsPreparation({
       <header className="border-b px-6 py-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs uppercase tracking-wider text-muted-foreground">Document Workspace</p>
+         
             <h2 className="text-xl font-semibold">Supporting Documents</h2>
             <p className="text-sm text-muted-foreground mt-1">
-              Manage uploads, track review status, and preview submissions before final delivery.
+              Upload, track, and preview documents.
             </p>
           </div>
 

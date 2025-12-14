@@ -88,7 +88,7 @@ export default defineSchema({
     paymentTerms: v.optional(v.string()),
     fundingSource: v.optional(v.string()),
     // Requirements
-    eligibilityCriteria: v.optional(v.string()),
+    eligibilityCriteria: v.optional(v.array(v.string())),
     requiredDocuments: v.optional(
       v.array(
         v.object({
@@ -97,23 +97,43 @@ export default defineSchema({
         })
       )
     ),
-    technicalRequirements: v.optional(v.string()),
+    technicalRequirements: v.optional(v.array(v.string())),
     submissionFormat: v.optional(v.string()),
     submissionInstructions: v.optional(v.string()),
     // Status & Tracking
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
-    assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
-    // Communication
-    contactPerson: v.optional(v.string()),
-    contactEmail: v.optional(v.string()),
-    contactPhone: v.optional(v.string()),
-    externalLinks: v.optional(v.string()),
   })
     .index("by_businessId", ["businessId"])
     .index("by_userId", ["userId"])
     .index("by_status", ["status"])
     .index("by_displayCode", ["displayCode"]),
+
+  // Planning module - separate schema for requirements and documents
+  tenderRequirements: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    title: v.string(),
+    summary: v.string(),
+    type: v.string(), // Technical, Financial, Legal, Administrative, Compliance
+    priority: v.string(), // Critical, High, Medium, Low
+    status: v.union(v.literal("Available"), v.literal("Pending")), // Available or Pending
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_status", ["tenderId", "status"]),
+
+  tenderDocuments: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    name: v.string(),
+    type: v.string(), // Technical Proposal, Financial Proposal, Supporting Documents, etc.
+    linkedRequirements: v.array(v.id("tenderRequirements")), // Link to requirements
+    status: v.string(), // Not Started, Draft, In Review, Completed
+    uploadDate: v.optional(v.number()), // Store as timestamp
+    storageId: v.optional(v.id("_storage")), // Link to Convex storage when file is uploaded
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_status", ["tenderId", "status"]),
 });
 

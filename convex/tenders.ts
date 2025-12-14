@@ -38,7 +38,7 @@ const tenderReturnValidator = v.union(
     bidSecurityAmount: v.optional(v.number()),
     paymentTerms: v.optional(v.string()),
     fundingSource: v.optional(v.string()),
-    eligibilityCriteria: v.optional(v.string()),
+    eligibilityCriteria: v.optional(v.array(v.string())),
     requiredDocuments: v.optional(
       v.array(
         v.object({
@@ -47,17 +47,12 @@ const tenderReturnValidator = v.union(
         })
       )
     ),
-    technicalRequirements: v.optional(v.string()),
+    technicalRequirements: v.optional(v.array(v.string())),
     submissionFormat: v.optional(v.string()),
     submissionInstructions: v.optional(v.string()),
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
-    assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
-    contactPerson: v.optional(v.string()),
-    contactEmail: v.optional(v.string()),
-    contactPhone: v.optional(v.string()),
-    externalLinks: v.optional(v.string()),
   }),
   v.null()
 );
@@ -119,7 +114,7 @@ export const createTenderInternal = internalMutation({
     bidSecurityAmount: v.optional(v.number()),
     paymentTerms: v.optional(v.string()),
     fundingSource: v.optional(v.string()),
-    eligibilityCriteria: v.optional(v.string()),
+    eligibilityCriteria: v.optional(v.array(v.string())),
     requiredDocuments: v.optional(
       v.array(
         v.object({
@@ -128,20 +123,15 @@ export const createTenderInternal = internalMutation({
         })
       )
     ),
-    technicalRequirements: v.optional(v.string()),
+    technicalRequirements: v.optional(v.array(v.string())),
     submissionFormat: v.optional(v.string()),
     submissionInstructions: v.optional(v.string()),
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
-    assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
-    contactPerson: v.optional(v.string()),
-    contactEmail: v.optional(v.string()),
-    contactPhone: v.optional(v.string()),
-    externalLinks: v.optional(v.string()),
   },
-  returns: v.id("tenders"),
-  handler: async (ctx, args) => {
+  returns: v.string(),
+  handler: async (ctx, args): Promise<string> => {
     const { businessId, userId, displayCode, ...tenderData } = args;
 
     // Verify business exists and belongs to user
@@ -154,9 +144,10 @@ export const createTenderInternal = internalMutation({
     }
 
     // Generate displayCode if not provided
-    let finalDisplayCode = displayCode;
+    let finalDisplayCode: string = displayCode || "";
     if (!finalDisplayCode) {
-      finalDisplayCode = await ctx.runQuery(internal.tenders.getNextDisplayCode, {});
+      const nextCode: string = await ctx.runQuery(internal.tenders.getNextDisplayCode, {});
+      finalDisplayCode = nextCode;
     }
 
     const tenderId: Id<"tenders"> = await ctx.db.insert("tenders", {
@@ -166,7 +157,12 @@ export const createTenderInternal = internalMutation({
       ...tenderData,
     });
 
-    return tenderId;
+    // Initialize planning requirements and documents from tender data
+    await ctx.runMutation(internal.planning.initializePlanningFromTender, {
+      tenderId,
+    });
+
+    return finalDisplayCode;
   },
 });
 
@@ -196,7 +192,7 @@ export const createTender = action({
     bidSecurityAmount: v.optional(v.number()),
     paymentTerms: v.optional(v.string()),
     fundingSource: v.optional(v.string()),
-    eligibilityCriteria: v.optional(v.string()),
+    eligibilityCriteria: v.optional(v.array(v.string())),
     requiredDocuments: v.optional(
       v.array(
         v.object({
@@ -205,26 +201,24 @@ export const createTender = action({
         })
       )
     ),
-    technicalRequirements: v.optional(v.string()),
+    technicalRequirements: v.optional(v.array(v.string())),
     submissionFormat: v.optional(v.string()),
     submissionInstructions: v.optional(v.string()),
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
-    assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
-    contactPerson: v.optional(v.string()),
-    contactEmail: v.optional(v.string()),
-    contactPhone: v.optional(v.string()),
-    externalLinks: v.optional(v.string()),
   },
-  returns: v.id("tenders"),
-  handler: async (ctx, args) => {
+  returns: v.string(),
+  handler: async (ctx, args): Promise<string> => {
     if (!args.userId) {
       throw new Error("UserId is required");
     }
 
     // Get business for user
-    const business = await ctx.runQuery(internal.business.getProfileInternal, {
+    const business: {
+      _id: Id<"businesses">;
+      userId: string;
+    } | null = await ctx.runQuery(internal.business.getProfileInternal, {
       userId: args.userId,
     });
 
@@ -233,15 +227,15 @@ export const createTender = action({
     }
 
     const { token, userId, ...tenderData } = args;
-    const result = (await ctx.runMutation(
+    const displayCode: string = await ctx.runMutation(
       internal.tenders.createTenderInternal,
       {
         businessId: business._id,
         userId,
         ...tenderData,
       }
-    )) as any;
-    return result;
+    ) as string;
+    return displayCode;
   },
 });
 
@@ -271,7 +265,7 @@ export const updateTenderInternal = internalMutation({
     bidSecurityAmount: v.optional(v.number()),
     paymentTerms: v.optional(v.string()),
     fundingSource: v.optional(v.string()),
-    eligibilityCriteria: v.optional(v.string()),
+    eligibilityCriteria: v.optional(v.array(v.string())),
     requiredDocuments: v.optional(
       v.array(
         v.object({
@@ -280,17 +274,12 @@ export const updateTenderInternal = internalMutation({
         })
       )
     ),
-    technicalRequirements: v.optional(v.string()),
+    technicalRequirements: v.optional(v.array(v.string())),
     submissionFormat: v.optional(v.string()),
     submissionInstructions: v.optional(v.string()),
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
-    assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
-    contactPerson: v.optional(v.string()),
-    contactEmail: v.optional(v.string()),
-    contactPhone: v.optional(v.string()),
-    externalLinks: v.optional(v.string()),
   },
   returns: v.id("tenders"),
   handler: async (ctx, args) => {
@@ -337,7 +326,7 @@ export const updateTender = action({
     bidSecurityAmount: v.optional(v.number()),
     paymentTerms: v.optional(v.string()),
     fundingSource: v.optional(v.string()),
-    eligibilityCriteria: v.optional(v.string()),
+    eligibilityCriteria: v.optional(v.array(v.string())),
     requiredDocuments: v.optional(
       v.array(
         v.object({
@@ -346,17 +335,12 @@ export const updateTender = action({
         })
       )
     ),
-    technicalRequirements: v.optional(v.string()),
+    technicalRequirements: v.optional(v.array(v.string())),
     submissionFormat: v.optional(v.string()),
     submissionInstructions: v.optional(v.string()),
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
-    assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
-    contactPerson: v.optional(v.string()),
-    contactEmail: v.optional(v.string()),
-    contactPhone: v.optional(v.string()),
-    externalLinks: v.optional(v.string()),
   },
   returns: v.id("tenders"),
   handler: async (ctx, args) => {
@@ -382,6 +366,19 @@ export const getTender = query({
   returns: tenderReturnValidator,
   handler: async (ctx, args) => {
     const tender = await ctx.db.get(args.id);
+    return tender;
+  },
+});
+
+// Get tender by displayCode (public query)
+export const getTenderByDisplayCode = query({
+  args: { displayCode: v.string() },
+  returns: tenderReturnValidator,
+  handler: async (ctx, args) => {
+    const tender = await ctx.db
+      .query("tenders")
+      .withIndex("by_displayCode", (q) => q.eq("displayCode", args.displayCode))
+      .first();
     return tender;
   },
 });
