@@ -131,7 +131,53 @@ export default defineSchema({
     linkedRequirements: v.array(v.id("tenderRequirements")), // Link to requirements
     status: v.string(), // Not Started, Draft, In Review, Completed
     uploadDate: v.optional(v.number()), // Store as timestamp
-    storageId: v.optional(v.id("_storage")), // Link to Convex storage when file is uploaded
+    fileId: v.optional(v.string()), // External file ID from files API
+    originalFileName: v.optional(v.string()), // Original filename from upload
+    fileSize: v.optional(v.number()), // File size in bytes
+    mimeType: v.optional(v.string()), // File MIME type
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_status", ["tenderId", "status"]),
+
+  // Files table for general file management
+  files: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    businessId: v.id("businesses"), // Link to business
+    userId: v.string(), // Store user ID for quick access
+    name: v.string(), // Display name
+    originalName: v.string(), // Original filename
+    type: v.string(), // Document type: Proposal, Financials, Compliance, Supporting, Receipt, Legal, Drawings, Correspondence
+    format: v.string(), // File format: pdf, xlsx, docx, zip, etc.
+    sizeInBytes: v.number(), // File size in bytes
+    externalFileId: v.string(), // External file ID from files API
+    description: v.optional(v.string()), // File description
+    tags: v.optional(v.array(v.string())), // Tags for categorization
+    uploadedBy: v.string(), // User who uploaded the file
+    version: v.optional(v.string()), // File version
+    isTrashed: v.boolean(), // Soft delete flag
+    isActive: v.boolean(), // Active status
+    uploadedAt: v.number(), // Upload timestamp
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_isTrashed", ["tenderId", "isTrashed"])
+    .index("by_businessId", ["businessId"])
+    .index("by_userId", ["userId"]),
+
+  // Execution phases for tender execution roadmap
+  executionPhases: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    name: v.string(), // Phase name
+    description: v.optional(v.string()), // Phase description
+    startAt: v.number(), // Start date as timestamp
+    endAt: v.number(), // End date as timestamp
+    status: v.union(
+      v.literal("pending"),
+      v.literal("in-progress"),
+      v.literal("completed")
+    ), // Phase status
+    phaseType: v.optional(v.string()), // Phase type for icon/color mapping
+    order: v.optional(v.number()), // Order for sorting phases
   })
     .index("by_tenderId", ["tenderId"])
     .index("by_tenderId_and_status", ["tenderId", "status"]),

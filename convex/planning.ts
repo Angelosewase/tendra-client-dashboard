@@ -281,7 +281,10 @@ const documentReturnValidator = v.object({
   linkedRequirements: v.array(v.id("tenderRequirements")),
   status: v.string(),
   uploadDate: v.optional(v.number()),
-  storageId: v.optional(v.id("_storage")),
+  fileId: v.optional(v.string()),
+  originalFileName: v.optional(v.string()),
+  fileSize: v.optional(v.number()),
+  mimeType: v.optional(v.string()),
 });
 
 // Get all documents for a tender
@@ -299,7 +302,7 @@ export const getDocumentsByTender = query({
   },
 });
 
-// Placeholder: Create document (will be implemented later)
+// Create document (metadata only - file upload handled via external API)
 export const createDocument = mutation({
   args: {
     tenderId: v.id("tenders"),
@@ -341,7 +344,7 @@ export const createDocument = mutation({
   },
 });
 
-// Placeholder: Update document (will be implemented later)
+// Update document metadata
 export const updateDocument = mutation({
   args: {
     id: v.id("tenderDocuments"),
@@ -350,6 +353,11 @@ export const updateDocument = mutation({
     type: v.optional(v.string()),
     linkedRequirements: v.optional(v.array(v.id("tenderRequirements"))),
     status: v.optional(v.string()),
+    fileId: v.optional(v.union(v.string(), v.null())), // External file ID from files API, null to clear
+    originalFileName: v.optional(v.union(v.string(), v.null())),
+    fileSize: v.optional(v.union(v.number(), v.null())),
+    mimeType: v.optional(v.union(v.string(), v.null())),
+    uploadDate: v.optional(v.union(v.number(), v.null())),
   },
   returns: v.id("tenderDocuments"),
   handler: async (ctx, args) => {
@@ -372,14 +380,28 @@ export const updateDocument = mutation({
       }
     }
 
-    const { id, userId, ...updateData } = args;
+    // Build update data, filtering out undefined values
+    const { id, userId, ...restArgs } = args;
+    const updateData: Record<string, any> = {};
+    
+    // Only include fields that are explicitly provided
+    if (restArgs.name !== undefined) updateData.name = restArgs.name;
+    if (restArgs.type !== undefined) updateData.type = restArgs.type;
+    if (restArgs.linkedRequirements !== undefined) updateData.linkedRequirements = restArgs.linkedRequirements;
+    if (restArgs.status !== undefined) updateData.status = restArgs.status;
+    if (restArgs.fileId !== undefined) updateData.fileId = restArgs.fileId === null ? undefined : restArgs.fileId;
+    if (restArgs.originalFileName !== undefined) updateData.originalFileName = restArgs.originalFileName === null ? undefined : restArgs.originalFileName;
+    if (restArgs.fileSize !== undefined) updateData.fileSize = restArgs.fileSize === null ? undefined : restArgs.fileSize;
+    if (restArgs.mimeType !== undefined) updateData.mimeType = restArgs.mimeType === null ? undefined : restArgs.mimeType;
+    if (restArgs.uploadDate !== undefined) updateData.uploadDate = restArgs.uploadDate === null ? undefined : restArgs.uploadDate;
+
     await ctx.db.patch(id, updateData);
 
     return id;
   },
 });
 
-// Placeholder: Delete document (will be implemented later)
+// Delete document (metadata only - file deletion handled via external API)
 export const deleteDocument = mutation({
   args: {
     id: v.id("tenderDocuments"),
@@ -396,7 +418,8 @@ export const deleteDocument = mutation({
       throw new Error("Unauthorized");
     }
 
-    // TODO: Delete file from storage if storageId exists
+    // Note: File deletion from external storage should be handled on the client side
+    // using the files service before calling this mutation
     await ctx.db.delete(args.id);
     return null;
   },

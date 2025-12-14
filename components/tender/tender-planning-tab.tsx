@@ -12,15 +12,13 @@ import { useAuthContext } from "@/contexts/auth-context";
 import { toast } from "react-toastify";
 import { Id } from "@/convex/_generated/dataModel";
 import { TenderTabProps } from "./types";
+import filesService from "@/services/files.service";
 
 type TabKey = "overview" | "requirements" | "documents";
 
 interface TenderPlanningTabProps extends TenderTabProps {
   tenderId?: Id<"tenders">;
 }
-
-// Placeholder documents - will be implemented later
-const PLACEHOLDER_DOCUMENTS: PreparationDocument[] = [];
 
 export default function TenderPlanningTab({ tender, tenderId }: TenderPlanningTabProps) {
   const { user } = useAuthContext();
@@ -29,6 +27,12 @@ export default function TenderPlanningTab({ tender, tenderId }: TenderPlanningTa
   // Fetch requirements from Convex
   const requirementsData = useQuery(
     api.planning.getRequirementsByTender,
+    tenderId ? { tenderId } : "skip"
+  );
+
+  // Fetch documents from Convex
+  const documentsData = useQuery(
+    api.planning.getDocumentsByTender,
     tenderId ? { tenderId } : "skip"
   );
 
@@ -43,6 +47,8 @@ export default function TenderPlanningTab({ tender, tenderId }: TenderPlanningTa
   const updateRequirement = useMutation(api.planning.updateRequirement);
   const deleteRequirement = useMutation(api.planning.deleteRequirement);
   const initializePlanning = useMutation(api.planning.initializePlanning);
+  const updateDocument = useMutation(api.planning.updateDocument);
+  const deleteDocument = useMutation(api.planning.deleteDocument);
 
   // Auto-initialize planning data if tender has requirements/documents but planning data doesn't exist
   useEffect(() => {
@@ -78,6 +84,26 @@ export default function TenderPlanningTab({ tender, tenderId }: TenderPlanningTa
       status: req.status,
     }));
   }, [requirementsData]);
+
+  // Transform documents data to component format
+  const documents: PreparationDocument[] = useMemo(() => {
+    if (!documentsData) return [];
+    return documentsData.map((doc) => ({
+      id: doc._id,
+      name: doc.name,
+      type: doc.type,
+      linkedRequirements: doc.linkedRequirements.map((id) => id),
+      status: doc.status,
+      uploadDate: doc.uploadDate ? new Date(doc.uploadDate).toISOString().split("T")[0] : null,
+      fileId: doc.fileId,
+      originalFileName: doc.originalFileName,
+      fileSize: doc.fileSize,
+      mimeType: doc.mimeType,
+    }));
+  }, [documentsData]);
+
+  // Get businessId from tender
+  const businessId = tenderData?.businessId;
 
   // Calculate days to deadline
   const daysToDeadline = useMemo(() => {
@@ -183,13 +209,152 @@ export default function TenderPlanningTab({ tender, tenderId }: TenderPlanningTa
     [user?.id, deleteRequirement]
   );
 
-  // Placeholder for document status change (will be implemented later)
-  const handleDocumentStatusChange = useCallback(
-    (documentId: string, status: PreparationDocument["status"]) => {
-      // TODO: Implement document status update when document management is added
-      toast.info("Document management will be available soon");
+
+  // Handle file upload
+  const handleDocumentUpload = useCallback(
+    async (documentId: string, file: File) => {
+      if (!tenderId || !businessId || !user?.id) {
+        toast.error("Unable to upload file");
+        return;
+      }
+
+      const document = documentsData?.find((doc) => doc._id === documentId);
+      const isReplace = !!document?.fileId;
+
+      try {
+        // If replacing, delete old file first
+        if (isReplace && document?.fileId) {
+          try {
+            await filesService.deleteFile(document.fileId);
+          } catch (error) {
+            console.error("Failed to delete old file:", error);
+            // Continue with upload even if old file deletion fails
+          }
+        }
+
+        // Upload file to external storage
+        const uploadedFile = await filesService.uploadFile({
+          file,
+          tenderId: tenderId as string,
+          businessId: businessId as string,
+          description: `Planning document: ${file.name}`,
+          tags: ["planning", "document"],
+        });
+
+        // Update Convex document with file metadata
+        await updateDocument({
+          id: documentId as Id<"tenderDocuments">,
+          userId: user.id,
+          fileId: uploadedFile._id,
+          originalFileName: uploadedFile.originalName,
+          fileSize: uploadedFile.size,
+          mimeType: uploadedFile.mimeType,
+          uploadDate: new Date(uploadedFile.createdAt).getTime(),
+        });
+
+        toast.success(isReplace ? "File replaced successfully" : "File uploaded successfully");
+      } catch (error: any) {
+        toast.error(error?.message || "Failed to upload file");
+        throw error;
+      }
+    },
+    [tenderId, businessId, user?.id, updateDocument, documentsData]
+  );
+
+  // Handle document delete
+  const handleDocumentDelete = useCallback(
+    async (documentId: string) => {
+      if (!user?.id) {
+        toast.error("Unable to delete document");
+        return;
+      }
+
+      const document = documentsData?.find((doc) => doc._id === documentId);
+      
+      try {
+        // Delete file from external storage if it exists
+        if (document?.fileId) {
+          try {
+            await filesService.deleteFile(document.fileId);
+          } catch (error) {
+            console.error("Failed to delete file from storage:", error);
+            // Continue with deleting the document record even if file deletion fails
+          }
+        }
+
+        // Delete document record from Convex
+        await deleteDocument({
+          id: documentId as Id<"tenderDocuments">,
+          userId: user.id,
+        });
+
+        toast.success("Document deleted successfully");
+      } catch (error: any) {
+        toast.error(error?.message || "Failed to delete document");
+        throw error;
+      }
+    },
+    [user?.id, deleteDocument, documentsData]
+  );
+
+  // Handle document view
+  const handleDocumentView = useCallback(
+    async (documentId: string, fileId: string) => {
+      try {
+        // Get presigned URL for viewing
+        const { url } = await filesService.getPresignedUrl({
+          fileId,
+          operation: "GET",
+          expiresIn: 3600, // 1 hour
+        });
+
+        // Open file in new tab
+        window.open(url, "_blank");
+      } catch (error: any) {
+        toast.error(error?.message || "Failed to open file");
+      }
     },
     []
+  );
+
+  // Handle file deletion only (keep document record)
+  const handleDocumentDeleteFile = useCallback(
+    async (documentId: string) => {
+      if (!user?.id) {
+        toast.error("Unable to delete file");
+        return;
+      }
+
+      const document = documentsData?.find((doc) => doc._id === documentId);
+      
+      if (!document?.fileId) {
+        toast.error("No file to delete");
+        return;
+      }
+
+      try {
+        // Delete file from external storage
+        await filesService.deleteFile(document.fileId);
+
+        // Update Convex document to clear file metadata
+        // Pass null to clear these optional fields
+        await updateDocument({
+          id: documentId as Id<"tenderDocuments">,
+          userId: user.id,
+          fileId: null as any,
+          originalFileName: null as any,
+          fileSize: null as any,
+          mimeType: null as any,
+          uploadDate: null as any,
+        });
+
+        toast.success("File deleted successfully. Document record kept.");
+      } catch (error: any) {
+        toast.error(error?.message || "Failed to delete file");
+        throw error;
+      }
+    },
+    [user?.id, documentsData, updateDocument]
   );
 
   const tabs = useMemo(
@@ -239,22 +404,15 @@ export default function TenderPlanningTab({ tender, tenderId }: TenderPlanningTa
         );
       case "documents":
         return (
-          <div className="space-y-6">
-            <header className="border-b px-6 py-4">
-              <h2 className="text-xl font-semibold">Supporting Documents</h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                Document management will be available soon. This feature is currently under development.
-              </p>
-            </header>
-            <div className="px-6 pb-6">
-              <div className="border border-dashed border-border rounded-lg p-12 text-center">
-                <Files className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <p className="text-muted-foreground">
-                  Document management functionality will be added in a future update.
-                </p>
-              </div>
-            </div>
-          </div>
+          <DocumentsPreparation
+            documents={documents}
+            onUploadFile={handleDocumentUpload}
+            onDelete={handleDocumentDelete}
+            onDeleteFile={handleDocumentDeleteFile}
+            onViewFile={handleDocumentView}
+            tenderId={tenderId}
+            businessId={businessId}
+          />
         );
       case "overview":
       default:
@@ -264,9 +422,10 @@ export default function TenderPlanningTab({ tender, tenderId }: TenderPlanningTa
               id: req.id,
               status: req.status,
             }))}
-            documents={PLACEHOLDER_DOCUMENTS.map((doc) => ({
+            documents={documents.map((doc) => ({
               id: doc.id,
               status: doc.status,
+              name: doc.name,
             }))}
             daysToDeadline={daysToDeadline}
           />
