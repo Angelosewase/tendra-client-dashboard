@@ -62,8 +62,6 @@ interface TenderFormData {
   submissionInstructions: string;
   // Status & Tracking
   status: string;
-  nextStep: string;
-  assignedUser: string;
   internalNotes: string;
   // Communication
   contactPerson: string;
@@ -109,8 +107,6 @@ export function TenderRegistrationForm() {
     submissionFormat: "",
     submissionInstructions: "",
     status: "draft",
-    nextStep: "",
-    assignedUser: "",
     internalNotes: "",
     contactPerson: "",
     contactEmail: "",
@@ -191,8 +187,6 @@ export function TenderRegistrationForm() {
       submissionFormat: formData.submissionFormat || undefined,
       submissionInstructions: formData.submissionInstructions || undefined,
       status: isDraft ? "draft" : formData.status || "draft",
-      nextStep: formData.nextStep || undefined,
-      assignedUser: formData.assignedUser || undefined,
       internalNotes: formData.internalNotes || undefined,
       contactPerson: formData.contactPerson || undefined,
       contactEmail: formData.contactEmail || undefined,
@@ -1312,42 +1306,6 @@ export function TenderRegistrationForm() {
                         </Select>
                         <p className="text-xs ">Current status of the tender</p>
                       </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label
-                        htmlFor="nextStep"
-                        className="text-sm font-medium "
-                      >
-                        Next Step
-                      </Label>
-                      <Input
-                        id="nextStep"
-                        placeholder="e.g., Submit financial documents"
-                        value={formData.nextStep}
-                        onChange={(e) => updateFormData("nextStep", e.target.value)}
-                        className="   placeholder:text-[#484f58] h-9"
-                      />
-                      <p className="text-xs ">What needs to be done next</p>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label
-                        htmlFor="assignedUser"
-                        className="text-sm font-medium "
-                      >
-                        Assigned User / Department
-                      </Label>
-                      <Input
-                        id="assignedUser"
-                        placeholder="e.g., Procurement Team"
-                        value={formData.assignedUser}
-                        onChange={(e) => updateFormData("assignedUser", e.target.value)}
-                        className="   placeholder:text-[#484f58] h-9"
-                      />
-                      <p className="text-xs ">
-                        Who is responsible for this tender
-                      </p>
                     </div>
 
                     <div className="space-y-2">

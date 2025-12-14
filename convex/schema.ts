@@ -103,7 +103,6 @@ export default defineSchema({
     // Status & Tracking
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
-    assignedUser: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
     // Communication
     contactPerson: v.optional(v.string()),
