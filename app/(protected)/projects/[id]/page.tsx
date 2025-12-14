@@ -117,7 +117,7 @@ export default function ProjectPage() {
         </p>
       </div>
 
-      <TenderLifecycleTabs tender={tender} />
+      <TenderLifecycleTabs tender={tender} tenderId={tenderData?._id} />
     </div>
   );
 }

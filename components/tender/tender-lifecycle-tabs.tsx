@@ -24,6 +24,7 @@ import TenderNotesTab from "./tender-notes-tab";
 
 interface TenderLifecycleTabsProps {
   tender: TenderDetails;
+  tenderId?: any;
 }
 
 const tabsConfig = [
@@ -78,7 +79,7 @@ const tabsConfig = [
   },
 ];
 
-export default function TenderLifecycleTabs({ tender }: TenderLifecycleTabsProps) {
+export default function TenderLifecycleTabs({ tender, tenderId }: TenderLifecycleTabsProps) {
   const [showScrollShadow, setShowScrollShadow] = useState(false);
   const tabsContainerRef = useRef<HTMLDivElement>(null);
 
@@ -124,7 +125,7 @@ export default function TenderLifecycleTabs({ tender }: TenderLifecycleTabsProps
 
       {tabsConfig.map(({ id, Component }) => (
         <TabsContent key={id} value={id} className="p-0">
-          <Component tender={tender} />
+          <Component tender={tender} tenderId={tenderId} />
         </TabsContent>
       ))}
     </Tabs>
