@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,65 +21,56 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { TenderTabProps } from "../tender/types";
-import { Plus, Edit, CheckCircle2, Clock, AlertTriangle, DollarSign, Calendar } from "lucide-react";
+import { Plus, Edit, CheckCircle2, Clock, AlertTriangle, DollarSign, Calendar, Loader2 } from "lucide-react";
 import { format, differenceInDays, isPast } from "date-fns";
+import { formatCurrency } from "./utils";
+import { toast } from "react-toastify";
 
 interface PaymentMilestone {
-  id: string;
+  _id: Id<"paymentMilestones">;
   milestone: string;
   amountExpected: number;
   amountReceived: number;
-  dateExpected: string;
-  dateReceived?: string;
+  dateExpected: number;
+  dateReceived?: number;
   receiptLink?: string;
   status: "pending" | "partial" | "completed" | "overdue";
 }
 
-export function PaymentStatus({ tender }: TenderTabProps) {
-  const [payments, setPayments] = useState<PaymentMilestone[]>([
-    {
-      id: "1",
-      milestone: "Initial Payment",
-      amountExpected: tender.value * 0.30 || 0,
-      amountReceived: tender.value * 0.30 || 0,
-      dateExpected: new Date(2024, 0, 15).toISOString().split("T")[0],
-      dateReceived: new Date(2024, 0, 14).toISOString().split("T")[0],
-      receiptLink: "/documents/payment-receipt-001.pdf",
-      status: "completed",
-    },
-    {
-      id: "2",
-      milestone: "Mid-Project Payment",
-      amountExpected: tender.value * 0.40 || 0,
-      amountReceived: tender.value * 0.20 || 0,
-      dateExpected: new Date(2024, 3, 15).toISOString().split("T")[0],
-      dateReceived: new Date(2024, 3, 10).toISOString().split("T")[0],
-      receiptLink: "/documents/payment-receipt-002.pdf",
-      status: "partial",
-    },
-    {
-      id: "3",
-      milestone: "Final Payment",
-      amountExpected: tender.value * 0.30 || 0,
-      amountReceived: 0,
-      dateExpected: new Date(2024, 6, 15).toISOString().split("T")[0],
-      status: "pending",
-    },
-  ]);
-  const [isEditPaymentOpen, setIsEditPaymentOpen] = useState(false);
-  const [editingPayment, setEditingPayment] = useState<PaymentMilestone | null>(null);
+interface PaymentStatusProps extends TenderTabProps {
+  tenderId?: Id<"tenders">;
+}
 
-  const formatCurrency = (amount: number) => {
-    try {
-      return new Intl.NumberFormat(undefined, {
-        style: "currency",
-        currency: tender.currency || "USD",
-        maximumFractionDigits: 0,
-      }).format(amount);
-    } catch {
-      return `${amount.toLocaleString()} ${tender.currency || "USD"}`;
-    }
-  };
+export function PaymentStatus({ tender, tenderId }: PaymentStatusProps) {
+  // Convex queries and mutations
+  const paymentsData = useQuery(
+    api.financials.getPaymentMilestones,
+    tenderId ? { tenderId } : "skip"
+  );
+  const createPaymentMilestone = useMutation(api.financials.createPaymentMilestone);
+  const updatePaymentMilestone = useMutation(api.financials.updatePaymentMilestone);
+  const deletePaymentMutation = useMutation(api.financials.deletePaymentMilestone);
+
+  const [isEditPaymentOpen, setIsEditPaymentOpen] = useState(false);
+  const [editingPayment, setEditingPayment] = useState<Partial<PaymentMilestone> & { isNew?: boolean } | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const currency = tender.currency || "USD";
+
+  // Transform Convex data to component format
+  const payments: PaymentMilestone[] = useMemo(() => {
+    if (!paymentsData) return [];
+    return paymentsData.map((p) => ({
+      _id: p._id,
+      milestone: p.milestone,
+      amountExpected: p.amountExpected,
+      amountReceived: p.amountReceived,
+      dateExpected: p.dateExpected,
+      dateReceived: p.dateReceived,
+      receiptLink: p.receiptLink,
+      status: p.status,
+    }));
+  }, [paymentsData]);
 
   const calculateOutstanding = (payment: PaymentMilestone) => {
     return payment.amountExpected - payment.amountReceived;
@@ -93,43 +87,72 @@ export function PaymentStatus({ tender }: TenderTabProps) {
   };
 
   const handleAddPayment = () => {
-    const newPayment: PaymentMilestone = {
-      id: Date.now().toString(),
+    setEditingPayment({
+      isNew: true,
       milestone: "New Payment Milestone",
       amountExpected: 0,
       amountReceived: 0,
-      dateExpected: new Date().toISOString().split("T")[0],
+      dateExpected: Date.now(),
       status: "pending",
-    };
-    setEditingPayment(newPayment);
+    });
     setIsEditPaymentOpen(true);
   };
 
-  const handleSavePayment = () => {
-    if (editingPayment) {
-      const updatedPayment = { ...editingPayment };
-      
+  const handleSavePayment = async () => {
+    if (!editingPayment || !tenderId) return;
+
+    setIsSaving(true);
+    try {
       // Determine status based on amounts
-      if (updatedPayment.amountReceived >= updatedPayment.amountExpected) {
-        updatedPayment.status = "completed";
-      } else if (updatedPayment.amountReceived > 0) {
-        updatedPayment.status = "partial";
-      } else if (isPast(new Date(updatedPayment.dateExpected)) && updatedPayment.amountReceived === 0) {
-        updatedPayment.status = "overdue";
+      let status: PaymentMilestone["status"] = editingPayment.status || "pending";
+      const amountReceived = editingPayment.amountReceived || 0;
+      const amountExpected = editingPayment.amountExpected || 0;
+      const dateExpected = editingPayment.dateExpected || Date.now();
+
+      if (amountReceived >= amountExpected) {
+        status = "completed";
+      } else if (amountReceived > 0) {
+        status = "partial";
+      } else if (isPast(new Date(dateExpected)) && amountReceived === 0) {
+        status = "overdue";
       } else {
-        updatedPayment.status = "pending";
+        status = "pending";
       }
 
-      if (payments.find((p) => p.id === updatedPayment.id)) {
-        setPayments((prev) =>
-          prev.map((p) => (p.id === updatedPayment.id ? updatedPayment : p))
-        );
-      } else {
-        setPayments((prev) => [...prev, updatedPayment]);
+      if (editingPayment.isNew) {
+        await createPaymentMilestone({
+          tenderId,
+          userId: tender.id,
+          milestone: editingPayment.milestone || "New Milestone",
+          amountExpected,
+          amountReceived,
+          dateExpected,
+          dateReceived: editingPayment.dateReceived,
+          receiptLink: editingPayment.receiptLink,
+          status,
+        });
+        toast.success("Payment milestone created successfully");
+      } else if (editingPayment._id) {
+        await updatePaymentMilestone({
+          id: editingPayment._id,
+          milestone: editingPayment.milestone,
+          amountExpected: editingPayment.amountExpected,
+          amountReceived: editingPayment.amountReceived,
+          dateExpected: editingPayment.dateExpected,
+          dateReceived: editingPayment.dateReceived,
+          receiptLink: editingPayment.receiptLink,
+          status,
+        });
+        toast.success("Payment milestone updated successfully");
       }
+      setIsEditPaymentOpen(false);
+      setEditingPayment(null);
+    } catch (error) {
+      console.error("Failed to save payment milestone:", error);
+      toast.error("Failed to save payment milestone");
+    } finally {
+      setIsSaving(false);
     }
-    setIsEditPaymentOpen(false);
-    setEditingPayment(null);
   };
 
   const handleEditPayment = (payment: PaymentMilestone) => {
@@ -175,6 +198,15 @@ export function PaymentStatus({ tender }: TenderTabProps) {
   const totalOutstanding = totalExpected - totalReceived;
   const overduePayments = payments.filter((p) => calculatePaymentDelay(p) > 0);
 
+  // Loading state
+  if (tenderId && paymentsData === undefined) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Summary Cards */}
@@ -187,7 +219,7 @@ export function PaymentStatus({ tender }: TenderTabProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-2xl font-bold">{formatCurrency(totalExpected)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(totalExpected, currency)}</div>
           </CardContent>
         </Card>
 
@@ -199,7 +231,7 @@ export function PaymentStatus({ tender }: TenderTabProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-2xl font-bold text-green-600">{formatCurrency(totalReceived)}</div>
+            <div className="text-2xl font-bold text-green-600">{formatCurrency(totalReceived, currency)}</div>
             <p className="text-xs text-muted-foreground mt-1">
               {totalExpected > 0 ? ((totalReceived / totalExpected) * 100).toFixed(1) : 0}% received
             </p>
@@ -214,7 +246,7 @@ export function PaymentStatus({ tender }: TenderTabProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-2xl font-bold text-orange-600">{formatCurrency(totalOutstanding)}</div>
+            <div className="text-2xl font-bold text-orange-600">{formatCurrency(totalOutstanding, currency)}</div>
             <p className="text-xs text-muted-foreground mt-1">
               {totalExpected > 0 ? ((totalOutstanding / totalExpected) * 100).toFixed(1) : 0}% pending
             </p>
@@ -243,7 +275,8 @@ export function PaymentStatus({ tender }: TenderTabProps) {
           <AlertDescription>
             {overduePayments.length} payment{overduePayments.length > 1 ? "s" : ""} {overduePayments.length > 1 ? "are" : "is"} overdue. 
             Total outstanding: {formatCurrency(
-              overduePayments.reduce((sum, p) => sum + calculateOutstanding(p), 0)
+              overduePayments.reduce((sum, p) => sum + calculateOutstanding(p), 0),
+              currency
             )}
           </AlertDescription>
         </Alert>
@@ -270,9 +303,7 @@ export function PaymentStatus({ tender }: TenderTabProps) {
               <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>
-                    {editingPayment?.id && payments.find((p) => p.id === editingPayment.id)
-                      ? "Edit Payment Milestone"
-                      : "Add Payment Milestone"}
+                    {editingPayment?.isNew ? "Add Payment Milestone" : "Edit Payment Milestone"}
                   </DialogTitle>
                   <DialogDescription>
                     Record payment milestone details and received amounts
@@ -284,7 +315,7 @@ export function PaymentStatus({ tender }: TenderTabProps) {
                       <Label htmlFor="paymentMilestone">Payment Milestone Name *</Label>
                       <Input
                         id="paymentMilestone"
-                        value={editingPayment.milestone}
+                        value={editingPayment.milestone || ""}
                         onChange={(e) =>
                           setEditingPayment({
                             ...editingPayment,
@@ -301,7 +332,7 @@ export function PaymentStatus({ tender }: TenderTabProps) {
                         <Input
                           id="amountExpected"
                           type="number"
-                          value={editingPayment.amountExpected}
+                          value={editingPayment.amountExpected || 0}
                           onChange={(e) =>
                             setEditingPayment({
                               ...editingPayment,
@@ -317,7 +348,7 @@ export function PaymentStatus({ tender }: TenderTabProps) {
                         <Input
                           id="amountReceived"
                           type="number"
-                          value={editingPayment.amountReceived}
+                          value={editingPayment.amountReceived || 0}
                           onChange={(e) =>
                             setEditingPayment({
                               ...editingPayment,
@@ -334,11 +365,11 @@ export function PaymentStatus({ tender }: TenderTabProps) {
                         <Input
                           id="dateExpected"
                           type="date"
-                          value={editingPayment.dateExpected}
+                          value={editingPayment.dateExpected ? format(new Date(editingPayment.dateExpected), "yyyy-MM-dd") : ""}
                           onChange={(e) =>
                             setEditingPayment({
                               ...editingPayment,
-                              dateExpected: e.target.value,
+                              dateExpected: new Date(e.target.value).getTime(),
                             })
                           }
                           className="mt-1"
@@ -350,11 +381,11 @@ export function PaymentStatus({ tender }: TenderTabProps) {
                         <Input
                           id="dateReceived"
                           type="date"
-                          value={editingPayment.dateReceived || ""}
+                          value={editingPayment.dateReceived ? format(new Date(editingPayment.dateReceived), "yyyy-MM-dd") : ""}
                           onChange={(e) =>
                             setEditingPayment({
                               ...editingPayment,
-                              dateReceived: e.target.value || undefined,
+                              dateReceived: e.target.value ? new Date(e.target.value).getTime() : undefined,
                             })
                           }
                           className="mt-1"
@@ -382,7 +413,10 @@ export function PaymentStatus({ tender }: TenderTabProps) {
                   <Button variant="outline" onClick={() => setIsEditPaymentOpen(false)}>
                     Cancel
                   </Button>
-                  <Button onClick={handleSavePayment}>Save Payment</Button>
+                  <Button onClick={handleSavePayment} disabled={isSaving}>
+                    {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    {isSaving ? "Saving..." : "Save Payment"}
+                  </Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -409,14 +443,14 @@ export function PaymentStatus({ tender }: TenderTabProps) {
                 const delay = calculatePaymentDelay(payment);
 
                 return (
-                  <TableRow key={payment.id}>
+                  <TableRow key={payment._id}>
                     <TableCell className="font-medium">{payment.milestone}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(payment.amountExpected)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(payment.amountExpected, currency)}</TableCell>
                     <TableCell className="text-right text-green-600">
-                      {formatCurrency(payment.amountReceived)}
+                      {formatCurrency(payment.amountReceived, currency)}
                     </TableCell>
                     <TableCell className="text-right text-orange-600">
-                      {formatCurrency(outstanding)}
+                      {formatCurrency(outstanding, currency)}
                     </TableCell>
                     <TableCell>{format(new Date(payment.dateExpected), "MMM dd, yyyy")}</TableCell>
                     <TableCell>
@@ -446,13 +480,22 @@ export function PaymentStatus({ tender }: TenderTabProps) {
                   </TableRow>
                 );
               })}
-              <TableRow className="font-bold border-t-2">
-                <TableCell>Total</TableCell>
-                <TableCell className="text-right">{formatCurrency(totalExpected)}</TableCell>
-                <TableCell className="text-right text-green-600">{formatCurrency(totalReceived)}</TableCell>
-                <TableCell className="text-right text-orange-600">{formatCurrency(totalOutstanding)}</TableCell>
-                <TableCell colSpan={5}></TableCell>
-              </TableRow>
+              {payments.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                    No payment milestones found. Add one to get started.
+                  </TableCell>
+                </TableRow>
+              )}
+              {payments.length > 0 && (
+                <TableRow className="font-bold border-t-2">
+                  <TableCell>Total</TableCell>
+                  <TableCell className="text-right">{formatCurrency(totalExpected, currency)}</TableCell>
+                  <TableCell className="text-right text-green-600">{formatCurrency(totalReceived, currency)}</TableCell>
+                  <TableCell className="text-right text-orange-600">{formatCurrency(totalOutstanding, currency)}</TableCell>
+                  <TableCell colSpan={5}></TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>
@@ -460,4 +503,3 @@ export function PaymentStatus({ tender }: TenderTabProps) {
     </div>
   );
 }
-

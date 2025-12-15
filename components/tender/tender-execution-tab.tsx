@@ -162,29 +162,29 @@ const sections: Section[] = [
       },
     ],
   },
-  {
-    id: "activity",
-    label: "Activity & Close-out",
-    icon: Clock,
-    title: "Activity & Close-out",
-    subtitle: "View activity log and manage close-out process",
-    actions: [
-      {
-        id: "activity-log",
-        label: "Activity Log",
-        icon: Activity,
-        description: "View execution activity timeline",
-        component: ActivityLog,
-      },
-      {
-        id: "closeout",
-        label: "Close-out Manager",
-        icon: CheckSquare,
-        description: "Manage contract close-out",
-        component: CloseoutManager,
-      },
-    ],
-  },
+  // {
+  //   id: "activity",
+  //   label: "Activity & Close-out",
+  //   icon: Clock,
+  //   title: "Activity & Close-out",
+  //   subtitle: "View activity log and manage close-out process",
+  //   actions: [
+  //     {
+  //       id: "activity-log",
+  //       label: "Activity Log",
+  //       icon: Activity,
+  //       description: "View execution activity timeline",
+  //       component: ActivityLog,
+  //     },
+  //     {
+  //       id: "closeout",
+  //       label: "Close-out Manager",
+  //       icon: CheckSquare,
+  //       description: "Manage contract close-out",
+  //       component: CloseoutManager,
+  //     },
+  //   ],
+  // },
 ];
 
 interface TenderExecutionTabProps extends TenderTabProps {

@@ -301,5 +301,103 @@ export default defineSchema({
     pendingDeadline: v.optional(v.number()), // Pending deadline as timestamp
   })
     .index("by_tenderId", ["tenderId"]),
+
+  // ===== FINANCIAL MANAGEMENT TABLES =====
+
+  // Bid Financial Overview - stores bid-level financial data
+  tenderBidFinancials: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    bidAmount: v.number(), // Final submitted contract price
+    expectedProfitMargin: v.number(), // Expected profit margin percentage
+    taxAmount: v.number(), // Tax/VAT amount
+    costBreakdown: v.array(
+      v.object({
+        category: v.string(), // Materials, Labor, Overhead, Contingency
+        amount: v.number(),
+        percentage: v.number(),
+      })
+    ),
+  })
+    .index("by_tenderId", ["tenderId"]),
+
+  // Budget Categories - stores planned budget by category
+  budgetCategories: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    category: v.string(), // Labor, Materials, Logistics, Subcontractors, Miscellaneous
+    plannedAmount: v.number(), // Planned budget amount
+    spentAmount: v.optional(v.number()), // Actual spent amount (updated from expenses)
+  })
+    .index("by_tenderId", ["tenderId"]),
+
+  // Budget Settings - stores budget-level settings like contingency and variance targets
+  budgetSettings: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    totalPlannedCost: v.number(), // Total planned project cost
+    contingencyReserve: v.number(), // Emergency buffer amount
+    costVarianceTarget: v.number(), // Acceptable variance percentage (e.g., 5%)
+  })
+    .index("by_tenderId", ["tenderId"]),
+
+  // Expenses - tracks actual spending
+  expenses: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    title: v.string(), // Expense title/description
+    category: v.string(), // Materials, Labor, Logistics, Subcontractors, Miscellaneous
+    amount: v.number(), // Expense amount
+    vendor: v.string(), // Vendor/supplier name
+    paymentMethod: v.string(), // Cash, Bank Transfer, Mobile Money, Cheque, Credit Card
+    date: v.number(), // Expense date as timestamp
+    linkedResource: v.optional(v.string()), // Optional link to resource
+    linkedTask: v.optional(v.string()), // Optional link to task
+    receiptLink: v.optional(v.string()), // Link to receipt document
+    approvalStatus: v.union(
+      v.literal("pending"),
+      v.literal("approved"),
+      v.literal("rejected")
+    ), // Approval workflow status
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_category", ["tenderId", "category"])
+    .index("by_tenderId_and_approvalStatus", ["tenderId", "approvalStatus"]),
+
+  // Payment Milestones - tracks client payments (Client → Contractor)
+  paymentMilestones: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    milestone: v.string(), // Milestone name (Initial Payment, Mid-Project, Final)
+    amountExpected: v.number(), // Expected payment amount
+    amountReceived: v.number(), // Actual received amount
+    dateExpected: v.number(), // Expected payment date as timestamp
+    dateReceived: v.optional(v.number()), // Actual receipt date as timestamp
+    receiptLink: v.optional(v.string()), // Link to payment receipt
+    status: v.union(
+      v.literal("pending"),
+      v.literal("partial"),
+      v.literal("completed"),
+      v.literal("overdue")
+    ), // Payment status
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_status", ["tenderId", "status"]),
+
+  // Cash Flow Entries - tracks inflows and outflows over time
+  cashFlowEntries: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    date: v.number(), // Entry date as timestamp
+    type: v.union(v.literal("inflow"), v.literal("outflow")), // Cash movement type
+    description: v.string(), // Entry description
+    amount: v.number(), // Amount
+    category: v.optional(v.string()), // Category (Payment, Materials, Labor, etc.)
+    linkedExpenseId: v.optional(v.id("expenses")), // Link to expense if outflow
+    linkedPaymentId: v.optional(v.id("paymentMilestones")), // Link to payment if inflow
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_type", ["tenderId", "type"])
+    .index("by_tenderId_and_date", ["tenderId", "date"]),
 });
 

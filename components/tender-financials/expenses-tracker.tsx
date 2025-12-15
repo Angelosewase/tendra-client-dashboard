@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,113 +37,138 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { SearchBar } from "@/components/projects/search-bar";
 import { TenderTabProps } from "../tender/types";
-import { Plus, Edit, Trash2, FileText, CheckCircle2, XCircle, Clock, Search } from "lucide-react";
+import { Plus, Edit, Trash2, FileText, CheckCircle2, XCircle, Clock, Loader2 } from "lucide-react";
 import { format } from "date-fns";
+import { formatCurrency, EXPENSE_CATEGORIES, PAYMENT_METHODS } from "./utils";
+import { toast } from "react-toastify";
 
 interface Expense {
-  id: string;
+  _id: Id<"expenses">;
   title: string;
   category: string;
   amount: number;
   vendor: string;
   paymentMethod: string;
-  date: string;
+  date: number;
   linkedResource?: string;
   linkedTask?: string;
   receiptLink?: string;
   approvalStatus: "pending" | "approved" | "rejected";
 }
 
-const paymentMethods = ["Cash", "Bank Transfer", "Mobile Money", "Cheque", "Credit Card"];
 const approvalStatuses: Expense["approvalStatus"][] = ["pending", "approved", "rejected"];
 
-export function ExpensesTracker({ tender }: TenderTabProps) {
-  const [expenses, setExpenses] = useState<Expense[]>([
-    {
-      id: "1",
-      title: "Construction Materials - Cement",
-      category: "Materials",
-      amount: 15000,
-      vendor: "ABC Supplies Ltd",
-      paymentMethod: "Bank Transfer",
-      date: new Date(2024, 0, 15).toISOString().split("T")[0],
-      linkedResource: "Resource #123",
-      receiptLink: "/documents/receipt-001.pdf",
-      approvalStatus: "approved",
-    },
-    {
-      id: "2",
-      title: "Labor Payment - January",
-      category: "Labor",
-      amount: 8500,
-      vendor: "Internal Staff",
-      paymentMethod: "Mobile Money",
-      date: new Date(2024, 0, 31).toISOString().split("T")[0],
-      linkedTask: "Task #45",
-      approvalStatus: "approved",
-    },
-    {
-      id: "3",
-      title: "Equipment Rental",
-      category: "Logistics",
-      amount: 5000,
-      vendor: "Heavy Machinery Co",
-      paymentMethod: "Bank Transfer",
-      date: new Date(2024, 1, 5).toISOString().split("T")[0],
-      approvalStatus: "pending",
-    },
-  ]);
+interface ExpensesTrackerProps extends TenderTabProps {
+  tenderId?: Id<"tenders">;
+}
+
+export function ExpensesTracker({ tender, tenderId }: ExpensesTrackerProps) {
+  // Convex queries and mutations
+  const expensesData = useQuery(
+    api.financials.getExpenses,
+    tenderId ? { tenderId } : "skip"
+  );
+  const createExpense = useMutation(api.financials.createExpense);
+  const updateExpense = useMutation(api.financials.updateExpense);
+  const deleteExpenseMutation = useMutation(api.financials.deleteExpense);
+
   const [isEditExpenseOpen, setIsEditExpenseOpen] = useState(false);
-  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [editingExpense, setEditingExpense] = useState<Partial<Expense> & { isNew?: boolean } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [isSaving, setIsSaving] = useState(false);
 
-  const formatCurrency = (amount: number) => {
-    try {
-      return new Intl.NumberFormat(undefined, {
-        style: "currency",
-        currency: tender.currency || "USD",
-        maximumFractionDigits: 0,
-      }).format(amount);
-    } catch {
-      return `${amount.toLocaleString()} ${tender.currency || "USD"}`;
-    }
-  };
+  const currency = tender.currency || "USD";
+  const categories = [...EXPENSE_CATEGORIES];
 
-  const categories = ["Materials", "Labor", "Logistics", "Subcontractors", "Miscellaneous"];
+  // Transform Convex data to component format
+  const expenses: Expense[] = useMemo(() => {
+    if (!expensesData) return [];
+    return expensesData.map((e) => ({
+      _id: e._id,
+      title: e.title,
+      category: e.category,
+      amount: e.amount,
+      vendor: e.vendor,
+      paymentMethod: e.paymentMethod,
+      date: e.date,
+      linkedResource: e.linkedResource,
+      linkedTask: e.linkedTask,
+      receiptLink: e.receiptLink,
+      approvalStatus: e.approvalStatus,
+    }));
+  }, [expensesData]);
 
   const handleAddExpense = () => {
-    const newExpense: Expense = {
-      id: Date.now().toString(),
+    setEditingExpense({
+      isNew: true,
       title: "",
       category: categories[0],
       amount: 0,
       vendor: "",
-      paymentMethod: paymentMethods[0],
-      date: new Date().toISOString().split("T")[0],
+      paymentMethod: PAYMENT_METHODS[0],
+      date: Date.now(),
       approvalStatus: "pending",
-    };
-    setEditingExpense(newExpense);
+    });
     setIsEditExpenseOpen(true);
   };
 
-  const handleSaveExpense = () => {
-    if (editingExpense) {
-      if (expenses.find((e) => e.id === editingExpense.id)) {
-        setExpenses((prev) =>
-          prev.map((e) => (e.id === editingExpense.id ? editingExpense : e))
-        );
-      } else {
-        setExpenses((prev) => [...prev, editingExpense]);
+  const handleSaveExpense = async () => {
+    if (!editingExpense || !tenderId) return;
+
+    setIsSaving(true);
+    try {
+      if (editingExpense.isNew) {
+        await createExpense({
+          tenderId,
+          userId: tender.id,
+          title: editingExpense.title || "",
+          category: editingExpense.category || categories[0],
+          amount: editingExpense.amount || 0,
+          vendor: editingExpense.vendor || "",
+          paymentMethod: editingExpense.paymentMethod || PAYMENT_METHODS[0],
+          date: editingExpense.date || Date.now(),
+          linkedResource: editingExpense.linkedResource,
+          linkedTask: editingExpense.linkedTask,
+          receiptLink: editingExpense.receiptLink,
+          approvalStatus: editingExpense.approvalStatus || "pending",
+        });
+        toast.success("Expense created successfully");
+      } else if (editingExpense._id) {
+        await updateExpense({
+          id: editingExpense._id,
+          title: editingExpense.title,
+          category: editingExpense.category,
+          amount: editingExpense.amount,
+          vendor: editingExpense.vendor,
+          paymentMethod: editingExpense.paymentMethod,
+          date: editingExpense.date,
+          linkedResource: editingExpense.linkedResource,
+          linkedTask: editingExpense.linkedTask,
+          receiptLink: editingExpense.receiptLink,
+          approvalStatus: editingExpense.approvalStatus,
+        });
+        toast.success("Expense updated successfully");
       }
+      setIsEditExpenseOpen(false);
+      setEditingExpense(null);
+    } catch (error) {
+      console.error("Failed to save expense:", error);
+      toast.error("Failed to save expense");
+    } finally {
+      setIsSaving(false);
     }
-    setIsEditExpenseOpen(false);
-    setEditingExpense(null);
   };
 
-  const handleDeleteExpense = (id: string) => {
-    setExpenses((prev) => prev.filter((e) => e.id !== id));
+  const handleDeleteExpense = async (id: Id<"expenses">) => {
+    try {
+      await deleteExpenseMutation({ id });
+      toast.success("Expense deleted successfully");
+    } catch (error) {
+      console.error("Failed to delete expense:", error);
+      toast.error("Failed to delete expense");
+    }
   };
 
   const handleEditExpense = (expense: Expense) => {
@@ -201,7 +229,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
       accessorKey: "amount",
       header: "Amount",
       cell: ({ row }) => (
-        <div className="text-right font-medium">{formatCurrency(row.original.amount)}</div>
+        <div className="text-right font-medium">{formatCurrency(row.original.amount, currency)}</div>
       ),
     },
     {
@@ -239,7 +267,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => handleDeleteExpense(row.original.id)}
+            onClick={() => handleDeleteExpense(row.original._id)}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -247,6 +275,15 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
       ),
     },
   ];
+
+  // Loading state
+  if (tenderId && expensesData === undefined) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -259,7 +296,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-2xl font-bold">{formatCurrency(totalExpenses)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(totalExpenses, currency)}</div>
           </CardContent>
         </Card>
         <Card className="shadow-none border-none p-4 ">
@@ -273,7 +310,8 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
               {formatCurrency(
                 expenses
                   .filter((e) => e.approvalStatus === "approved")
-                  .reduce((sum, e) => sum + e.amount, 0)
+                  .reduce((sum, e) => sum + e.amount, 0),
+                currency
               )}
             </div>
           </CardContent>
@@ -289,7 +327,8 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
               {formatCurrency(
                 expenses
                   .filter((e) => e.approvalStatus === "pending")
-                  .reduce((sum, e) => sum + e.amount, 0)
+                  .reduce((sum, e) => sum + e.amount, 0),
+                currency
               )}
             </div>
           </CardContent>
@@ -317,9 +356,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
               <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>
-                    {editingExpense?.id && expenses.find((e) => e.id === editingExpense.id)
-                      ? "Edit Expense"
-                      : "Add Expense"}
+                    {editingExpense?.isNew ? "Add Expense" : "Edit Expense"}
                   </DialogTitle>
                   <DialogDescription>
                     Record an actual expense with all relevant details
@@ -331,7 +368,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
                       <Label htmlFor="expenseTitle">Expense Title *</Label>
                       <Input
                         id="expenseTitle"
-                        value={editingExpense.title}
+                        value={editingExpense.title || ""}
                         onChange={(e) =>
                           setEditingExpense({
                             ...editingExpense,
@@ -346,7 +383,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
                       <div>
                         <Label htmlFor="expenseCategory">Category *</Label>
                         <Select
-                          value={editingExpense.category}
+                          value={editingExpense.category || categories[0]}
                           onValueChange={(value) =>
                             setEditingExpense({
                               ...editingExpense,
@@ -371,7 +408,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
                         <Input
                           id="expenseAmount"
                           type="number"
-                          value={editingExpense.amount}
+                          value={editingExpense.amount || 0}
                           onChange={(e) =>
                             setEditingExpense({
                               ...editingExpense,
@@ -387,7 +424,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
                       <Label htmlFor="expenseVendor">Vendor / Supplier *</Label>
                       <Input
                         id="expenseVendor"
-                        value={editingExpense.vendor}
+                        value={editingExpense.vendor || ""}
                         onChange={(e) =>
                           setEditingExpense({
                             ...editingExpense,
@@ -402,7 +439,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
                       <div>
                         <Label htmlFor="expensePaymentMethod">Payment Method *</Label>
                         <Select
-                          value={editingExpense.paymentMethod}
+                          value={editingExpense.paymentMethod || PAYMENT_METHODS[0]}
                           onValueChange={(value) =>
                             setEditingExpense({
                               ...editingExpense,
@@ -414,7 +451,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            {paymentMethods.map((method) => (
+                            {PAYMENT_METHODS.map((method) => (
                               <SelectItem key={method} value={method}>
                                 {method}
                               </SelectItem>
@@ -427,11 +464,11 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
                         <Input
                           id="expenseDate"
                           type="date"
-                          value={editingExpense.date}
+                          value={editingExpense.date ? format(new Date(editingExpense.date), "yyyy-MM-dd") : ""}
                           onChange={(e) =>
                             setEditingExpense({
                               ...editingExpense,
-                              date: e.target.value,
+                              date: new Date(e.target.value).getTime(),
                             })
                           }
                           className="mt-1"
@@ -475,7 +512,7 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
                     <div>
                       <Label htmlFor="expenseApprovalStatus">Approval Status</Label>
                       <Select
-                        value={editingExpense.approvalStatus}
+                        value={editingExpense.approvalStatus || "pending"}
                         onValueChange={(value: Expense["approvalStatus"]) =>
                           setEditingExpense({
                             ...editingExpense,
@@ -501,7 +538,10 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
                   <Button variant="outline" onClick={() => setIsEditExpenseOpen(false)}>
                     Cancel
                   </Button>
-                  <Button onClick={handleSaveExpense}>Save Expense</Button>
+                  <Button onClick={handleSaveExpense} disabled={isSaving}>
+                    {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    {isSaving ? "Saving..." : "Save Expense"}
+                  </Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -572,4 +612,3 @@ export function ExpensesTracker({ tender }: TenderTabProps) {
     </div>
   );
 }
-
