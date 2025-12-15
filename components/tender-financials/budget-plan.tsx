@@ -40,26 +40,15 @@ export function BudgetPlan({ tender, tenderId }: BudgetPlanProps) {
   const createBudgetCategory = useMutation(api.financials.createBudgetCategory);
   const updateBudgetCategoryMutation = useMutation(api.financials.updateBudgetCategory);
   const deleteBudgetCategoryMutation = useMutation(api.financials.deleteBudgetCategory);
-  const initializeFinancials = useMutation(api.financials.initializeFinancials);
 
   // Local state for editing
-  const [totalPlannedCost, setTotalPlannedCost] = useState(tender.value * 0.85 || 0);
-  const [contingencyReserve, setContingencyReserve] = useState(tender.value * 0.10 || 0);
-  const [costVarianceTarget, setCostVarianceTarget] = useState(5);
+  const [totalPlannedCost, setTotalPlannedCost] = useState(0);
+  const [contingencyReserve, setContingencyReserve] = useState(0);
+  const [costVarianceTarget, setCostVarianceTarget] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const currency = tender.currency || "USD";
-
-  // Initialize financials if tenderId exists but no data
-  useEffect(() => {
-    if (tenderId && budgetSettingsData === null) {
-      initializeFinancials({ tenderId, userId: tender.id })
-        .catch((error) => {
-          console.error("Failed to initialize financials:", error);
-        });
-    }
-  }, [tenderId, budgetSettingsData, initializeFinancials, tender.id]);
 
   // Sync local state with Convex data
   useEffect(() => {

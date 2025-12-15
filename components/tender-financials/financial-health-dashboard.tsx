@@ -43,9 +43,9 @@ export function FinancialHealthDashboard({
   const metrics = useMemo(() => {
     if (!financialSummary) {
       return {
-        bidAmount: tender.value || 0,
-        totalPlannedCost: (tender.value || 0) * 0.85,
-        contingencyReserve: (tender.value || 0) * 0.10,
+        bidAmount: 0,
+        totalPlannedCost: 0,
+        contingencyReserve: 0,
         totalExpenses: 0,
         approvedExpenses: 0,
         pendingExpenses: 0,
@@ -62,7 +62,7 @@ export function FinancialHealthDashboard({
       };
     }
     return financialSummary;
-  }, [financialSummary, tender.value]);
+  }, [financialSummary]);
 
   // Calculate additional derived values
   const totalBudget = metrics.totalPlannedCost + metrics.contingencyReserve;

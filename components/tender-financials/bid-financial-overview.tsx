@@ -31,32 +31,15 @@ export function BidFinancialOverview({ tender, tenderId }: BidFinancialOverviewP
     tenderId ? { tenderId } : "skip"
   );
   const upsertBidFinancials = useMutation(api.financials.upsertBidFinancials);
-  const initializeFinancials = useMutation(api.financials.initializeFinancials);
 
   // Local state for editing
-  const [bidAmount, setBidAmount] = useState(tender.value || 0);
-  const [expectedProfitMargin, setExpectedProfitMargin] = useState(15);
+  const [bidAmount, setBidAmount] = useState(0);
+  const [expectedProfitMargin, setExpectedProfitMargin] = useState(0);
   const [taxAmount, setTaxAmount] = useState(0);
-  const [costBreakdown, setCostBreakdown] = useState<CostBreakdown[]>([
-    { category: "Materials", amount: bidAmount * 0.45, percentage: 45 },
-    { category: "Labor", amount: bidAmount * 0.30, percentage: 30 },
-    { category: "Overhead", amount: bidAmount * 0.15, percentage: 15 },
-    { category: "Contingency", amount: bidAmount * 0.10, percentage: 10 },
-  ]);
+  const [costBreakdown, setCostBreakdown] = useState<CostBreakdown[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const currency = tender.currency || "USD";
-
-  // Initialize financials if tenderId exists but no data
-  useEffect(() => {
-    if (tenderId && bidFinancials === null) {
-      // Initialize with defaults
-      initializeFinancials({ tenderId, userId: tender.id })
-        .catch((error) => {
-          console.error("Failed to initialize financials:", error);
-        });
-    }
-  }, [tenderId, bidFinancials, initializeFinancials, tender.id]);
 
   // Sync local state with Convex data
   useEffect(() => {
