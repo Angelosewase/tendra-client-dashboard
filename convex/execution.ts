@@ -200,3 +200,168 @@ export const deletePhase = mutation({
   },
 });
 
+// ==================== MILESTONES ====================
+
+// Validator for milestone return value
+const milestoneReturnValidator = v.object({
+  _id: v.id("milestones"),
+  _creationTime: v.number(),
+  tenderId: v.id("tenders"),
+  userId: v.string(),
+  title: v.string(),
+  dueDate: v.number(),
+  actualDate: v.optional(v.number()),
+  status: v.union(
+    v.literal("pending"),
+    v.literal("completed"),
+    v.literal("overdue"),
+    v.literal("at-risk")
+  ),
+  responsible: v.string(),
+  evidenceLink: v.optional(v.string()),
+});
+
+// Get all milestones for a tender
+export const getMilestonesByTender = query({
+  args: {
+    tenderId: v.id("tenders"),
+  },
+  returns: v.array(milestoneReturnValidator),
+  handler: async (ctx, args) => {
+    const milestones = await ctx.db
+      .query("milestones")
+      .withIndex("by_tenderId", (q) => q.eq("tenderId", args.tenderId))
+      .order("desc")
+      .collect();
+
+    return milestones;
+  },
+});
+
+// Get a single milestone by ID
+export const getMilestone = query({
+  args: {
+    milestoneId: v.id("milestones"),
+  },
+  returns: v.union(milestoneReturnValidator, v.null()),
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.milestoneId);
+  },
+});
+
+// Create a new milestone
+export const createMilestone = mutation({
+  args: {
+    tenderId: v.id("tenders"),
+    userId: v.string(),
+    title: v.string(),
+    dueDate: v.number(),
+    actualDate: v.optional(v.number()),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("completed"),
+      v.literal("overdue"),
+      v.literal("at-risk")
+    ),
+    responsible: v.string(),
+    evidenceLink: v.optional(v.string()),
+  },
+  returns: v.id("milestones"),
+  handler: async (ctx, args) => {
+    // Verify tender exists
+    const tender = await ctx.db.get(args.tenderId);
+    if (!tender) {
+      throw new Error("Tender not found");
+    }
+
+    // Verify user owns this tender
+    if (tender.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    return await ctx.db.insert("milestones", {
+      tenderId: args.tenderId,
+      userId: args.userId,
+      title: args.title,
+      dueDate: args.dueDate,
+      actualDate: args.actualDate,
+      status: args.status,
+      responsible: args.responsible,
+      evidenceLink: args.evidenceLink,
+    });
+  },
+});
+
+// Update a milestone
+export const updateMilestone = mutation({
+  args: {
+    milestoneId: v.id("milestones"),
+    userId: v.string(),
+    title: v.optional(v.string()),
+    dueDate: v.optional(v.number()),
+    actualDate: v.optional(v.union(v.number(), v.null())),
+    status: v.optional(
+      v.union(
+        v.literal("pending"),
+        v.literal("completed"),
+        v.literal("overdue"),
+        v.literal("at-risk")
+      )
+    ),
+    responsible: v.optional(v.string()),
+    evidenceLink: v.optional(v.union(v.string(), v.null())),
+  },
+  returns: v.id("milestones"),
+  handler: async (ctx, args) => {
+    const milestone = await ctx.db.get(args.milestoneId);
+    if (!milestone) {
+      throw new Error("Milestone not found");
+    }
+
+    // Verify user owns this milestone
+    if (milestone.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    const { milestoneId, userId, ...restArgs } = args;
+    const updateData: Record<string, any> = {};
+
+    // Only include fields that are explicitly provided
+    if (restArgs.title !== undefined) updateData.title = restArgs.title;
+    if (restArgs.dueDate !== undefined) updateData.dueDate = restArgs.dueDate;
+    if (restArgs.actualDate !== undefined)
+      updateData.actualDate = restArgs.actualDate === null ? undefined : restArgs.actualDate;
+    if (restArgs.status !== undefined) updateData.status = restArgs.status;
+    if (restArgs.responsible !== undefined) updateData.responsible = restArgs.responsible;
+    if (restArgs.evidenceLink !== undefined)
+      updateData.evidenceLink = restArgs.evidenceLink === null ? undefined : restArgs.evidenceLink;
+
+    await ctx.db.patch(milestoneId, updateData);
+
+    return milestoneId;
+  },
+});
+
+// Delete a milestone
+export const deleteMilestone = mutation({
+  args: {
+    milestoneId: v.id("milestones"),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const milestone = await ctx.db.get(args.milestoneId);
+    if (!milestone) {
+      throw new Error("Milestone not found");
+    }
+
+    // Verify user owns this milestone
+    if (milestone.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    await ctx.db.delete(args.milestoneId);
+    return null;
+  },
+});
+

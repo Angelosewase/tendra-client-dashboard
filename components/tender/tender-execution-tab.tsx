@@ -104,6 +104,7 @@ const sections: Section[] = [
         icon: CheckCircle2,
         description: "Track contract milestones",
         component: MilestonesManager,
+        props: { tenderId: undefined }, // Will be set dynamically
       },
       {
         id: "task-board",
@@ -288,8 +289,8 @@ export default function TenderExecutionTab({ tender, tenderId }: TenderExecution
               actionProps.contractReference = tender.referenceCode;
             }
 
-            // Pass tenderId to ExecutionRoadmap
-            if (action.id === "execution-roadmap") {
+            // Pass tenderId to ExecutionRoadmap and MilestonesManager
+            if (action.id === "execution-roadmap" || action.id === "milestones") {
               actionProps.tenderId = tenderId;
             }
 

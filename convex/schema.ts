@@ -181,5 +181,24 @@ export default defineSchema({
   })
     .index("by_tenderId", ["tenderId"])
     .index("by_tenderId_and_status", ["tenderId", "status"]),
+
+  // Milestones for tender execution tracking
+  milestones: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    title: v.string(), // Milestone title
+    dueDate: v.number(), // Due date as timestamp
+    actualDate: v.optional(v.number()), // Actual completion date as timestamp
+    status: v.union(
+      v.literal("pending"),
+      v.literal("completed"),
+      v.literal("overdue"),
+      v.literal("at-risk")
+    ), // Milestone status
+    responsible: v.string(), // Responsible person/team
+    evidenceLink: v.optional(v.string()), // Link to evidence/documentation
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_status", ["tenderId", "status"]),
 });
 
