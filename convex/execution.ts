@@ -365,3 +365,167 @@ export const deleteMilestone = mutation({
   },
 });
 
+// ==================== TASKS ====================
+
+// Validator for task return value
+const taskReturnValidator = v.object({
+  _id: v.id("tasks"),
+  _creationTime: v.number(),
+  tenderId: v.id("tenders"),
+  userId: v.string(),
+  title: v.string(),
+  column: v.string(),
+  assignedTo: v.string(),
+  priority: v.union(
+    v.literal("low"),
+    v.literal("medium"),
+    v.literal("high"),
+    v.literal("critical")
+  ),
+  dueDate: v.number(),
+  notes: v.optional(v.string()),
+});
+
+// Get all tasks for a tender
+export const getTasksByTender = query({
+  args: {
+    tenderId: v.id("tenders"),
+  },
+  returns: v.array(taskReturnValidator),
+  handler: async (ctx, args) => {
+    const tasks = await ctx.db
+      .query("tasks")
+      .withIndex("by_tenderId", (q) => q.eq("tenderId", args.tenderId))
+      .order("desc")
+      .collect();
+
+    return tasks;
+  },
+});
+
+// Get a single task by ID
+export const getTask = query({
+  args: {
+    taskId: v.id("tasks"),
+  },
+  returns: v.union(taskReturnValidator, v.null()),
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.taskId);
+  },
+});
+
+// Create a new task
+export const createTask = mutation({
+  args: {
+    tenderId: v.id("tenders"),
+    userId: v.string(),
+    title: v.string(),
+    column: v.string(),
+    assignedTo: v.string(),
+    priority: v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high"),
+      v.literal("critical")
+    ),
+    dueDate: v.number(),
+    notes: v.optional(v.string()),
+  },
+  returns: v.id("tasks"),
+  handler: async (ctx, args) => {
+    // Verify tender exists
+    const tender = await ctx.db.get(args.tenderId);
+    if (!tender) {
+      throw new Error("Tender not found");
+    }
+
+    // Verify user owns this tender
+    if (tender.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    return await ctx.db.insert("tasks", {
+      tenderId: args.tenderId,
+      userId: args.userId,
+      title: args.title,
+      column: args.column,
+      assignedTo: args.assignedTo,
+      priority: args.priority,
+      dueDate: args.dueDate,
+      notes: args.notes,
+    });
+  },
+});
+
+// Update a task
+export const updateTask = mutation({
+  args: {
+    taskId: v.id("tasks"),
+    userId: v.string(),
+    title: v.optional(v.string()),
+    column: v.optional(v.string()),
+    assignedTo: v.optional(v.string()),
+    priority: v.optional(
+      v.union(
+        v.literal("low"),
+        v.literal("medium"),
+        v.literal("high"),
+        v.literal("critical")
+      )
+    ),
+    dueDate: v.optional(v.number()),
+    notes: v.optional(v.union(v.string(), v.null())),
+  },
+  returns: v.id("tasks"),
+  handler: async (ctx, args) => {
+    const task = await ctx.db.get(args.taskId);
+    if (!task) {
+      throw new Error("Task not found");
+    }
+
+    // Verify user owns this task
+    if (task.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    const { taskId, userId, ...restArgs } = args;
+    const updateData: Record<string, any> = {};
+
+    // Only include fields that are explicitly provided
+    if (restArgs.title !== undefined) updateData.title = restArgs.title;
+    if (restArgs.column !== undefined) updateData.column = restArgs.column;
+    if (restArgs.assignedTo !== undefined) updateData.assignedTo = restArgs.assignedTo;
+    if (restArgs.priority !== undefined) updateData.priority = restArgs.priority;
+    if (restArgs.dueDate !== undefined) updateData.dueDate = restArgs.dueDate;
+    if (restArgs.notes !== undefined)
+      updateData.notes = restArgs.notes === null ? undefined : restArgs.notes;
+
+    await ctx.db.patch(taskId, updateData);
+
+    return taskId;
+  },
+});
+
+// Delete a task
+export const deleteTask = mutation({
+  args: {
+    taskId: v.id("tasks"),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const task = await ctx.db.get(args.taskId);
+    if (!task) {
+      throw new Error("Task not found");
+    }
+
+    // Verify user owns this task
+    if (task.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    await ctx.db.delete(args.taskId);
+    return null;
+  },
+});
+

@@ -112,6 +112,7 @@ const sections: Section[] = [
         icon: ClipboardList,
         description: "Manage operational tasks",
         component: TaskBoard,
+        props: { tenderId: undefined }, // Will be set dynamically
       },
     ],
   },
@@ -289,8 +290,8 @@ export default function TenderExecutionTab({ tender, tenderId }: TenderExecution
               actionProps.contractReference = tender.referenceCode;
             }
 
-            // Pass tenderId to ExecutionRoadmap and MilestonesManager
-            if (action.id === "execution-roadmap" || action.id === "milestones") {
+            // Pass tenderId to ExecutionRoadmap, MilestonesManager, and TaskBoard
+            if (action.id === "execution-roadmap" || action.id === "milestones" || action.id === "task-board") {
               actionProps.tenderId = tenderId;
             }
 

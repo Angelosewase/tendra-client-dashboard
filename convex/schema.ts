@@ -200,5 +200,24 @@ export default defineSchema({
   })
     .index("by_tenderId", ["tenderId"])
     .index("by_tenderId_and_status", ["tenderId", "status"]),
+
+  // Tasks for tender execution task board
+  tasks: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    title: v.string(), // Task title
+    column: v.string(), // Kanban column/status: todo, in-progress, review, done
+    assignedTo: v.string(), // Assigned person/team
+    priority: v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high"),
+      v.literal("critical")
+    ), // Task priority
+    dueDate: v.number(), // Due date as timestamp
+    notes: v.optional(v.string()), // Task notes
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_column", ["tenderId", "column"]),
 });
 
