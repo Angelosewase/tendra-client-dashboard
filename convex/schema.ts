@@ -260,5 +260,46 @@ export default defineSchema({
   })
     .index("by_tenderId", ["tenderId"])
     .index("by_tenderId_and_status", ["tenderId", "status"]),
+
+  // Issues and Risks for tender execution tracking
+  issuesRisks: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    title: v.string(), // Issue/Risk title
+    type: v.union(v.literal("issue"), v.literal("risk")), // Issue or Risk
+    severity: v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high"),
+      v.literal("critical")
+    ), // Severity level
+    owner: v.string(), // Owner/responsible person
+    mitigation: v.optional(v.string()), // Mitigation strategy
+    status: v.union(
+      v.literal("open"),
+      v.literal("mitigated"),
+      v.literal("resolved"),
+      v.literal("closed")
+    ), // Status
+    score: v.optional(v.number()), // Severity score (0-10)
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_type", ["tenderId", "type"])
+    .index("by_tenderId_and_status", ["tenderId", "status"])
+    .index("by_tenderId_and_severity", ["tenderId", "severity"]),
+
+  // Client Contacts for tender execution client communication
+  clientContacts: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    name: v.string(), // Contact person name
+    role: v.string(), // Contact role/position
+    email: v.optional(v.string()), // Contact email
+    phone: v.optional(v.string()), // Contact phone number
+    lastInteraction: v.number(), // Last interaction date as timestamp
+    pendingRequirements: v.optional(v.array(v.string())), // Array of pending requirements
+    pendingDeadline: v.optional(v.number()), // Pending deadline as timestamp
+  })
+    .index("by_tenderId", ["tenderId"]),
 });
 

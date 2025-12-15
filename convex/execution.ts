@@ -874,3 +874,348 @@ export const deleteDeliverable = mutation({
   },
 });
 
+// ==================== CLIENT CONTACTS ====================
+
+// Validator for client contact return value
+const clientContactReturnValidator = v.object({
+  _id: v.id("clientContacts"),
+  _creationTime: v.number(),
+  tenderId: v.id("tenders"),
+  userId: v.string(),
+  name: v.string(),
+  role: v.string(),
+  email: v.optional(v.string()),
+  phone: v.optional(v.string()),
+  lastInteraction: v.number(),
+  pendingRequirements: v.optional(v.array(v.string())),
+  pendingDeadline: v.optional(v.number()),
+});
+
+// Get all client contacts for a tender
+export const getClientContactsByTender = query({
+  args: {
+    tenderId: v.id("tenders"),
+  },
+  returns: v.array(clientContactReturnValidator),
+  handler: async (ctx, args) => {
+    const contacts = await ctx.db
+      .query("clientContacts")
+      .withIndex("by_tenderId", (q) => q.eq("tenderId", args.tenderId))
+      .order("desc")
+      .collect();
+
+    return contacts;
+  },
+});
+
+// Get a single client contact by ID
+export const getClientContact = query({
+  args: {
+    contactId: v.id("clientContacts"),
+  },
+  returns: v.union(clientContactReturnValidator, v.null()),
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.contactId);
+  },
+});
+
+// Create a new client contact
+export const createClientContact = mutation({
+  args: {
+    tenderId: v.id("tenders"),
+    userId: v.string(),
+    name: v.string(),
+    role: v.string(),
+    email: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    lastInteraction: v.number(),
+    pendingRequirements: v.optional(v.array(v.string())),
+    pendingDeadline: v.optional(v.number()),
+  },
+  returns: v.id("clientContacts"),
+  handler: async (ctx, args) => {
+    // Verify tender exists
+    const tender = await ctx.db.get(args.tenderId);
+    if (!tender) {
+      throw new Error("Tender not found");
+    }
+
+    // Verify user owns this tender
+    if (tender.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    return await ctx.db.insert("clientContacts", {
+      tenderId: args.tenderId,
+      userId: args.userId,
+      name: args.name,
+      role: args.role,
+      email: args.email,
+      phone: args.phone,
+      lastInteraction: args.lastInteraction,
+      pendingRequirements: args.pendingRequirements,
+      pendingDeadline: args.pendingDeadline,
+    });
+  },
+});
+
+// Update a client contact
+export const updateClientContact = mutation({
+  args: {
+    contactId: v.id("clientContacts"),
+    userId: v.string(),
+    name: v.optional(v.string()),
+    role: v.optional(v.string()),
+    email: v.optional(v.union(v.string(), v.null())),
+    phone: v.optional(v.union(v.string(), v.null())),
+    lastInteraction: v.optional(v.number()),
+    pendingRequirements: v.optional(v.union(v.array(v.string()), v.null())),
+    pendingDeadline: v.optional(v.union(v.number(), v.null())),
+  },
+  returns: v.id("clientContacts"),
+  handler: async (ctx, args) => {
+    const contact = await ctx.db.get(args.contactId);
+    if (!contact) {
+      throw new Error("Contact not found");
+    }
+
+    // Verify user owns this contact
+    if (contact.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    const { contactId, userId, ...restArgs } = args;
+    const updateData: Record<string, unknown> = {};
+
+    // Only include fields that are explicitly provided
+    if (restArgs.name !== undefined) updateData.name = restArgs.name;
+    if (restArgs.role !== undefined) updateData.role = restArgs.role;
+    if (restArgs.email !== undefined)
+      updateData.email = restArgs.email === null ? undefined : restArgs.email;
+    if (restArgs.phone !== undefined)
+      updateData.phone = restArgs.phone === null ? undefined : restArgs.phone;
+    if (restArgs.lastInteraction !== undefined)
+      updateData.lastInteraction = restArgs.lastInteraction;
+    if (restArgs.pendingRequirements !== undefined)
+      updateData.pendingRequirements =
+        restArgs.pendingRequirements === null ? undefined : restArgs.pendingRequirements;
+    if (restArgs.pendingDeadline !== undefined)
+      updateData.pendingDeadline =
+        restArgs.pendingDeadline === null ? undefined : restArgs.pendingDeadline;
+
+    await ctx.db.patch(contactId, updateData);
+
+    return contactId;
+  },
+});
+
+// Delete a client contact
+export const deleteClientContact = mutation({
+  args: {
+    contactId: v.id("clientContacts"),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const contact = await ctx.db.get(args.contactId);
+    if (!contact) {
+      throw new Error("Contact not found");
+    }
+
+    // Verify user owns this contact
+    if (contact.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    await ctx.db.delete(args.contactId);
+    return null;
+  },
+});
+
+// ==================== ISSUES & RISKS ====================
+
+// Validator for issue/risk return value
+const issueRiskReturnValidator = v.object({
+  _id: v.id("issuesRisks"),
+  _creationTime: v.number(),
+  tenderId: v.id("tenders"),
+  userId: v.string(),
+  title: v.string(),
+  type: v.union(v.literal("issue"), v.literal("risk")),
+  severity: v.union(
+    v.literal("low"),
+    v.literal("medium"),
+    v.literal("high"),
+    v.literal("critical")
+  ),
+  owner: v.string(),
+  mitigation: v.optional(v.string()),
+  status: v.union(
+    v.literal("open"),
+    v.literal("mitigated"),
+    v.literal("resolved"),
+    v.literal("closed")
+  ),
+  score: v.optional(v.number()),
+});
+
+// Get all issues/risks for a tender
+export const getIssuesRisksByTender = query({
+  args: {
+    tenderId: v.id("tenders"),
+  },
+  returns: v.array(issueRiskReturnValidator),
+  handler: async (ctx, args) => {
+    const issuesRisks = await ctx.db
+      .query("issuesRisks")
+      .withIndex("by_tenderId", (q) => q.eq("tenderId", args.tenderId))
+      .order("desc")
+      .collect();
+
+    return issuesRisks;
+  },
+});
+
+// Get a single issue/risk by ID
+export const getIssueRisk = query({
+  args: {
+    issueRiskId: v.id("issuesRisks"),
+  },
+  returns: v.union(issueRiskReturnValidator, v.null()),
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.issueRiskId);
+  },
+});
+
+// Create a new issue/risk
+export const createIssueRisk = mutation({
+  args: {
+    tenderId: v.id("tenders"),
+    userId: v.string(),
+    title: v.string(),
+    type: v.union(v.literal("issue"), v.literal("risk")),
+    severity: v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high"),
+      v.literal("critical")
+    ),
+    owner: v.string(),
+    mitigation: v.optional(v.string()),
+    status: v.union(
+      v.literal("open"),
+      v.literal("mitigated"),
+      v.literal("resolved"),
+      v.literal("closed")
+    ),
+    score: v.optional(v.number()),
+  },
+  returns: v.id("issuesRisks"),
+  handler: async (ctx, args) => {
+    // Verify tender exists
+    const tender = await ctx.db.get(args.tenderId);
+    if (!tender) {
+      throw new Error("Tender not found");
+    }
+
+    // Verify user owns this tender
+    if (tender.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    return await ctx.db.insert("issuesRisks", {
+      tenderId: args.tenderId,
+      userId: args.userId,
+      title: args.title,
+      type: args.type,
+      severity: args.severity,
+      owner: args.owner,
+      mitigation: args.mitigation,
+      status: args.status,
+      score: args.score,
+    });
+  },
+});
+
+// Update an issue/risk
+export const updateIssueRisk = mutation({
+  args: {
+    issueRiskId: v.id("issuesRisks"),
+    userId: v.string(),
+    title: v.optional(v.string()),
+    type: v.optional(v.union(v.literal("issue"), v.literal("risk"))),
+    severity: v.optional(
+      v.union(
+        v.literal("low"),
+        v.literal("medium"),
+        v.literal("high"),
+        v.literal("critical")
+      )
+    ),
+    owner: v.optional(v.string()),
+    mitigation: v.optional(v.union(v.string(), v.null())),
+    status: v.optional(
+      v.union(
+        v.literal("open"),
+        v.literal("mitigated"),
+        v.literal("resolved"),
+        v.literal("closed")
+      )
+    ),
+    score: v.optional(v.union(v.number(), v.null())),
+  },
+  returns: v.id("issuesRisks"),
+  handler: async (ctx, args) => {
+    const issueRisk = await ctx.db.get(args.issueRiskId);
+    if (!issueRisk) {
+      throw new Error("Issue/Risk not found");
+    }
+
+    // Verify user owns this issue/risk
+    if (issueRisk.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    const { issueRiskId, userId, ...restArgs } = args;
+    const updateData: Record<string, unknown> = {};
+
+    // Only include fields that are explicitly provided
+    if (restArgs.title !== undefined) updateData.title = restArgs.title;
+    if (restArgs.type !== undefined) updateData.type = restArgs.type;
+    if (restArgs.severity !== undefined) updateData.severity = restArgs.severity;
+    if (restArgs.owner !== undefined) updateData.owner = restArgs.owner;
+    if (restArgs.mitigation !== undefined)
+      updateData.mitigation = restArgs.mitigation === null ? undefined : restArgs.mitigation;
+    if (restArgs.status !== undefined) updateData.status = restArgs.status;
+    if (restArgs.score !== undefined)
+      updateData.score = restArgs.score === null ? undefined : restArgs.score;
+
+    await ctx.db.patch(issueRiskId, updateData);
+
+    return issueRiskId;
+  },
+});
+
+// Delete an issue/risk
+export const deleteIssueRisk = mutation({
+  args: {
+    issueRiskId: v.id("issuesRisks"),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const issueRisk = await ctx.db.get(args.issueRiskId);
+    if (!issueRisk) {
+      throw new Error("Issue/Risk not found");
+    }
+
+    // Verify user owns this issue/risk
+    if (issueRisk.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    await ctx.db.delete(args.issueRiskId);
+    return null;
+  },
+});
+
