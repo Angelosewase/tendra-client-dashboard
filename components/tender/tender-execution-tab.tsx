@@ -290,8 +290,8 @@ export default function TenderExecutionTab({ tender, tenderId }: TenderExecution
               actionProps.contractReference = tender.referenceCode;
             }
 
-            // Pass tenderId to ExecutionRoadmap, MilestonesManager, and TaskBoard
-            if (action.id === "execution-roadmap" || action.id === "milestones" || action.id === "task-board") {
+            // Pass tenderId to ExecutionRoadmap, MilestonesManager, TaskBoard, ResourceProcurement, and DeliverablesTracker
+            if (action.id === "execution-roadmap" || action.id === "milestones" || action.id === "task-board" || action.id === "procurement" || action.id === "deliverables") {
               actionProps.tenderId = tenderId;
             }
 

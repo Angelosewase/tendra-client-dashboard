@@ -219,5 +219,46 @@ export default defineSchema({
   })
     .index("by_tenderId", ["tenderId"])
     .index("by_tenderId_and_column", ["tenderId", "column"]),
+
+  // Resources for tender execution resource procurement
+  resources: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    name: v.string(), // Resource/item name
+    quantity: v.number(), // Quantity needed
+    unit: v.string(), // Unit of measurement (bags, units, pieces, etc.)
+    vendor: v.optional(v.string()), // Vendor/supplier name
+    cost: v.optional(v.number()), // Cost amount
+    currency: v.optional(v.string()), // Currency (USD, EUR, GBP, KES, etc.)
+    expectedArrival: v.number(), // Expected arrival date as timestamp
+    status: v.union(
+      v.literal("pending"),
+      v.literal("ordered"),
+      v.literal("in-transit"),
+      v.literal("received"),
+      v.literal("delayed")
+    ), // Resource status
+    milestoneThreat: v.optional(v.string()), // ID of milestone this resource might threaten
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_status", ["tenderId", "status"]),
+
+  // Deliverables for tender execution deliverables tracking
+  deliverables: defineTable({
+    tenderId: v.id("tenders"), // Link to tender
+    userId: v.string(), // Store user ID for quick access
+    title: v.string(), // Deliverable title
+    plannedDate: v.number(), // Planned delivery date as timestamp
+    deliveredDate: v.optional(v.number()), // Actual delivery date as timestamp
+    status: v.union(
+      v.literal("pending"),
+      v.literal("delivered"),
+      v.literal("overdue"),
+      v.literal("at-risk")
+    ), // Deliverable status
+    deliveryProofLink: v.optional(v.string()), // Link to delivery proof/documentation
+  })
+    .index("by_tenderId", ["tenderId"])
+    .index("by_tenderId_and_status", ["tenderId", "status"]),
 });
 

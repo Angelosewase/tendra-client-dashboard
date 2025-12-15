@@ -529,3 +529,348 @@ export const deleteTask = mutation({
   },
 });
 
+// ==================== RESOURCES ====================
+
+// Validator for resource return value
+const resourceReturnValidator = v.object({
+  _id: v.id("resources"),
+  _creationTime: v.number(),
+  tenderId: v.id("tenders"),
+  userId: v.string(),
+  name: v.string(),
+  quantity: v.number(),
+  unit: v.string(),
+  vendor: v.optional(v.string()),
+  cost: v.optional(v.number()),
+  currency: v.optional(v.string()),
+  expectedArrival: v.number(),
+  status: v.union(
+    v.literal("pending"),
+    v.literal("ordered"),
+    v.literal("in-transit"),
+    v.literal("received"),
+    v.literal("delayed")
+  ),
+  milestoneThreat: v.optional(v.string()),
+});
+
+// Get all resources for a tender
+export const getResourcesByTender = query({
+  args: {
+    tenderId: v.id("tenders"),
+  },
+  returns: v.array(resourceReturnValidator),
+  handler: async (ctx, args) => {
+    const resources = await ctx.db
+      .query("resources")
+      .withIndex("by_tenderId", (q) => q.eq("tenderId", args.tenderId))
+      .order("desc")
+      .collect();
+
+    return resources;
+  },
+});
+
+// Get a single resource by ID
+export const getResource = query({
+  args: {
+    resourceId: v.id("resources"),
+  },
+  returns: v.union(resourceReturnValidator, v.null()),
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.resourceId);
+  },
+});
+
+// Create a new resource
+export const createResource = mutation({
+  args: {
+    tenderId: v.id("tenders"),
+    userId: v.string(),
+    name: v.string(),
+    quantity: v.number(),
+    unit: v.string(),
+    vendor: v.optional(v.string()),
+    cost: v.optional(v.number()),
+    currency: v.optional(v.string()),
+    expectedArrival: v.number(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("ordered"),
+      v.literal("in-transit"),
+      v.literal("received"),
+      v.literal("delayed")
+    ),
+    milestoneThreat: v.optional(v.string()),
+  },
+  returns: v.id("resources"),
+  handler: async (ctx, args) => {
+    // Verify tender exists
+    const tender = await ctx.db.get(args.tenderId);
+    if (!tender) {
+      throw new Error("Tender not found");
+    }
+
+    // Verify user owns this tender
+    if (tender.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    return await ctx.db.insert("resources", {
+      tenderId: args.tenderId,
+      userId: args.userId,
+      name: args.name,
+      quantity: args.quantity,
+      unit: args.unit,
+      vendor: args.vendor,
+      cost: args.cost,
+      currency: args.currency,
+      expectedArrival: args.expectedArrival,
+      status: args.status,
+      milestoneThreat: args.milestoneThreat,
+    });
+  },
+});
+
+// Update a resource
+export const updateResource = mutation({
+  args: {
+    resourceId: v.id("resources"),
+    userId: v.string(),
+    name: v.optional(v.string()),
+    quantity: v.optional(v.number()),
+    unit: v.optional(v.string()),
+    vendor: v.optional(v.union(v.string(), v.null())),
+    cost: v.optional(v.union(v.number(), v.null())),
+    currency: v.optional(v.union(v.string(), v.null())),
+    expectedArrival: v.optional(v.number()),
+    status: v.optional(
+      v.union(
+        v.literal("pending"),
+        v.literal("ordered"),
+        v.literal("in-transit"),
+        v.literal("received"),
+        v.literal("delayed")
+      )
+    ),
+    milestoneThreat: v.optional(v.union(v.string(), v.null())),
+  },
+  returns: v.id("resources"),
+  handler: async (ctx, args) => {
+    const resource = await ctx.db.get(args.resourceId);
+    if (!resource) {
+      throw new Error("Resource not found");
+    }
+
+    // Verify user owns this resource
+    if (resource.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    const { resourceId, userId, ...restArgs } = args;
+    const updateData: Record<string, unknown> = {};
+
+    // Only include fields that are explicitly provided
+    if (restArgs.name !== undefined) updateData.name = restArgs.name;
+    if (restArgs.quantity !== undefined) updateData.quantity = restArgs.quantity;
+    if (restArgs.unit !== undefined) updateData.unit = restArgs.unit;
+    if (restArgs.vendor !== undefined)
+      updateData.vendor = restArgs.vendor === null ? undefined : restArgs.vendor;
+    if (restArgs.cost !== undefined)
+      updateData.cost = restArgs.cost === null ? undefined : restArgs.cost;
+    if (restArgs.currency !== undefined)
+      updateData.currency = restArgs.currency === null ? undefined : restArgs.currency;
+    if (restArgs.expectedArrival !== undefined) updateData.expectedArrival = restArgs.expectedArrival;
+    if (restArgs.status !== undefined) updateData.status = restArgs.status;
+    if (restArgs.milestoneThreat !== undefined)
+      updateData.milestoneThreat = restArgs.milestoneThreat === null ? undefined : restArgs.milestoneThreat;
+
+    await ctx.db.patch(resourceId, updateData);
+
+    return resourceId;
+  },
+});
+
+// Delete a resource
+export const deleteResource = mutation({
+  args: {
+    resourceId: v.id("resources"),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const resource = await ctx.db.get(args.resourceId);
+    if (!resource) {
+      throw new Error("Resource not found");
+    }
+
+    // Verify user owns this resource
+    if (resource.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    await ctx.db.delete(args.resourceId);
+    return null;
+  },
+});
+
+// ==================== DELIVERABLES ====================
+
+// Validator for deliverable return value
+const deliverableReturnValidator = v.object({
+  _id: v.id("deliverables"),
+  _creationTime: v.number(),
+  tenderId: v.id("tenders"),
+  userId: v.string(),
+  title: v.string(),
+  plannedDate: v.number(),
+  deliveredDate: v.optional(v.number()),
+  status: v.union(
+    v.literal("pending"),
+    v.literal("delivered"),
+    v.literal("overdue"),
+    v.literal("at-risk")
+  ),
+  deliveryProofLink: v.optional(v.string()),
+});
+
+// Get all deliverables for a tender
+export const getDeliverablesByTender = query({
+  args: {
+    tenderId: v.id("tenders"),
+  },
+  returns: v.array(deliverableReturnValidator),
+  handler: async (ctx, args) => {
+    const deliverables = await ctx.db
+      .query("deliverables")
+      .withIndex("by_tenderId", (q) => q.eq("tenderId", args.tenderId))
+      .order("desc")
+      .collect();
+
+    return deliverables;
+  },
+});
+
+// Get a single deliverable by ID
+export const getDeliverable = query({
+  args: {
+    deliverableId: v.id("deliverables"),
+  },
+  returns: v.union(deliverableReturnValidator, v.null()),
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.deliverableId);
+  },
+});
+
+// Create a new deliverable
+export const createDeliverable = mutation({
+  args: {
+    tenderId: v.id("tenders"),
+    userId: v.string(),
+    title: v.string(),
+    plannedDate: v.number(),
+    deliveredDate: v.optional(v.number()),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("delivered"),
+      v.literal("overdue"),
+      v.literal("at-risk")
+    ),
+    deliveryProofLink: v.optional(v.string()),
+  },
+  returns: v.id("deliverables"),
+  handler: async (ctx, args) => {
+    // Verify tender exists
+    const tender = await ctx.db.get(args.tenderId);
+    if (!tender) {
+      throw new Error("Tender not found");
+    }
+
+    // Verify user owns this tender
+    if (tender.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    return await ctx.db.insert("deliverables", {
+      tenderId: args.tenderId,
+      userId: args.userId,
+      title: args.title,
+      plannedDate: args.plannedDate,
+      deliveredDate: args.deliveredDate,
+      status: args.status,
+      deliveryProofLink: args.deliveryProofLink,
+    });
+  },
+});
+
+// Update a deliverable
+export const updateDeliverable = mutation({
+  args: {
+    deliverableId: v.id("deliverables"),
+    userId: v.string(),
+    title: v.optional(v.string()),
+    plannedDate: v.optional(v.number()),
+    deliveredDate: v.optional(v.union(v.number(), v.null())),
+    status: v.optional(
+      v.union(
+        v.literal("pending"),
+        v.literal("delivered"),
+        v.literal("overdue"),
+        v.literal("at-risk")
+      )
+    ),
+    deliveryProofLink: v.optional(v.union(v.string(), v.null())),
+  },
+  returns: v.id("deliverables"),
+  handler: async (ctx, args) => {
+    const deliverable = await ctx.db.get(args.deliverableId);
+    if (!deliverable) {
+      throw new Error("Deliverable not found");
+    }
+
+    // Verify user owns this deliverable
+    if (deliverable.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    const { deliverableId, userId, ...restArgs } = args;
+    const updateData: Record<string, unknown> = {};
+
+    // Only include fields that are explicitly provided
+    if (restArgs.title !== undefined) updateData.title = restArgs.title;
+    if (restArgs.plannedDate !== undefined) updateData.plannedDate = restArgs.plannedDate;
+    if (restArgs.deliveredDate !== undefined)
+      updateData.deliveredDate = restArgs.deliveredDate === null ? undefined : restArgs.deliveredDate;
+    if (restArgs.status !== undefined) updateData.status = restArgs.status;
+    if (restArgs.deliveryProofLink !== undefined)
+      updateData.deliveryProofLink = restArgs.deliveryProofLink === null ? undefined : restArgs.deliveryProofLink;
+
+    await ctx.db.patch(deliverableId, updateData);
+
+    return deliverableId;
+  },
+});
+
+// Delete a deliverable
+export const deleteDeliverable = mutation({
+  args: {
+    deliverableId: v.id("deliverables"),
+    userId: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const deliverable = await ctx.db.get(args.deliverableId);
+    if (!deliverable) {
+      throw new Error("Deliverable not found");
+    }
+
+    // Verify user owns this deliverable
+    if (deliverable.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    await ctx.db.delete(args.deliverableId);
+    return null;
+  },
+});
+
