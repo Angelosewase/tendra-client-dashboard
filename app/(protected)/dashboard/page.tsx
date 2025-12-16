@@ -1,7 +1,7 @@
 import { WelcomeSection } from "@/components/dashboard/welcome-section";
 import { ImmediateDeadlines } from "@/components/dashboard/immediate-deadlines";
 import { TenderPipelineOverview } from "@/components/dashboard/tender-pipeline-overview";
-import { QuickActions } from "@/components/dashboard/quick-actions";
+// import { QuickActions } from "@/components/dashboard/quick-actions";
 import { TendraAIAssistant } from "@/components/ai-elements/tendra-ai-assistant";
 
 function DashboardPage() {

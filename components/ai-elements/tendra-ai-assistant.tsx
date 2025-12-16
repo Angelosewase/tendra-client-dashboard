@@ -254,7 +254,7 @@ export function TendraAIAssistant() {
             <div className="absolute inset-0 bg-foreground/10 blur-xl rounded-full" />
           </div>
           <CardTitle className="text-xl font-semibold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
-            Tendra AI Assistant
+            Tendra Agent
           </CardTitle>
         </div>
       </CardHeader>
@@ -262,7 +262,7 @@ export function TendraAIAssistant() {
         {state === "initial" && (
           <div className="space-y-3">
             <p className=" text-muted-foreground mb-2 ml-4  ">
-              Select an AI function
+              Select an action to get started
             </p>
             <div className="space-y-3 max-h-[600px]   overflow-y-auto  p-4 ">
               {aiActions.map((action, index) => {
