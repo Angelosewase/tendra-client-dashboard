@@ -1,6 +1,11 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useAuthContext } from "@/contexts/auth-context";
+import { toast } from "react-toastify";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   TableProvider,
@@ -67,39 +72,39 @@ export interface ClientContact {
 }
 
 interface ClientCommunicationProps {
-  contacts?: ClientContact[];
+  tenderId?: Id<"tenders">;
+  contacts?: ClientContact[]; // Optional prop for backward compatibility, but will be ignored if tenderId is provided
 }
 
-const defaultContacts: ClientContact[] = [
-  {
-    id: "c1",
-    name: "John Smith",
-    role: "Project Director",
-    email: "john.smith@client.com",
-    phone: "+1-234-567-8900",
-    lastInteraction: new Date(2024, 0, 15),
-    pendingRequirements: ["Approval of Q1 report"],
-    pendingDeadline: new Date(2024, 1, 1),
-  },
-  {
-    id: "c2",
-    name: "Sarah Johnson",
-    role: "Contract Manager",
-    email: "sarah.j@client.com",
-    phone: "+1-234-567-8901",
-    lastInteraction: new Date(2024, 0, 20),
-  },
-  {
-    id: "c3",
-    name: "Michael Brown",
-    role: "Technical Lead",
-    email: "m.brown@client.com",
-    phone: "+1-234-567-8902",
-    lastInteraction: new Date(2024, 0, 10),
-    pendingRequirements: ["Technical specifications clarification"],
-    pendingDeadline: new Date(2024, 0, 25),
-  },
-];
+// Helper function to transform Convex contact to component format
+const transformContact = (convexContact: {
+  _id: Id<"clientContacts">;
+  _creationTime: number;
+  tenderId: Id<"tenders">;
+  userId: string;
+  name: string;
+  role: string;
+  email?: string;
+  phone?: string;
+  lastInteraction: number;
+  pendingRequirements?: string[];
+  pendingDeadline?: number;
+}): ClientContact => {
+  return {
+    id: convexContact._id,
+    name: convexContact.name,
+    role: convexContact.role,
+    email: convexContact.email,
+    phone: convexContact.phone,
+    lastInteraction: new Date(convexContact.lastInteraction),
+    pendingRequirements: convexContact.pendingRequirements,
+    pendingDeadline: convexContact.pendingDeadline
+      ? new Date(convexContact.pendingDeadline)
+      : undefined,
+  };
+};
+
+const defaultContacts: ClientContact[] = [];
 
 const checkPendingDeadline = (contact: ClientContact) => {
   if (!contact.pendingDeadline) return null;
@@ -115,8 +120,32 @@ const checkPendingDeadline = (contact: ClientContact) => {
   return null;
 };
 
-export function ClientCommunication({ contacts: initialContacts = defaultContacts }: ClientCommunicationProps) {
-  const [contacts, setContacts] = useState<ClientContact[]>(initialContacts);
+export function ClientCommunication({
+  tenderId,
+  contacts: initialContacts = defaultContacts,
+}: ClientCommunicationProps) {
+  const { user } = useAuthContext();
+
+  // Fetch contacts from Convex if tenderId is provided
+  const convexContacts = useQuery(
+    api.execution.getClientContactsByTender,
+    tenderId ? { tenderId } : "skip"
+  );
+
+  // Transform Convex contacts to component format
+  const contactsFromConvex = useMemo(() => {
+    if (!convexContacts) return [];
+    return convexContacts.map(transformContact);
+  }, [convexContacts]);
+
+  // Use Convex data if available, otherwise fall back to initialContacts (for backward compatibility)
+  const contacts = tenderId ? contactsFromConvex : initialContacts;
+
+  // Mutations
+  const createContactMutation = useMutation(api.execution.createClientContact);
+  const updateContactMutation = useMutation(api.execution.updateClientContact);
+  const deleteContactMutation = useMutation(api.execution.deleteClientContact);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [lastInteractionStart, setLastInteractionStart] = useState<Date | undefined>();
   const [lastInteractionEnd, setLastInteractionEnd] = useState<Date | undefined>();
@@ -126,6 +155,7 @@ export function ClientCommunication({ contacts: initialContacts = defaultContact
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editingContact, setEditingContact] = useState<ClientContact | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     role: "",
@@ -212,41 +242,92 @@ export function ClientCommunication({ contacts: initialContacts = defaultContact
     setDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
-    if (deletingId) {
-      setContacts(contacts.filter((c) => c.id !== deletingId));
+  const confirmDelete = async () => {
+    if (!deletingId || !user?.id) return;
+
+    try {
+      setIsLoading(true);
+      await deleteContactMutation({
+        contactId: deletingId as Id<"clientContacts">,
+        userId: user.id,
+      });
+      toast.success("Contact deleted successfully");
       setDeleteDialogOpen(false);
       setDeletingId(null);
+    } catch (error) {
+      console.error("Error deleting contact:", error);
+      toast.error("Failed to delete contact");
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleSaveContact = () => {
+  const handleSaveContact = async () => {
     if (!formData.name || !formData.role || !formData.lastInteraction) {
-      alert("Please fill in all required fields");
+      toast.error("Please fill in all required fields");
       return;
     }
 
-    const contactData: ClientContact = {
-      id: editingContact?.id || `c${Date.now()}`,
-      name: formData.name,
-      role: formData.role,
-      email: formData.email || undefined,
-      phone: formData.phone || undefined,
-      lastInteraction: new Date(formData.lastInteraction),
-      pendingRequirements: formData.pendingRequirements
-        ? formData.pendingRequirements.split(",").map((r) => r.trim()).filter(Boolean)
-        : undefined,
-      pendingDeadline: formData.pendingDeadline ? new Date(formData.pendingDeadline) : undefined,
-    };
-
-    if (editingContact) {
-      setContacts(contacts.map((c) => (c.id === editingContact.id ? contactData : c)));
-    } else {
-      setContacts([...contacts, contactData]);
+    if (!tenderId || !user?.id) {
+      toast.error("Tender ID or user ID is missing");
+      return;
     }
 
-    setDialogOpen(false);
-    setEditingContact(null);
+    try {
+      setIsLoading(true);
+      const lastInteractionTimestamp = new Date(formData.lastInteraction).getTime();
+      const pendingDeadlineTimestamp = formData.pendingDeadline
+        ? new Date(formData.pendingDeadline).getTime()
+        : undefined;
+      const pendingRequirements = formData.pendingRequirements
+        ? formData.pendingRequirements.split(",").map((r) => r.trim()).filter(Boolean)
+        : undefined;
+
+      if (editingContact) {
+        await updateContactMutation({
+          contactId: editingContact.id as Id<"clientContacts">,
+          userId: user.id,
+          name: formData.name,
+          role: formData.role,
+          email: formData.email || null,
+          phone: formData.phone || null,
+          lastInteraction: lastInteractionTimestamp,
+          pendingRequirements: pendingRequirements || null,
+          pendingDeadline: pendingDeadlineTimestamp || null,
+        });
+        toast.success("Contact updated successfully");
+      } else {
+        await createContactMutation({
+          tenderId,
+          userId: user.id,
+          name: formData.name,
+          role: formData.role,
+          email: formData.email || undefined,
+          phone: formData.phone || undefined,
+          lastInteraction: lastInteractionTimestamp,
+          pendingRequirements,
+          pendingDeadline: pendingDeadlineTimestamp,
+        });
+        toast.success("Contact created successfully");
+      }
+
+      setDialogOpen(false);
+      setEditingContact(null);
+      setFormData({
+        name: "",
+        role: "",
+        email: "",
+        phone: "",
+        lastInteraction: "",
+        pendingRequirements: "",
+        pendingDeadline: "",
+      });
+    } catch (error) {
+      console.error("Error saving contact:", error);
+      toast.error(`Failed to ${editingContact ? "update" : "create"} contact`);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const clearAllFilters = () => {
@@ -490,11 +571,11 @@ export function ClientCommunication({ contacts: initialContacts = defaultContact
                 </div>
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setDialogOpen(false)}>
+                <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={isLoading}>
                   Cancel
                 </Button>
-                <Button onClick={handleSaveContact}>
-                  {editingContact ? "Update" : "Create"} Contact
+                <Button onClick={handleSaveContact} disabled={isLoading}>
+                  {isLoading ? "Saving..." : editingContact ? "Update" : "Create"} Contact
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -620,9 +701,15 @@ export function ClientCommunication({ contacts: initialContacts = defaultContact
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setDeletingId(null)}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Delete
+            <AlertDialogCancel onClick={() => setDeletingId(null)} disabled={isLoading}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isLoading}
+            >
+              {isLoading ? "Deleting..." : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

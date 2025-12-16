@@ -1,6 +1,11 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useAuthContext } from "@/contexts/auth-context";
+import { toast } from "react-toastify";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   TableProvider,
@@ -76,50 +81,33 @@ export interface Milestone {
 }
 
 interface MilestonesManagerProps {
-  milestones?: Milestone[];
+  tenderId?: Id<"tenders">;
+  milestones?: Milestone[]; // Optional prop for backward compatibility, but will be ignored if tenderId is provided
 }
 
-const defaultMilestones: Milestone[] = [
-  {
-    id: "m1",
-    title: "Contract Signing",
-    dueDate: new Date(2024, 0, 15),
-    actualDate: new Date(2024, 0, 12),
-    status: "completed",
-    responsible: "Legal Team",
-    evidenceLink: "/documents/contract-signed.pdf",
-  },
-  {
-    id: "m2",
-    title: "Initial Payment Received",
-    dueDate: new Date(2024, 0, 30),
-    actualDate: new Date(2024, 0, 28),
-    status: "completed",
-    responsible: "Finance Team",
-    evidenceLink: "/documents/payment-receipt.pdf",
-  },
-  {
-    id: "m3",
-    title: "Resource Mobilization Complete",
-    dueDate: new Date(2024, 1, 15),
-    status: "at-risk",
-    responsible: "Operations Manager",
-  },
-  {
-    id: "m4",
-    title: "First Deliverable Submission",
-    dueDate: new Date(2024, 2, 1),
-    status: "pending",
-    responsible: "Project Manager",
-  },
-  {
-    id: "m5",
-    title: "Mid-term Review",
-    dueDate: new Date(2024, 4, 1),
-    status: "pending",
-    responsible: "Project Manager",
-  },
-];
+// Helper function to transform Convex milestone to component format
+const transformMilestone = (convexMilestone: {
+  _id: Id<"milestones">;
+  _creationTime: number;
+  tenderId: Id<"tenders">;
+  userId: string;
+  title: string;
+  dueDate: number;
+  actualDate?: number;
+  status: "pending" | "completed" | "overdue" | "at-risk";
+  responsible: string;
+  evidenceLink?: string;
+}): Milestone => {
+  return {
+    id: convexMilestone._id,
+    title: convexMilestone.title,
+    dueDate: new Date(convexMilestone.dueDate),
+    actualDate: convexMilestone.actualDate ? new Date(convexMilestone.actualDate) : undefined,
+    status: convexMilestone.status,
+    responsible: convexMilestone.responsible,
+    evidenceLink: convexMilestone.evidenceLink,
+  };
+};
 
 const getStatusBadge = (status: Milestone["status"]) => {
   switch (status) {
@@ -163,8 +151,28 @@ const getHealthIndicator = (milestone: Milestone) => {
   return "healthy";
 };
 
-export function MilestonesManager({ milestones: initialMilestones = defaultMilestones }: MilestonesManagerProps) {
-  const [milestones, setMilestones] = useState<Milestone[]>(initialMilestones);
+export function MilestonesManager({ tenderId, milestones: initialMilestones }: MilestonesManagerProps) {
+  const { user } = useAuthContext();
+
+  // Fetch milestones from Convex if tenderId is provided
+  const convexMilestones = useQuery(
+    api.execution.getMilestonesByTender,
+    tenderId ? { tenderId } : "skip"
+  );
+
+  // Transform Convex milestones to component format
+  const milestonesFromConvex = useMemo(() => {
+    if (!convexMilestones) return [];
+    return convexMilestones.map(transformMilestone);
+  }, [convexMilestones]);
+
+  // Use Convex data if available, otherwise fall back to initialMilestones (for backward compatibility)
+  const milestones = tenderId ? milestonesFromConvex : (initialMilestones || []);
+
+  // Mutations
+  const createMilestoneMutation = useMutation(api.execution.createMilestone);
+  const updateMilestoneMutation = useMutation(api.execution.updateMilestone);
+  const deleteMilestoneMutation = useMutation(api.execution.deleteMilestone);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [dueDateStart, setDueDateStart] = useState<Date | undefined>();
@@ -259,38 +267,94 @@ export function MilestonesManager({ milestones: initialMilestones = defaultMiles
     setDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
-    if (deletingId) {
-      setMilestones(milestones.filter((m) => m.id !== deletingId));
+  const confirmDelete = async () => {
+    if (deletingId && user?.id) {
+      if (tenderId) {
+        // Use Convex mutation
+        try {
+          await deleteMilestoneMutation({
+            milestoneId: deletingId as Id<"milestones">,
+            userId: user.id,
+          });
+          toast.success("Milestone deleted successfully");
+        } catch (error) {
+          console.error("Failed to delete milestone:", error);
+          toast.error("Failed to delete milestone");
+        }
+      } else {
+        // Fallback for local state (backward compatibility)
+        // This shouldn't happen if tenderId is provided, but keeping for safety
+      }
       setDeleteDialogOpen(false);
       setDeletingId(null);
     }
   };
 
-  const handleSaveMilestone = () => {
+  const handleSaveMilestone = async () => {
     if (!formData.title || !formData.dueDate || !formData.responsible) {
-      alert("Please fill in all required fields");
+      toast.error("Please fill in all required fields");
       return;
     }
 
-    const milestoneData: Milestone = {
-      id: editingMilestone?.id || `m${Date.now()}`,
-      title: formData.title,
-      dueDate: new Date(formData.dueDate),
-      actualDate: formData.actualDate ? new Date(formData.actualDate) : undefined,
-      status: formData.status,
-      responsible: formData.responsible,
-      evidenceLink: formData.evidenceLink || undefined,
-    };
-
-    if (editingMilestone) {
-      setMilestones(milestones.map((m) => (m.id === editingMilestone.id ? milestoneData : m)));
-    } else {
-      setMilestones([...milestones, milestoneData]);
+    if (!user?.id) {
+      toast.error("User not authenticated");
+      return;
     }
 
-    setDialogOpen(false);
-    setEditingMilestone(null);
+    if (!tenderId) {
+      toast.error("Tender ID is required");
+      return;
+    }
+
+    try {
+      const dueDateTimestamp = new Date(formData.dueDate).getTime();
+      const actualDateTimestamp = formData.actualDate ? new Date(formData.actualDate).getTime() : undefined;
+
+      if (editingMilestone) {
+        // Update existing milestone
+        await updateMilestoneMutation({
+          milestoneId: editingMilestone.id as Id<"milestones">,
+          userId: user.id,
+          title: formData.title,
+          dueDate: dueDateTimestamp,
+          actualDate: actualDateTimestamp,
+          status: formData.status,
+          responsible: formData.responsible,
+          evidenceLink: formData.evidenceLink || null,
+        });
+        toast.success("Milestone updated successfully");
+      } else {
+        // Create new milestone
+        // Determine status based on due date if not explicitly set
+        let status = formData.status;
+        if (status === "pending") {
+          const daysUntilDue = differenceInDays(new Date(formData.dueDate), new Date());
+          if (isPast(new Date(formData.dueDate))) {
+            status = "overdue";
+          } else if (daysUntilDue <= 7) {
+            status = "at-risk";
+          }
+        }
+
+        await createMilestoneMutation({
+          tenderId,
+          userId: user.id,
+          title: formData.title,
+          dueDate: dueDateTimestamp,
+          actualDate: actualDateTimestamp,
+          status,
+          responsible: formData.responsible,
+          evidenceLink: formData.evidenceLink,
+        });
+        toast.success("Milestone created successfully");
+      }
+
+      setDialogOpen(false);
+      setEditingMilestone(null);
+    } catch (error) {
+      console.error("Failed to save milestone:", error);
+      toast.error("Failed to save milestone");
+    }
   };
 
   const clearAllFilters = () => {
@@ -635,7 +699,11 @@ export function MilestonesManager({ milestones: initialMilestones = defaultMiles
             )}
           </div>
 
-          {paginatedMilestones.length > 0 ? (
+          {convexMilestones === undefined && tenderId ? (
+            <div className="py-12 text-center text-sm text-muted-foreground">
+              Loading milestones...
+            </div>
+          ) : paginatedMilestones.length > 0 ? (
             <>
               <TableProvider columns={columns} data={paginatedMilestones}>
                 <TableHeader>

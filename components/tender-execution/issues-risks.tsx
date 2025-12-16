@@ -1,6 +1,11 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useAuthContext } from "@/contexts/auth-context";
+import { toast } from "react-toastify";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   TableProvider,
@@ -65,7 +70,8 @@ export interface IssueOrRisk {
 }
 
 interface IssuesRisksProps {
-  items?: IssueOrRisk[];
+  tenderId?: Id<"tenders">;
+  items?: IssueOrRisk[]; // Optional prop for backward compatibility, but will be ignored if tenderId is provided
 }
 
 const defaultItems: IssueOrRisk[] = [
@@ -155,8 +161,63 @@ const getHeatmapColor = (score?: number) => {
   return "bg-green-500";
 };
 
-export function IssuesRisks({ items: initialItems = defaultItems }: IssuesRisksProps) {
+// Helper function to transform Convex issue/risk to component format
+const transformIssueRisk = (convexIssueRisk: {
+  _id: Id<"issuesRisks">;
+  _creationTime: number;
+  tenderId: Id<"tenders">;
+  userId: string;
+  title: string;
+  type: "issue" | "risk";
+  severity: "low" | "medium" | "high" | "critical";
+  owner: string;
+  mitigation?: string;
+  status: "open" | "mitigated" | "resolved" | "closed";
+  score?: number;
+}): IssueOrRisk => {
+  return {
+    id: convexIssueRisk._id,
+    title: convexIssueRisk.title,
+    type: convexIssueRisk.type,
+    severity: convexIssueRisk.severity,
+    owner: convexIssueRisk.owner,
+    mitigation: convexIssueRisk.mitigation,
+    status: convexIssueRisk.status,
+    score: convexIssueRisk.score,
+  };
+};
+
+export function IssuesRisks({ tenderId, items: initialItems = defaultItems }: IssuesRisksProps) {
+  const { user } = useAuthContext();
+
+  // Fetch issues/risks from Convex if tenderId is provided
+  const convexIssuesRisks = useQuery(
+    api.execution.getIssuesRisksByTender,
+    tenderId ? { tenderId } : "skip"
+  );
+
+  // Transform Convex issues/risks to component format
+  const itemsFromConvex = useMemo(() => {
+    if (!convexIssuesRisks) return [];
+    return convexIssuesRisks.map(transformIssueRisk);
+  }, [convexIssuesRisks]);
+
+  // Use Convex data if available, otherwise fall back to initialItems (for backward compatibility)
   const [items, setItems] = useState<IssueOrRisk[]>(initialItems);
+
+  // Update local state when Convex data changes
+  useEffect(() => {
+    if (tenderId && itemsFromConvex) {
+      setItems(itemsFromConvex);
+    } else if (!tenderId && initialItems) {
+      setItems(initialItems);
+    }
+  }, [tenderId, itemsFromConvex, initialItems]);
+
+  // Mutations
+  const createIssueRiskMutation = useMutation(api.execution.createIssueRisk);
+  const updateIssueRiskMutation = useMutation(api.execution.updateIssueRisk);
+  const deleteIssueRiskMutation = useMutation(api.execution.deleteIssueRisk);
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [severityFilter, setSeverityFilter] = useState<string>("all");
@@ -255,39 +316,105 @@ export function IssuesRisks({ items: initialItems = defaultItems }: IssuesRisksP
     setDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
-    if (deletingId) {
+  const confirmDelete = async () => {
+    if (!deletingId) return;
+
+    if (tenderId && user?.id) {
+      // Use Convex mutation
+      try {
+        await deleteIssueRiskMutation({
+          issueRiskId: deletingId as Id<"issuesRisks">,
+          userId: user.id,
+        });
+        toast.success("Issue/Risk deleted successfully");
+        setDeleteDialogOpen(false);
+        setDeletingId(null);
+      } catch (error) {
+        console.error("Failed to delete issue/risk:", error);
+        toast.error("Failed to delete issue/risk");
+      }
+    } else {
+      // Fallback for local state (backward compatibility)
       setItems(items.filter((i) => i.id !== deletingId));
       setDeleteDialogOpen(false);
       setDeletingId(null);
     }
   };
 
-  const handleSaveItem = () => {
+  const handleSaveItem = async () => {
     if (!formData.title || !formData.owner) {
-      alert("Please fill in all required fields");
+      toast.error("Please fill in all required fields");
       return;
     }
 
-    const itemData: IssueOrRisk = {
-      id: editingItem?.id || `i${Date.now()}`,
-      title: formData.title,
-      type: formData.type,
-      severity: formData.severity,
-      owner: formData.owner,
-      mitigation: formData.mitigation || undefined,
-      status: formData.status,
-      score: formData.score ? parseFloat(formData.score) : undefined,
-    };
-
-    if (editingItem) {
-      setItems(items.map((i) => (i.id === editingItem.id ? itemData : i)));
-    } else {
-      setItems([...items, itemData]);
+    if (!user?.id) {
+      toast.error("User not authenticated");
+      return;
     }
 
-    setDialogOpen(false);
-    setEditingItem(null);
+    if (tenderId) {
+      // Use Convex mutations
+      try {
+        const scoreValue = formData.score ? parseFloat(formData.score) : undefined;
+
+        if (editingItem) {
+          // Update existing issue/risk
+          await updateIssueRiskMutation({
+            issueRiskId: editingItem.id as Id<"issuesRisks">,
+            userId: user.id,
+            title: formData.title,
+            type: formData.type,
+            severity: formData.severity,
+            owner: formData.owner,
+            mitigation: formData.mitigation || null,
+            status: formData.status,
+            score: scoreValue !== undefined ? scoreValue : null,
+          });
+          toast.success("Issue/Risk updated successfully");
+        } else {
+          // Create new issue/risk
+          await createIssueRiskMutation({
+            tenderId,
+            userId: user.id,
+            title: formData.title,
+            type: formData.type,
+            severity: formData.severity,
+            owner: formData.owner,
+            mitigation: formData.mitigation,
+            status: formData.status,
+            score: scoreValue,
+          });
+          toast.success("Issue/Risk created successfully");
+        }
+
+        setDialogOpen(false);
+        setEditingItem(null);
+      } catch (error) {
+        console.error("Failed to save issue/risk:", error);
+        toast.error("Failed to save issue/risk");
+      }
+    } else {
+      // Fallback for local state (backward compatibility)
+      const itemData: IssueOrRisk = {
+        id: editingItem?.id || `i${Date.now()}`,
+        title: formData.title,
+        type: formData.type,
+        severity: formData.severity,
+        owner: formData.owner,
+        mitigation: formData.mitigation || undefined,
+        status: formData.status,
+        score: formData.score ? parseFloat(formData.score) : undefined,
+      };
+
+      if (editingItem) {
+        setItems(items.map((i) => (i.id === editingItem.id ? itemData : i)));
+      } else {
+        setItems([...items, itemData]);
+      }
+
+      setDialogOpen(false);
+      setEditingItem(null);
+    }
   };
 
   const clearAllFilters = () => {

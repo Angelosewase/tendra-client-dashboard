@@ -11,6 +11,7 @@
 import type * as business from "../business.js";
 import type * as execution from "../execution.js";
 import type * as files from "../files.js";
+import type * as financials from "../financials.js";
 import type * as http from "../http.js";
 import type * as planning from "../planning.js";
 import type * as tenders from "../tenders.js";
@@ -25,6 +26,7 @@ declare const fullApi: ApiFromModules<{
   business: typeof business;
   execution: typeof execution;
   files: typeof files;
+  financials: typeof financials;
   http: typeof http;
   planning: typeof planning;
   tenders: typeof tenders;

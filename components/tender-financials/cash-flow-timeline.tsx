@@ -1,520 +1,380 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { TenderTabProps } from "../tender/types";
-import {
-  TrendingUp,
-  TrendingDown,
-  Calendar,
-  ArrowUp,
-  ArrowDown,
-} from "lucide-react";
+import { Plus, ArrowUpRight, ArrowDownLeft, Calendar, Loader2 } from "lucide-react";
 import { format } from "date-fns";
+import { formatCurrency, EXPENSE_CATEGORIES } from "./utils";
+import { toast } from "react-toastify";
 
 interface CashFlowEntry {
-  id: string;
-  date: string;
+  _id: Id<"cashFlowEntries">;
+  date: number;
   type: "inflow" | "outflow";
   description: string;
   amount: number;
   category?: string;
+  linkedExpenseId?: Id<"expenses">;
+  linkedPaymentId?: Id<"paymentMilestones">;
 }
 
-export function CashFlowTimeline({ tender }: TenderTabProps) {
-  // Mock data - in real app, this would come from payment status and expenses
-  const [cashFlowEntries] = useState<CashFlowEntry[]>([
-    {
-      id: "1",
-      date: new Date(2024, 0, 14).toISOString().split("T")[0],
-      type: "inflow",
-      description: "Initial Payment - Received",
-      amount: tender.value * 0.3 || 0,
-      category: "Payment",
-    },
-    {
-      id: "2",
-      date: new Date(2024, 0, 15).toISOString().split("T")[0],
-      type: "outflow",
-      description: "Construction Materials - Cement",
-      amount: 15000,
-      category: "Materials",
-    },
-    {
-      id: "3",
-      date: new Date(2024, 0, 31).toISOString().split("T")[0],
-      type: "outflow",
-      description: "Labor Payment - January",
-      amount: 8500,
-      category: "Labor",
-    },
-    {
-      id: "4",
-      date: new Date(2024, 1, 5).toISOString().split("T")[0],
-      type: "outflow",
-      description: "Equipment Rental",
-      amount: 5000,
-      category: "Logistics",
-    },
-    {
-      id: "5",
-      date: new Date(2024, 3, 10).toISOString().split("T")[0],
-      type: "inflow",
-      description: "Mid-Project Payment - Partial",
-      amount: tender.value * 0.2 || 0,
-      category: "Payment",
-    },
-  ]);
+interface CashFlowTimelineProps extends TenderTabProps {
+  tenderId?: Id<"tenders">;
+}
 
-  const formatCurrency = (amount: number) => {
-    try {
-      return new Intl.NumberFormat(undefined, {
-        style: "currency",
-        currency: tender.currency || "USD",
-        maximumFractionDigits: 0,
-      }).format(amount);
-    } catch {
-      return `${amount.toLocaleString()} ${tender.currency || "USD"}`;
-    }
-  };
+export function CashFlowTimeline({ tender, tenderId }: CashFlowTimelineProps) {
+  // Convex queries and mutations
+  const cashFlowData = useQuery(
+    api.financials.getCashFlowEntries,
+    tenderId ? { tenderId } : "skip"
+  );
+  const createCashFlowEntry = useMutation(api.financials.createCashFlowEntry);
+  const deleteCashFlowMutation = useMutation(api.financials.deleteCashFlowEntry);
 
-  // Sort entries by date
-  const sortedEntries = useMemo(() => {
-    return [...cashFlowEntries].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-    );
-  }, [cashFlowEntries]);
+  const [isAddEntryOpen, setIsAddEntryOpen] = useState(false);
+  const [newEntry, setNewEntry] = useState<Partial<CashFlowEntry>>({
+    type: "inflow",
+    date: Date.now(),
+    description: "",
+    amount: 0,
+    category: "",
+  });
+  const [isSaving, setIsSaving] = useState(false);
+
+  const currency = tender.currency || "USD";
+
+  // Transform Convex data to component format
+  const cashFlowEntries: CashFlowEntry[] = useMemo(() => {
+    if (!cashFlowData) return [];
+    return cashFlowData.map((e) => ({
+      _id: e._id,
+      date: e.date,
+      type: e.type,
+      description: e.description,
+      amount: e.amount,
+      category: e.category,
+      linkedExpenseId: e.linkedExpenseId,
+      linkedPaymentId: e.linkedPaymentId,
+    }));
+  }, [cashFlowData]);
 
   // Calculate running balance
   const entriesWithBalance = useMemo(() => {
     let runningBalance = 0;
-    return sortedEntries.map((entry) => {
+    return cashFlowEntries.map((entry) => {
       if (entry.type === "inflow") {
         runningBalance += entry.amount;
       } else {
         runningBalance -= entry.amount;
       }
-      return {
-        ...entry,
-        balance: runningBalance,
-      };
+      return { ...entry, runningBalance };
     });
-  }, [sortedEntries]);
-
-  const totalInflow = useMemo(() => {
-    return cashFlowEntries
-      .filter((e) => e.type === "inflow")
-      .reduce((sum, e) => sum + e.amount, 0);
   }, [cashFlowEntries]);
 
-  const totalOutflow = useMemo(() => {
-    return cashFlowEntries
-      .filter((e) => e.type === "outflow")
-      .reduce((sum, e) => sum + e.amount, 0);
-  }, [cashFlowEntries]);
+  const handleAddEntry = async () => {
+    if (!tenderId || !newEntry.description || !newEntry.amount) {
+      toast.warning("Please fill in all required fields");
+      return;
+    }
 
+    setIsSaving(true);
+    try {
+      await createCashFlowEntry({
+        tenderId,
+        userId: tender.id,
+        date: newEntry.date || Date.now(),
+        type: newEntry.type as "inflow" | "outflow",
+        description: newEntry.description,
+        amount: newEntry.amount,
+        category: newEntry.category || undefined,
+      });
+      toast.success("Cash flow entry added successfully");
+      setIsAddEntryOpen(false);
+      setNewEntry({
+        type: "inflow",
+        date: Date.now(),
+        description: "",
+        amount: 0,
+        category: "",
+      });
+    } catch (error) {
+      console.error("Failed to add cash flow entry:", error);
+      toast.error("Failed to add cash flow entry");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const totalInflow = cashFlowEntries
+    .filter((e) => e.type === "inflow")
+    .reduce((sum, e) => sum + e.amount, 0);
+  const totalOutflow = cashFlowEntries
+    .filter((e) => e.type === "outflow")
+    .reduce((sum, e) => sum + e.amount, 0);
   const netCashFlow = totalInflow - totalOutflow;
-  const currentBalance =
-    entriesWithBalance[entriesWithBalance.length - 1]?.balance || 0;
 
-  // Future projections (mock - in real app, this would use planned data)
-  const futureProjections = useMemo(() => {
-    const projections: CashFlowEntry[] = [];
-    const bidAmount = tender.value || 0;
-
-    // Projected inflows based on payment schedule
-    const projectedPayments = [
-      {
-        date: new Date(2024, 6, 15).toISOString().split("T")[0],
-        description: "Final Payment - Projected",
-        amount: bidAmount * 0.3,
-      },
-    ];
-
-    // Projected outflows (assuming continuation of spending pattern)
-    const avgDailyOutflow = totalOutflow / 120; // Average per day (120 days elapsed)
-    const daysRemaining = 180; // Rough estimate
-    const projectedOutflow = avgDailyOutflow * daysRemaining;
-
-    projections.push(
-      ...projectedPayments.map((p) => ({
-        id: `proj-inflow-${p.date}`,
-        ...p,
-        type: "inflow" as const,
-        category: "Payment",
-      })),
-      {
-        id: "proj-outflow-remaining",
-        date: new Date(2024, 9, 15).toISOString().split("T")[0],
-        type: "outflow" as const,
-        description: "Projected Expenses - Remaining",
-        amount: projectedOutflow,
-        category: "Projected",
-      }
+  // Loading state
+  if (tenderId && cashFlowData === undefined) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
     );
-
-    return projections;
-  }, [tender.value, totalOutflow]);
+  }
 
   return (
     <div className="space-y-6">
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="shadow-none border-none p-4 ">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="shadow-none border-none p-4">
           <CardHeader className="p-0">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
-              <ArrowUp className="h-4 w-4 text-green-600" />
+              <ArrowDownLeft className="h-4 w-4 text-green-600" />
               Total Inflow
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-2xl font-bold text-green-600">
-              {formatCurrency(totalInflow)}
-            </div>
+            <div className="text-2xl font-bold text-green-600">{formatCurrency(totalInflow, currency)}</div>
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-4 ">
+        <Card className="shadow-none border-none p-4">
           <CardHeader className="p-0">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
-              <ArrowDown className="h-4 w-4 text-red-600" />
+              <ArrowUpRight className="h-4 w-4 text-red-600" />
               Total Outflow
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-2xl font-bold text-red-600">
-              {formatCurrency(totalOutflow)}
-            </div>
+            <div className="text-2xl font-bold text-red-600">{formatCurrency(totalOutflow, currency)}</div>
           </CardContent>
         </Card>
 
-        <Card className="shadow-none border-none p-4 ">
+        <Card className="shadow-none border-none p-4">
           <CardHeader className="p-0">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
-              <TrendingUp className="h-4 w-4" />
+              <Calendar className="h-4 w-4" />
               Net Cash Flow
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div
-              className={`text-2xl font-bold ${
-                netCashFlow >= 0 ? "text-green-600" : "text-red-600"
-              }`}
-            >
-              {formatCurrency(netCashFlow)}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-none border-none p-4 ">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2 -mb-5">
-              <Calendar className="h-4 w-4" />
-              Current Balance
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div
-              className={`text-2xl font-bold ${
-                currentBalance >= 0 ? "text-green-600" : "text-red-600"
-              }`}
-            >
-              {formatCurrency(currentBalance)}
+            <div className={`text-2xl font-bold ${netCashFlow >= 0 ? "text-green-600" : "text-red-600"}`}>
+              {formatCurrency(netCashFlow, currency)}
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Cash Flow Timeline */}
-      <Card className="shadow-none border-none p-4 bg-transparent">
+      {/* Cash Flow Timeline Table */}
+      <Card className="shadow-none border-none p-0 bg-transparent">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
-            Cash Flow Timeline
-          </CardTitle>
-          <CardDescription>
-            Chronological record of cash inflows and outflows
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                Cash Flow Timeline
+              </CardTitle>
+              <CardDescription>Inflow and outflow tracking over time</CardDescription>
+            </div>
+            <Dialog open={isAddEntryOpen} onOpenChange={setIsAddEntryOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Entry
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>Add Cash Flow Entry</DialogTitle>
+                  <DialogDescription>
+                    Record a manual cash flow entry
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="entryType">Type *</Label>
+                      <Select
+                        value={newEntry.type}
+                        onValueChange={(value: "inflow" | "outflow") =>
+                          setNewEntry({ ...newEntry, type: value })
+                        }
+                      >
+                        <SelectTrigger className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="inflow">Inflow</SelectItem>
+                          <SelectItem value="outflow">Outflow</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="entryDate">Date *</Label>
+                      <Input
+                        id="entryDate"
+                        type="date"
+                        value={newEntry.date ? format(new Date(newEntry.date), "yyyy-MM-dd") : ""}
+                        onChange={(e) =>
+                          setNewEntry({ ...newEntry, date: new Date(e.target.value).getTime() })
+                        }
+                        className="mt-1"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="entryDescription">Description *</Label>
+                    <Input
+                      id="entryDescription"
+                      value={newEntry.description || ""}
+                      onChange={(e) =>
+                        setNewEntry({ ...newEntry, description: e.target.value })
+                      }
+                      className="mt-1"
+                      placeholder="e.g., Client Payment - Milestone 1"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="entryAmount">Amount *</Label>
+                      <Input
+                        id="entryAmount"
+                        type="number"
+                        value={newEntry.amount || 0}
+                        onChange={(e) =>
+                          setNewEntry({ ...newEntry, amount: Number(e.target.value) })
+                        }
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="entryCategory">Category</Label>
+                      <Select
+                        value={newEntry.category || ""}
+                        onValueChange={(value) =>
+                          setNewEntry({ ...newEntry, category: value })
+                        }
+                      >
+                        <SelectTrigger className="mt-1">
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">No Category</SelectItem>
+                          <SelectItem value="Payment">Payment</SelectItem>
+                          {EXPENSE_CATEGORIES.map((cat) => (
+                            <SelectItem key={cat} value={cat}>
+                              {cat}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsAddEntryOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleAddEntry} disabled={isSaving}>
+                    {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    {isSaving ? "Saving..." : "Add Entry"}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="space-y-6">
-            {/* Inflow Log */}
-            <div>
-              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-green-600" />
-                Inflow Log
-              </h3>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {entriesWithBalance
-                    .filter((e) => e.type === "inflow")
-                    .map((entry) => (
-                      <TableRow key={entry.id}>
-                        <TableCell>
-                          {format(new Date(entry.date), "MMM dd, yyyy")}
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          {entry.description}
-                        </TableCell>
-                        <TableCell>
-                          {entry.category && (
-                            <Badge variant="outline">{entry.category}</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right text-green-600 font-bold">
-                          {formatCurrency(entry.amount)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  {entriesWithBalance.filter((e) => e.type === "inflow")
-                    .length === 0 && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={4}
-                        className="text-center text-muted-foreground"
-                      >
-                        No inflows recorded yet
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Outflow Log */}
-            <div>
-              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <TrendingDown className="h-5 w-5 text-red-600" />
-                Outflow Log
-              </h3>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {entriesWithBalance
-                    .filter((e) => e.type === "outflow")
-                    .map((entry) => (
-                      <TableRow key={entry.id}>
-                        <TableCell>
-                          {format(new Date(entry.date), "MMM dd, yyyy")}
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          {entry.description}
-                        </TableCell>
-                        <TableCell>
-                          {entry.category && (
-                            <Badge variant="outline">{entry.category}</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right text-red-600 font-bold">
-                          {formatCurrency(entry.amount)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  {entriesWithBalance.filter((e) => e.type === "outflow")
-                    .length === 0 && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={4}
-                        className="text-center text-muted-foreground"
-                      >
-                        No outflows recorded yet
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Combined Timeline with Running Balance */}
-            <div>
-              <h3 className="text-lg font-semibold mb-4">
-                Complete Timeline with Running Balance
-              </h3>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead className="text-right">
-                      Running Balance
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {entriesWithBalance.map((entry) => (
-                    <TableRow key={entry.id}>
-                      <TableCell>
-                        {format(new Date(entry.date), "MMM dd, yyyy")}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            entry.type === "inflow" ? "default" : "destructive"
-                          }
-                          className={
-                            entry.type === "inflow"
-                              ? "bg-green-500"
-                              : "bg-red-500"
-                          }
-                        >
-                          {entry.type === "inflow" ? (
-                            <ArrowUp className="h-3 w-3 mr-1" />
-                          ) : (
-                            <ArrowDown className="h-3 w-3 mr-1" />
-                          )}
-                          {entry.type === "inflow" ? "Inflow" : "Outflow"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        {entry.description}
-                      </TableCell>
-                      <TableCell>
-                        {entry.category && (
-                          <Badge variant="outline">{entry.category}</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell
-                        className={`text-right font-bold ${
-                          entry.type === "inflow"
-                            ? "text-green-600"
-                            : "text-red-600"
-                        }`}
-                      >
-                        {entry.type === "inflow" ? "+" : "-"}
-                        {formatCurrency(entry.amount)}
-                      </TableCell>
-                      <TableCell
-                        className={`text-right font-bold ${
-                          entry.balance >= 0 ? "text-green-600" : "text-red-600"
-                        }`}
-                      >
-                        {formatCurrency(entry.balance)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Future Projections */}
-            <div className="mt-16">
-              <h3 className="text-lg font-semibold mb-4">Future Projections</h3>
-              <Card className="shadow-none border-none p-0 bg-transparent">
-                <CardHeader>
-                  <CardTitle className="text-base">
-                    Projected Cash Movements
-                  </CardTitle>
-                  <CardDescription>
-                    Based on planned vs actual cash movements
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {futureProjections.map((entry) => (
-                        <TableRow key={entry.id}>
-                          <TableCell>
-                            {format(new Date(entry.date), "MMM dd, yyyy")}
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={
-                                entry.type === "inflow"
-                                  ? "default"
-                                  : "destructive"
-                              }
-                              className={
-                                entry.type === "inflow"
-                                  ? "bg-green-500"
-                                  : "bg-orange-500"
-                              }
-                            >
-                              {entry.type === "inflow" ? (
-                                <ArrowUp className="h-3 w-3 mr-1" />
-                              ) : (
-                                <ArrowDown className="h-3 w-3 mr-1" />
-                              )}
-                              {entry.type === "inflow" ? "Inflow" : "Outflow"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="font-medium italic">
-                            {entry.description}
-                          </TableCell>
-                          <TableCell>
-                            {entry.category && (
-                              <Badge variant="outline">{entry.category}</Badge>
-                            )}
-                          </TableCell>
-                          <TableCell
-                            className={`text-right font-bold ${
-                              entry.type === "inflow"
-                                ? "text-green-600"
-                                : "text-orange-600"
-                            }`}
-                          >
-                            {entry.type === "inflow" ? "+" : "-"}
-                            {formatCurrency(entry.amount)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                      {futureProjections.length === 0 && (
-                        <TableRow>
-                          <TableCell
-                            colSpan={5}
-                            className="text-center text-muted-foreground"
-                          >
-                            No future projections available
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-right">Running Balance</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {entriesWithBalance.map((entry) => (
+                <TableRow key={entry._id}>
+                  <TableCell>{format(new Date(entry.date), "MMM dd, yyyy")}</TableCell>
+                  <TableCell className="font-medium">
+                    {entry.description}
+                    {(entry.linkedExpenseId || entry.linkedPaymentId) && (
+                      <Badge variant="outline" className="ml-2 text-xs">
+                        Linked
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {entry.category ? (
+                      <Badge variant="outline">{entry.category}</Badge>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {entry.type === "inflow" ? (
+                      <Badge variant="default" className="bg-green-500">
+                        <ArrowDownLeft className="h-3 w-3 mr-1" />
+                        Inflow
+                      </Badge>
+                    ) : (
+                      <Badge variant="destructive">
+                        <ArrowUpRight className="h-3 w-3 mr-1" />
+                        Outflow
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <span className={entry.type === "inflow" ? "text-green-600" : "text-red-600"}>
+                      {entry.type === "inflow" ? "+" : "-"}
+                      {formatCurrency(entry.amount, currency)}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right font-medium">
+                    <span className={entry.runningBalance >= 0 ? "text-green-600" : "text-red-600"}>
+                      {formatCurrency(entry.runningBalance, currency)}
+                    </span>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {entriesWithBalance.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    No cash flow entries found. Entries will appear here when you add expenses or payments.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>

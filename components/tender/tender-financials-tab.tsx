@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Id } from "@/convex/_generated/dataModel";
 import { TenderTabProps } from "./types";
 import {
   Card,
@@ -27,7 +28,6 @@ import { ExpensesTracker } from "../tender-financials/expenses-tracker";
 import { FinancialHealthDashboard } from "../tender-financials/financial-health-dashboard";
 import { PaymentStatus } from "../tender-financials/payment-status";
 import { CashFlowTimeline } from "../tender-financials/cash-flow-timeline";
-import { ProfitabilitySummary } from "../tender-financials/profitability-summary";
 
 type SectionId =
   | "overview"
@@ -104,11 +104,16 @@ const sections: Section[] = [
     icon: BarChart3,
     title: "Profitability Summary (Final)",
     subtitle: "Final revenue, cost, and profit analysis",
-    component: ProfitabilitySummary,
+    component: FinancialHealthDashboard,
+    props: { isFinalSummary: true },
   },
 ];
 
-export default function TenderFinancialsTab({ tender }: TenderTabProps) {
+interface TenderFinancialsTabProps extends TenderTabProps {
+  tenderId?: Id<"tenders">;
+}
+
+export default function TenderFinancialsTab({ tender, tenderId }: TenderFinancialsTabProps) {
   const [selectedSection, setSelectedSection] = useState<SectionId>(null);
 
   const currentSection = sections.find((s) => s.id === selectedSection);
@@ -182,7 +187,7 @@ export default function TenderFinancialsTab({ tender }: TenderTabProps) {
   // Render section content
   if (currentSection) {
     const SectionComponent = currentSection.component;
-    const sectionProps = { tender, ...(currentSection.props || {}) };
+    const sectionProps = { tender, tenderId, ...(currentSection.props || {}) };
 
     return (
       <div className="w-full">

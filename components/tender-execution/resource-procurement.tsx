@@ -1,6 +1,11 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useAuthContext } from "@/contexts/auth-context";
+import { toast } from "react-toastify";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   TableProvider,
@@ -69,57 +74,39 @@ export interface Resource {
 }
 
 interface ResourceProcurementProps {
-  resources?: Resource[];
+  tenderId?: Id<"tenders">;
+  resources?: Resource[]; // Optional prop for backward compatibility, but will be ignored if tenderId is provided
 }
 
-const defaultResources: Resource[] = [
-  {
-    id: "r1",
-    name: "Construction Materials - Cement",
-    quantity: 500,
-    unit: "bags",
-    vendor: "ABC Supplies Ltd",
-    cost: 25000,
-    currency: "USD",
-    expectedArrival: new Date(2024, 1, 15),
-    status: "ordered",
-    milestoneThreat: "m3",
-  },
-  {
-    id: "r2",
-    name: "Equipment - Excavator",
-    quantity: 2,
-    unit: "units",
-    vendor: "Heavy Machinery Co",
-    cost: 15000,
-    currency: "USD",
-    expectedArrival: new Date(2024, 1, 20),
-    status: "in-transit",
-  },
-  {
-    id: "r3",
-    name: "IT Equipment - Laptops",
-    quantity: 20,
-    unit: "units",
-    vendor: "Tech Solutions Inc",
-    cost: 30000,
-    currency: "USD",
-    expectedArrival: new Date(2024, 0, 25),
-    status: "received",
-  },
-  {
-    id: "r4",
-    name: "Office Furniture",
-    quantity: 50,
-    unit: "pieces",
-    vendor: "Furniture World",
-    cost: 12000,
-    currency: "USD",
-    expectedArrival: new Date(2024, 0, 30),
-    status: "delayed",
-    milestoneThreat: "m2",
-  },
-];
+// Helper function to transform Convex resource to component format
+const transformResource = (convexResource: {
+  _id: Id<"resources">;
+  _creationTime: number;
+  tenderId: Id<"tenders">;
+  userId: string;
+  name: string;
+  quantity: number;
+  unit: string;
+  vendor?: string;
+  cost?: number;
+  currency?: string;
+  expectedArrival: number;
+  status: "pending" | "ordered" | "in-transit" | "received" | "delayed";
+  milestoneThreat?: string;
+}): Resource => {
+  return {
+    id: convexResource._id,
+    name: convexResource.name,
+    quantity: convexResource.quantity,
+    unit: convexResource.unit,
+    vendor: convexResource.vendor,
+    cost: convexResource.cost,
+    currency: convexResource.currency,
+    expectedArrival: new Date(convexResource.expectedArrival),
+    status: convexResource.status,
+    milestoneThreat: convexResource.milestoneThreat,
+  };
+};
 
 const getStatusBadge = (status: Resource["status"]) => {
   switch (status) {
@@ -177,8 +164,29 @@ const checkThreat = (resource: Resource) => {
   return null;
 };
 
-export function ResourceProcurement({ resources: initialResources = defaultResources }: ResourceProcurementProps) {
-  const [resources, setResources] = useState<Resource[]>(initialResources);
+export function ResourceProcurement({ tenderId, resources: initialResources }: ResourceProcurementProps) {
+  const { user } = useAuthContext();
+
+  // Fetch resources from Convex if tenderId is provided
+  const convexResources = useQuery(
+    api.execution.getResourcesByTender,
+    tenderId ? { tenderId } : "skip"
+  );
+
+  // Transform Convex resources to component format
+  const resourcesFromConvex = useMemo(() => {
+    if (!convexResources) return [];
+    return convexResources.map(transformResource);
+  }, [convexResources]);
+
+  // Use Convex data if available, otherwise fall back to initialResources (for backward compatibility)
+  const resources = tenderId ? resourcesFromConvex : (initialResources || []);
+
+  // Mutations
+  const createResourceMutation = useMutation(api.execution.createResource);
+  const updateResourceMutation = useMutation(api.execution.updateResource);
+  const deleteResourceMutation = useMutation(api.execution.deleteResource);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [arrivalDateStart, setArrivalDateStart] = useState<Date | undefined>();
@@ -282,41 +290,85 @@ export function ResourceProcurement({ resources: initialResources = defaultResou
     setDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
-    if (deletingId) {
-      setResources(resources.filter((r) => r.id !== deletingId));
+  const confirmDelete = async () => {
+    if (deletingId && user?.id) {
+      if (tenderId) {
+        // Use Convex mutation
+        try {
+          await deleteResourceMutation({
+            resourceId: deletingId as Id<"resources">,
+            userId: user.id,
+          });
+          toast.success("Resource deleted successfully");
+        } catch (error) {
+          console.error("Failed to delete resource:", error);
+          toast.error("Failed to delete resource");
+        }
+      }
       setDeleteDialogOpen(false);
       setDeletingId(null);
     }
   };
 
-  const handleSaveResource = () => {
+  const handleSaveResource = async () => {
     if (!formData.name || !formData.quantity || !formData.unit || !formData.expectedArrival) {
-      alert("Please fill in all required fields");
+      toast.error("Please fill in all required fields");
       return;
     }
 
-    const resourceData: Resource = {
-      id: editingResource?.id || `r${Date.now()}`,
-      name: formData.name,
-      quantity: parseInt(formData.quantity),
-      unit: formData.unit,
-      vendor: formData.vendor || undefined,
-      cost: formData.cost ? parseFloat(formData.cost) : undefined,
-      currency: formData.currency,
-      expectedArrival: new Date(formData.expectedArrival),
-      status: formData.status,
-      milestoneThreat: formData.milestoneThreat || undefined,
-    };
-
-    if (editingResource) {
-      setResources(resources.map((r) => (r.id === editingResource.id ? resourceData : r)));
-    } else {
-      setResources([...resources, resourceData]);
+    if (!user?.id) {
+      toast.error("User not authenticated");
+      return;
     }
 
-    setDialogOpen(false);
-    setEditingResource(null);
+    if (!tenderId) {
+      toast.error("Tender ID is required");
+      return;
+    }
+
+    try {
+      const expectedArrivalTimestamp = new Date(formData.expectedArrival).getTime();
+
+      if (editingResource) {
+        // Update existing resource
+        await updateResourceMutation({
+          resourceId: editingResource.id as Id<"resources">,
+          userId: user.id,
+          name: formData.name,
+          quantity: parseInt(formData.quantity),
+          unit: formData.unit,
+          vendor: formData.vendor || null,
+          cost: formData.cost ? parseFloat(formData.cost) : null,
+          currency: formData.currency || null,
+          expectedArrival: expectedArrivalTimestamp,
+          status: formData.status,
+          milestoneThreat: formData.milestoneThreat || null,
+        });
+        toast.success("Resource updated successfully");
+      } else {
+        // Create new resource
+        await createResourceMutation({
+          tenderId,
+          userId: user.id,
+          name: formData.name,
+          quantity: parseInt(formData.quantity),
+          unit: formData.unit,
+          vendor: formData.vendor || undefined,
+          cost: formData.cost ? parseFloat(formData.cost) : undefined,
+          currency: formData.currency || undefined,
+          expectedArrival: expectedArrivalTimestamp,
+          status: formData.status,
+          milestoneThreat: formData.milestoneThreat || undefined,
+        });
+        toast.success("Resource created successfully");
+      }
+
+      setDialogOpen(false);
+      setEditingResource(null);
+    } catch (error) {
+      console.error("Failed to save resource:", error);
+      toast.error("Failed to save resource");
+    }
   };
 
   const clearAllFilters = () => {
@@ -690,7 +742,11 @@ export function ResourceProcurement({ resources: initialResources = defaultResou
             )}
           </div>
 
-          {paginatedResources.length > 0 ? (
+          {convexResources === undefined && tenderId ? (
+            <div className="py-12 text-center text-sm text-muted-foreground">
+              Loading resources...
+            </div>
+          ) : paginatedResources.length > 0 ? (
             <>
               <TableProvider columns={columns} data={paginatedResources}>
                 <TableHeader>
@@ -749,4 +805,3 @@ export function ResourceProcurement({ resources: initialResources = defaultResou
     </Card>
   );
 }
-

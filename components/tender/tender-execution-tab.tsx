@@ -104,6 +104,7 @@ const sections: Section[] = [
         icon: CheckCircle2,
         description: "Track contract milestones",
         component: MilestonesManager,
+        props: { tenderId: undefined }, // Will be set dynamically
       },
       {
         id: "task-board",
@@ -111,6 +112,7 @@ const sections: Section[] = [
         icon: ClipboardList,
         description: "Manage operational tasks",
         component: TaskBoard,
+        props: { tenderId: undefined }, // Will be set dynamically
       },
     ],
   },
@@ -160,29 +162,29 @@ const sections: Section[] = [
       },
     ],
   },
-  {
-    id: "activity",
-    label: "Activity & Close-out",
-    icon: Clock,
-    title: "Activity & Close-out",
-    subtitle: "View activity log and manage close-out process",
-    actions: [
-      {
-        id: "activity-log",
-        label: "Activity Log",
-        icon: Activity,
-        description: "View execution activity timeline",
-        component: ActivityLog,
-      },
-      {
-        id: "closeout",
-        label: "Close-out Manager",
-        icon: CheckSquare,
-        description: "Manage contract close-out",
-        component: CloseoutManager,
-      },
-    ],
-  },
+  // {
+  //   id: "activity",
+  //   label: "Activity & Close-out",
+  //   icon: Clock,
+  //   title: "Activity & Close-out",
+  //   subtitle: "View activity log and manage close-out process",
+  //   actions: [
+  //     {
+  //       id: "activity-log",
+  //       label: "Activity Log",
+  //       icon: Activity,
+  //       description: "View execution activity timeline",
+  //       component: ActivityLog,
+  //     },
+  //     {
+  //       id: "closeout",
+  //       label: "Close-out Manager",
+  //       icon: CheckSquare,
+  //       description: "Manage contract close-out",
+  //       component: CloseoutManager,
+  //     },
+  //   ],
+  // },
 ];
 
 interface TenderExecutionTabProps extends TenderTabProps {
@@ -288,8 +290,8 @@ export default function TenderExecutionTab({ tender, tenderId }: TenderExecution
               actionProps.contractReference = tender.referenceCode;
             }
 
-            // Pass tenderId to ExecutionRoadmap
-            if (action.id === "execution-roadmap") {
+            // Pass tenderId to ExecutionRoadmap, MilestonesManager, TaskBoard, ResourceProcurement, DeliverablesTracker, IssuesRisks, and ClientCommunication
+            if (action.id === "execution-roadmap" || action.id === "milestones" || action.id === "task-board" || action.id === "procurement" || action.id === "deliverables" || action.id === "issues-risks" || action.id === "client-communication") {
               actionProps.tenderId = tenderId;
             }
 

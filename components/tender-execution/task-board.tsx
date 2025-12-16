@@ -1,6 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useAuthContext } from "@/contexts/auth-context";
+import { toast } from "react-toastify";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   KanbanProvider,
@@ -40,7 +45,6 @@ import { DatePicker } from "@/components/ui/date-picker";
 import {
   Clock,
   User,
-  AlertTriangle,
   Plus,
   MoreVertical,
   Edit,
@@ -58,62 +62,39 @@ export interface Task extends Record<string, unknown> {
   assignedTo: string;
   priority: "low" | "medium" | "high" | "critical";
   dueDate: Date;
-  dependencies?: string[];
   notes?: string;
 }
 
 interface TaskBoardProps {
-  tasks?: Task[];
+  tenderId?: Id<"tenders">;
+  tasks?: Task[]; // Optional prop for backward compatibility, but will be ignored if tenderId is provided
 }
 
-const defaultTasks: Task[] = [
-  {
-    id: "t1",
-    name: "Prepare mobilization plan",
-    column: "todo",
-    title: "Prepare mobilization plan",
-    assignedTo: "John Doe",
-    priority: "high",
-    dueDate: new Date(2024, 0, 20),
-  },
-  {
-    id: "t2",
-    name: "Hire project team members",
-    column: "in-progress",
-    title: "Hire project team members",
-    assignedTo: "Jane Smith",
-    priority: "critical",
-    dueDate: new Date(2024, 0, 25),
-    dependencies: ["t1"],
-  },
-  {
-    id: "t3",
-    name: "Set up project office",
-    column: "in-progress",
-    title: "Set up project office",
-    assignedTo: "Bob Johnson",
-    priority: "medium",
-    dueDate: new Date(2024, 1, 5),
-  },
-  {
-    id: "t4",
-    name: "Procure initial materials",
-    column: "review",
-    title: "Procure initial materials",
-    assignedTo: "Alice Brown",
-    priority: "high",
-    dueDate: new Date(2024, 1, 10),
-  },
-  {
-    id: "t5",
-    name: "Complete first milestone",
-    column: "done",
-    title: "Complete first milestone",
-    assignedTo: "John Doe",
-    priority: "critical",
-    dueDate: new Date(2024, 0, 15),
-  },
-];
+// Helper function to transform Convex task to component format
+const transformTask = (convexTask: {
+  _id: Id<"tasks">;
+  _creationTime: number;
+  tenderId: Id<"tenders">;
+  userId: string;
+  title: string;
+  column: string;
+  assignedTo: string;
+  priority: "low" | "medium" | "high" | "critical";
+  dueDate: number;
+  notes?: string;
+}): Task => {
+  return {
+    id: convexTask._id,
+    name: convexTask.title,
+    column: convexTask.column,
+    title: convexTask.title,
+    assignedTo: convexTask.assignedTo,
+    priority: convexTask.priority,
+    dueDate: new Date(convexTask.dueDate),
+    notes: convexTask.notes,
+  };
+};
+
 
 const columns = [
   { id: "todo", name: "To Do" },
@@ -144,8 +125,37 @@ const getDaysUntilDue = (dueDate: Date) => {
   return { text: `Due ${format(dueDate, "MMM d")}`, isUrgent: false };
 };
 
-export function TaskBoard({ tasks: initialTasks = defaultTasks }: TaskBoardProps) {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+export function TaskBoard({ tenderId, tasks: initialTasks }: TaskBoardProps) {
+  const { user } = useAuthContext();
+
+  // Fetch tasks from Convex if tenderId is provided
+  const convexTasks = useQuery(
+    api.execution.getTasksByTender,
+    tenderId ? { tenderId } : "skip"
+  );
+
+  // Transform Convex tasks to component format
+  const tasksFromConvex = useMemo(() => {
+    if (!convexTasks) return [];
+    return convexTasks.map(transformTask);
+  }, [convexTasks]);
+
+  // Use Convex data if available, otherwise fall back to initialTasks (for backward compatibility)
+  const [tasks, setTasks] = useState<Task[]>(initialTasks || []);
+
+  // Update local state when Convex data changes
+  useEffect(() => {
+    if (tenderId && tasksFromConvex) {
+      setTasks(tasksFromConvex);
+    } else if (!tenderId && initialTasks) {
+      setTasks(initialTasks);
+    }
+  }, [tenderId, tasksFromConvex, initialTasks]);
+
+  // Mutations
+  const createTaskMutation = useMutation(api.execution.createTask);
+  const updateTaskMutation = useMutation(api.execution.updateTask);
+  const deleteTaskMutation = useMutation(api.execution.deleteTask);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -157,7 +167,6 @@ export function TaskBoard({ tasks: initialTasks = defaultTasks }: TaskBoardProps
     dueDate: undefined as Date | undefined,
     column: "todo",
     notes: "",
-    dependencies: [] as string[],
   });
 
   const handleAddTask = () => {
@@ -169,7 +178,6 @@ export function TaskBoard({ tasks: initialTasks = defaultTasks }: TaskBoardProps
       dueDate: undefined,
       column: "todo",
       notes: "",
-      dependencies: [],
     });
     setFormDialogOpen(true);
   };
@@ -183,13 +191,29 @@ export function TaskBoard({ tasks: initialTasks = defaultTasks }: TaskBoardProps
       dueDate: task.dueDate,
       column: task.column,
       notes: task.notes || "",
-      dependencies: task.dependencies || [],
     });
     setFormDialogOpen(true);
   };
 
-  const handleDeleteTask = (taskId: string) => {
-    if (confirm("Are you sure you want to delete this task?")) {
+  const handleDeleteTask = async (taskId: string) => {
+    if (!confirm("Are you sure you want to delete this task?")) {
+      return;
+    }
+
+    if (tenderId && user?.id) {
+      // Use Convex mutation
+      try {
+        await deleteTaskMutation({
+          taskId: taskId as Id<"tasks">,
+          userId: user.id,
+        });
+        toast.success("Task deleted successfully");
+      } catch (error) {
+        console.error("Failed to delete task:", error);
+        toast.error("Failed to delete task");
+      }
+    } else {
+      // Fallback for local state (backward compatibility)
       setTasks(tasks.filter((t) => t.id !== taskId));
     }
   };
@@ -199,41 +223,100 @@ export function TaskBoard({ tasks: initialTasks = defaultTasks }: TaskBoardProps
     setDetailDialogOpen(true);
   };
 
-  const handleSaveTask = () => {
+  const handleSaveTask = async () => {
     if (!formData.title || !formData.assignedTo || !formData.dueDate) {
-      alert("Please fill in all required fields");
+      toast.error("Please fill in all required fields");
       return;
     }
 
-    const taskData: Task = {
-      id: editingTask?.id || `t${Date.now()}`,
-      name: formData.title,
-      title: formData.title,
-      column: formData.column,
-      assignedTo: formData.assignedTo,
-      priority: formData.priority,
-      dueDate: formData.dueDate,
-      notes: formData.notes || undefined,
-      dependencies: formData.dependencies.length > 0 ? formData.dependencies : undefined,
-    };
-
-    if (editingTask) {
-      setTasks(tasks.map((t) => (t.id === editingTask.id ? taskData : t)));
-    } else {
-      setTasks([...tasks, taskData]);
+    if (!user?.id) {
+      toast.error("User not authenticated");
+      return;
     }
 
-    setFormDialogOpen(false);
-    setEditingTask(null);
+    if (!tenderId) {
+      toast.error("Tender ID is required");
+      return;
+    }
+
+    try {
+      const dueDateTimestamp = formData.dueDate.getTime();
+
+      if (editingTask) {
+        // Update existing task
+        await updateTaskMutation({
+          taskId: editingTask.id as Id<"tasks">,
+          userId: user.id,
+          title: formData.title,
+          column: formData.column,
+          assignedTo: formData.assignedTo,
+          priority: formData.priority,
+          dueDate: dueDateTimestamp,
+          notes: formData.notes || null,
+        });
+        toast.success("Task updated successfully");
+      } else {
+        // Create new task
+        await createTaskMutation({
+          tenderId,
+          userId: user.id,
+          title: formData.title,
+          column: formData.column,
+          assignedTo: formData.assignedTo,
+          priority: formData.priority,
+          dueDate: dueDateTimestamp,
+          notes: formData.notes,
+        });
+        toast.success("Task created successfully");
+      }
+
+      setFormDialogOpen(false);
+      setEditingTask(null);
+    } catch (error) {
+      console.error("Failed to save task:", error);
+      toast.error("Failed to save task");
+    }
   };
 
-  const handleDragEnd = (newTasks: Task[]) => {
+  const handleDragEnd = async (newTasks: Task[]) => {
+    // Update local state immediately for responsive UI
     setTasks(newTasks);
+
+    if (!tenderId || !user?.id) {
+      // Fallback for local state (backward compatibility)
+      return;
+    }
+
+    // Find tasks that changed columns
+    const changedTasks: Array<{ taskId: Id<"tasks">; newColumn: string; title: string }> = [];
+    
+    for (const newTask of newTasks) {
+      const oldTask = tasks.find((t) => t.id === newTask.id);
+      if (oldTask && oldTask.column !== newTask.column) {
+        changedTasks.push({
+          taskId: newTask.id as Id<"tasks">,
+          newColumn: newTask.column,
+          title: newTask.title,
+        });
+      }
+    }
+
+    // Update each changed task in the database
+    for (const { taskId, newColumn, title } of changedTasks) {
+      try {
+        await updateTaskMutation({
+          taskId,
+          userId: user.id,
+          column: newColumn,
+        });
+      } catch (error) {
+        console.error(`Failed to update task "${title}":`, error);
+        toast.error(`Failed to move task "${title}"`);
+        // The Convex query will automatically sync the correct state
+      }
+    }
   };
 
-  const availableTasksForDependencies = tasks.filter(
-    (t) => t.id !== editingTask?.id && t.id !== selectedTask?.id
-  );
 
   return (
     <Card className="p-0 border-none shadow-none bg-transparent">
@@ -257,7 +340,7 @@ export function TaskBoard({ tasks: initialTasks = defaultTasks }: TaskBoardProps
             }}
           >
             {(column) => (
-              <KanbanBoard key={column.id} id={`board-${column.id}`}>
+              <KanbanBoard key={column.id} id={column.id}>
                 <KanbanHeader>{column.name}</KanbanHeader>
                 <KanbanCards id={column.id}>
                   {(task) => {
@@ -340,12 +423,6 @@ export function TaskBoard({ tasks: initialTasks = defaultTasks }: TaskBoardProps
                                 {getDaysUntilDue(typedTask.dueDate).text}
                               </span>
                             </div>
-                            {typedTask.dependencies && typedTask.dependencies.length > 0 && (
-                              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                                <AlertTriangle className="h-3 w-3" />
-                                <span>{typedTask.dependencies.length} dependency(ies)</span>
-                              </div>
-                            )}
                           </div>
                         </div>
                       </KanbanCard>
@@ -372,7 +449,6 @@ export function TaskBoard({ tasks: initialTasks = defaultTasks }: TaskBoardProps
               dueDate: undefined,
               column: "todo",
               notes: "",
-              dependencies: [],
             });
           }
         }}
@@ -473,60 +549,6 @@ export function TaskBoard({ tasks: initialTasks = defaultTasks }: TaskBoardProps
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="task-dependencies">Dependencies</Label>
-              <Select
-                value=""
-                onValueChange={(value) => {
-                  if (value && !formData.dependencies.includes(value)) {
-                    setFormData({
-                      ...formData,
-                      dependencies: [...formData.dependencies, value],
-                    });
-                  }
-                }}
-              >
-                <SelectTrigger className="bg-background w-full" >
-                  <SelectValue placeholder="Select a dependency task" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableTasksForDependencies.map((task) => (
-                    <SelectItem key={task.id} value={task.id}>
-                      {task.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {formData.dependencies.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {formData.dependencies.map((depId) => {
-                    const depTask = tasks.find((t) => t.id === depId);
-                    return (
-                      <Badge
-                        key={depId}
-                        variant="secondary"
-                        className="gap-1"
-                      >
-                        {depTask?.title || depId}
-                        <button
-                          onClick={() =>
-                            setFormData({
-                              ...formData,
-                              dependencies: formData.dependencies.filter((id) => id !== depId),
-                            })
-                          }
-                          className="ml-1 rounded-full hover:bg-muted"
-                        >
-                          <span className="sr-only">Remove</span>
-                          ×
-                        </button>
-                      </Badge>
-                    );
-                  })}
-                </div>
-              )}
             </div>
 
             <div className="space-y-2">
@@ -632,25 +654,6 @@ export function TaskBoard({ tasks: initialTasks = defaultTasks }: TaskBoardProps
                     </p>
                   </div>
                 </div>
-
-                {selectedTask.dependencies && selectedTask.dependencies.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <AlertTriangle className="h-4 w-4" />
-                      <span className="font-medium">Dependencies</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedTask.dependencies.map((depId) => {
-                        const depTask = tasks.find((t) => t.id === depId);
-                        return (
-                          <Badge key={depId} variant="secondary">
-                            {depTask?.title || depId}
-                          </Badge>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
 
                 {selectedTask.notes && (
                   <div className="space-y-2">

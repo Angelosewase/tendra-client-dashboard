@@ -1,6 +1,11 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useAuthContext } from "@/contexts/auth-context";
+import { toast } from "react-toastify";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   TableProvider,
@@ -65,43 +70,31 @@ export interface Deliverable {
 }
 
 interface DeliverablesTrackerProps {
-  deliverables?: Deliverable[];
+  tenderId?: Id<"tenders">;
+  deliverables?: Deliverable[]; // Optional prop for backward compatibility, but will be ignored if tenderId is provided
 }
 
-const defaultDeliverables: Deliverable[] = [
-  {
-    id: "d1",
-    title: "Project Inception Report",
-    plannedDate: new Date(2024, 0, 30),
-    deliveredDate: new Date(2024, 0, 28),
-    status: "delivered",
-    deliveryProofLink: "/documents/inception-report.pdf",
-  },
-  {
-    id: "d2",
-    title: "Quarterly Progress Report Q1",
-    plannedDate: new Date(2024, 2, 31),
-    status: "at-risk",
-  },
-  {
-    id: "d3",
-    title: "Technical Documentation",
-    plannedDate: new Date(2024, 3, 15),
-    status: "pending",
-  },
-  {
-    id: "d4",
-    title: "Training Materials",
-    plannedDate: new Date(2024, 4, 1),
-    status: "pending",
-  },
-  {
-    id: "d5",
-    title: "Final Project Report",
-    plannedDate: new Date(2024, 6, 30),
-    status: "pending",
-  },
-];
+// Helper function to transform Convex deliverable to component format
+const transformDeliverable = (convexDeliverable: {
+  _id: Id<"deliverables">;
+  _creationTime: number;
+  tenderId: Id<"tenders">;
+  userId: string;
+  title: string;
+  plannedDate: number;
+  deliveredDate?: number;
+  status: "pending" | "delivered" | "overdue" | "at-risk";
+  deliveryProofLink?: string;
+}): Deliverable => {
+  return {
+    id: convexDeliverable._id,
+    title: convexDeliverable.title,
+    plannedDate: new Date(convexDeliverable.plannedDate),
+    deliveredDate: convexDeliverable.deliveredDate ? new Date(convexDeliverable.deliveredDate) : undefined,
+    status: convexDeliverable.status,
+    deliveryProofLink: convexDeliverable.deliveryProofLink,
+  };
+};
 
 const getStatusBadge = (status: Deliverable["status"]) => {
   switch (status) {
@@ -170,9 +163,31 @@ const compareSchedule = (deliverable: Deliverable) => {
 };
 
 export function DeliverablesTracker({
-  deliverables: initialDeliverables = defaultDeliverables,
+  tenderId,
+  deliverables: initialDeliverables,
 }: DeliverablesTrackerProps) {
-  const [deliverables, setDeliverables] = useState<Deliverable[]>(initialDeliverables);
+  const { user } = useAuthContext();
+
+  // Fetch deliverables from Convex if tenderId is provided
+  const convexDeliverables = useQuery(
+    api.execution.getDeliverablesByTender,
+    tenderId ? { tenderId } : "skip"
+  );
+
+  // Transform Convex deliverables to component format
+  const deliverablesFromConvex = useMemo(() => {
+    if (!convexDeliverables) return [];
+    return convexDeliverables.map(transformDeliverable);
+  }, [convexDeliverables]);
+
+  // Use Convex data if available, otherwise fall back to initialDeliverables (for backward compatibility)
+  const deliverables = tenderId ? deliverablesFromConvex : (initialDeliverables || []);
+
+  // Mutations
+  const createDeliverableMutation = useMutation(api.execution.createDeliverable);
+  const updateDeliverableMutation = useMutation(api.execution.updateDeliverable);
+  const deleteDeliverableMutation = useMutation(api.execution.deleteDeliverable);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [plannedDateStart, setPlannedDateStart] = useState<Date | undefined>();
@@ -263,37 +278,89 @@ export function DeliverablesTracker({
     setDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
-    if (deletingId) {
-      setDeliverables(deliverables.filter((d) => d.id !== deletingId));
+  const confirmDelete = async () => {
+    if (deletingId && user?.id) {
+      if (tenderId) {
+        // Use Convex mutation
+        try {
+          await deleteDeliverableMutation({
+            deliverableId: deletingId as Id<"deliverables">,
+            userId: user.id,
+          });
+          toast.success("Deliverable deleted successfully");
+        } catch (error) {
+          console.error("Failed to delete deliverable:", error);
+          toast.error("Failed to delete deliverable");
+        }
+      }
       setDeleteDialogOpen(false);
       setDeletingId(null);
     }
   };
 
-  const handleSaveDeliverable = () => {
+  const handleSaveDeliverable = async () => {
     if (!formData.title || !formData.plannedDate) {
-      alert("Please fill in all required fields");
+      toast.error("Please fill in all required fields");
       return;
     }
 
-    const deliverableData: Deliverable = {
-      id: editingDeliverable?.id || `d${Date.now()}`,
-      title: formData.title,
-      plannedDate: new Date(formData.plannedDate),
-      deliveredDate: formData.deliveredDate ? new Date(formData.deliveredDate) : undefined,
-      status: formData.status,
-      deliveryProofLink: formData.deliveryProofLink || undefined,
-    };
-
-    if (editingDeliverable) {
-      setDeliverables(deliverables.map((d) => (d.id === editingDeliverable.id ? deliverableData : d)));
-    } else {
-      setDeliverables([...deliverables, deliverableData]);
+    if (!user?.id) {
+      toast.error("User not authenticated");
+      return;
     }
 
-    setDialogOpen(false);
-    setEditingDeliverable(null);
+    if (!tenderId) {
+      toast.error("Tender ID is required");
+      return;
+    }
+
+    try {
+      const plannedDateTimestamp = new Date(formData.plannedDate).getTime();
+      const deliveredDateTimestamp = formData.deliveredDate ? new Date(formData.deliveredDate).getTime() : undefined;
+
+      if (editingDeliverable) {
+        // Update existing deliverable
+        await updateDeliverableMutation({
+          deliverableId: editingDeliverable.id as Id<"deliverables">,
+          userId: user.id,
+          title: formData.title,
+          plannedDate: plannedDateTimestamp,
+          deliveredDate: deliveredDateTimestamp ?? null,
+          status: formData.status,
+          deliveryProofLink: formData.deliveryProofLink || null,
+        });
+        toast.success("Deliverable updated successfully");
+      } else {
+        // Create new deliverable
+        // Determine status based on planned date if not explicitly set
+        let status = formData.status;
+        if (status === "pending") {
+          const daysUntilDue = differenceInDays(new Date(formData.plannedDate), new Date());
+          if (isPast(new Date(formData.plannedDate))) {
+            status = "overdue";
+          } else if (daysUntilDue <= 7) {
+            status = "at-risk";
+          }
+        }
+
+        await createDeliverableMutation({
+          tenderId,
+          userId: user.id,
+          title: formData.title,
+          plannedDate: plannedDateTimestamp,
+          deliveredDate: deliveredDateTimestamp,
+          status,
+          deliveryProofLink: formData.deliveryProofLink || undefined,
+        });
+        toast.success("Deliverable created successfully");
+      }
+
+      setDialogOpen(false);
+      setEditingDeliverable(null);
+    } catch (error) {
+      console.error("Failed to save deliverable:", error);
+      toast.error("Failed to save deliverable");
+    }
   };
 
   const clearAllFilters = () => {
@@ -625,7 +692,11 @@ export function DeliverablesTracker({
             )}
           </div>
 
-          {paginatedDeliverables.length > 0 ? (
+          {convexDeliverables === undefined && tenderId ? (
+            <div className="py-12 text-center text-sm text-muted-foreground">
+              Loading deliverables...
+            </div>
+          ) : paginatedDeliverables.length > 0 ? (
             <>
               <TableProvider columns={columns} data={paginatedDeliverables}>
                 <TableHeader>
