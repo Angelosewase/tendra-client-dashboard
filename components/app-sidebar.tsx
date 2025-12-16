@@ -8,7 +8,8 @@ import {
   BarChart, 
   Folder,
   LifeBuoy,
-  MessageSquare
+  MessageSquare,
+  Brain
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -42,14 +43,14 @@ const data = {
       icon: BarChart,
     },
     {
+      title: "Tendra Agent",
+      url: "/agent",
+      icon: Brain,
+    },
+    {
       title: "Business Profile",
       url: "/business-profile",
       icon: Building2,
-    },
-    {
-      title: "Settings",
-      url: "#",
-      icon: Settings2,
     },
   ],
   navSecondary: [
