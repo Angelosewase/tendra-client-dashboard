@@ -295,8 +295,8 @@ export function TendraAIAssistant() {
                         </div>
                       </div>
                       
-                      {/* Expanded description on hover */}
-                      <div className="max-h-0 overflow-hidden group-hover:max-h-48 transition-all duration-300 ease-in-out space-y-3 opacity-0 group-hover:opacity-100">
+                      {/* Expanded description */}
+                      <div className="max-h-48 overflow-hidden transition-all duration-300 ease-in-out space-y-3 opacity-100">
                         <div className="pt-2 border-t border-border/50">
                           <p className="text-xs text-muted-foreground leading-relaxed">
                             {action.description}
