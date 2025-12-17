@@ -102,6 +102,7 @@ export function useBusinessDocuments(): UseBusinessDocumentsResult {
         type: getFileType(),
         uploadedAt,
         size: sizeString,
+        externalFileId: file.externalFileId,
       };
     });
   }, [filesData]);

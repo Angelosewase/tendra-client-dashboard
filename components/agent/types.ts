@@ -29,6 +29,7 @@ export interface Document {
   type: string;
   uploadedAt: string;
   size: string;
+  externalFileId?: string;
 }
 
 export type AssistantState = "initial" | "document-selection" | "workspace" | "processing" | "complete";

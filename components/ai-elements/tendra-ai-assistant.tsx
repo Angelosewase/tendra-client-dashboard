@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,16 +17,12 @@ import {
   Folder,
   File,
   Clock,
+  AlertCircle,
 } from "lucide-react";
-import {
-  ChainOfThought,
-  ChainOfThoughtHeader,
-  ChainOfThoughtContent,
-  ChainOfThoughtStep,
-} from "@/components/ai-elements/chain-of-thought";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useBusinessDocuments } from "@/hooks/use-business-documents";
+import { useAgents } from "@/hooks/use-agents";
 
 interface AIAction {
   id: string;
@@ -75,6 +71,7 @@ interface Document {
   type: string;
   uploadedAt: string;
   size: string;
+  externalFileId?: string;
 }
 
 export function TendraAIAssistant() {
@@ -91,10 +88,17 @@ export function TendraAIAssistant() {
   const [selectedAction, setSelectedAction] = useState<AIAction | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
-  const [processingStep, setProcessingStep] = useState(0);
   const [resultId, setResultId] = useState<string | null>(null);
+  const [storedResult, setStoredResult] = useState<string | null>(null);
   const [fileSelectionMode, setFileSelectionMode] = useState<"upload" | "existing">("upload");
-  const timeoutIdsRef = useRef<NodeJS.Timeout[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const { 
+    findInsights, 
+    findInsightsFromFile, 
+    analyzeDocument, 
+    analyzeDocumentFromFile, 
+    isLoading: isProcessing 
+  } = useAgents();
 
   const handleActionSelect = (action: AIAction) => {
     setSelectedAction(action);
@@ -114,7 +118,7 @@ export function TendraAIAssistant() {
           setSelectedFile(file);
           setSelectedDocument(null);
           setState("processing");
-          startProcessing();
+          await startProcessing();
         } catch (error) {
           // Error is already handled in the hook
           return;
@@ -125,84 +129,100 @@ export function TendraAIAssistant() {
         setSelectedFile(file);
         setSelectedDocument(null);
         setState("processing");
-        startProcessing();
+        await startProcessing();
       }
     }
   };
 
-  const handleDocumentSelect = (document: Document) => {
+  const handleDocumentSelect = async (document: Document) => {
     setSelectedDocument(document);
     setSelectedFile(null);
     setState("processing");
-    startProcessing();
+    await startProcessing();
   };
 
-  const startProcessing = () => {
-    // Clear any existing timeouts first
-    clearAllTimeouts();
-    
-    // Simulate processing steps
-    setProcessingStep(0);
-    const processingSteps = getProcessingSteps();
-    const totalSteps = processingSteps.length;
+  const startProcessing = async (documentId?: string) => {
+    if (!selectedAction) return;
 
-    const steps = Array.from({ length: totalSteps }, (_, i) => ({
-      delay: (i + 1) * 800,
-      step: i + 1,
-    }));
+    setError(null);
+    try {
+      let result: string | null = null;
 
-    steps.forEach(({ delay, step }) => {
-      const timeoutId = setTimeout(() => {
-        setProcessingStep(step);
-        if (step === totalSteps) {
-          // Generate a mock result ID
-          const mockResultId = Math.random().toString(36).substring(7);
-          setResultId(mockResultId);
-          setState("complete");
-          
-          // Auto-redirect to agent page with results after a short delay
-          setTimeout(() => {
-            handleViewResults();
-          }, 1000);
+      if (selectedAction.id === "find-insights") {
+        if (selectedFile) {
+          result = await findInsightsFromFile({
+            file: selectedFile,
+            focusAreas: ["budget", "timeline", "requirements", "risks"],
+          });
+        } else if (selectedDocument?.externalFileId) {
+          result = await findInsights({
+            fileId: selectedDocument.externalFileId,
+            focusAreas: ["budget", "timeline", "requirements", "risks"],
+          });
+        } else {
+          setError("No file selected or file ID missing");
+          return;
         }
-      }, delay);
-      timeoutIdsRef.current.push(timeoutId);
-    });
-  };
+      } else if (selectedAction.id === "analyze-document") {
+        if (selectedFile) {
+          result = await analyzeDocumentFromFile({
+            file: selectedFile,
+            analysisType: "comprehensive",
+          });
+        } else if (selectedDocument?.externalFileId) {
+          result = await analyzeDocument({
+            fileId: selectedDocument.externalFileId,
+            analysisType: "comprehensive",
+          });
+        } else {
+          setError("No file selected or file ID missing");
+          return;
+        }
+      }
 
-  const clearAllTimeouts = () => {
-    timeoutIdsRef.current.forEach((timeoutId) => {
-      clearTimeout(timeoutId);
-    });
-    timeoutIdsRef.current = [];
+      if (result) {
+        setResultId(Math.random().toString(36).substring(7));
+        setStoredResult(result);
+        setState("complete");
+        // Auto-redirect to agent page with results after a short delay
+        setTimeout(() => {
+          handleViewResults();
+        }, 1000);
+      } else {
+        setError("Analysis failed. Please try again.");
+      }
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        "An error occurred during analysis. Please try again.";
+      setError(errorMessage);
+    }
   };
 
   const handleReset = () => {
-    // Clear all pending timeouts before resetting state
-    clearAllTimeouts();
     setState("initial");
     setSelectedAction(null);
     setSelectedFile(null);
     setSelectedDocument(null);
-    setProcessingStep(0);
     setResultId(null);
+    setStoredResult(null);
+    setError(null);
     setFileSelectionMode("upload");
   };
 
-  // Cleanup effect to clear timeouts on unmount
-  useEffect(() => {
-    return () => {
-      clearAllTimeouts();
-    };
-  }, []);
+  const handleRetry = async () => {
+    setError(null);
+    await startProcessing();
+  };
 
   const handleViewResults = () => {
-    // Generate sample markdown content based on action
-    const sampleMarkdown = getSampleMarkdownContent();
+    // Use stored result or generate sample
+    const content = storedResult || "";
     
     // Build URL with results and document info
     const params = new URLSearchParams();
-    params.set("result", encodeURIComponent(sampleMarkdown));
+    params.set("result", encodeURIComponent(content));
     params.set("action", selectedAction?.id || "");
     
     if (selectedDocument) {
@@ -215,204 +235,8 @@ export function TendraAIAssistant() {
     router.push(`/agent?${params.toString()}`);
   };
 
-  const getSampleMarkdownContent = (): string => {
-    if (!selectedAction) return "";
-    
-    if (selectedAction.id === "analyze-document") {
-      return `# Document Analysis Results
 
-## Executive Summary
 
-This comprehensive analysis of the document reveals key insights and actionable recommendations.
-
-## Key Findings
-
-### Document Structure
-- **Document Type**: Tender/RFP
-- **Total Pages**: 45
-- **Sections Identified**: 8 major sections
-
-### Requirements Analysis
-- **Mandatory Requirements**: 12 identified
-- **Optional Requirements**: 6 identified
-- **Compliance Score**: 88%
-
-### Key Sections
-1. **Eligibility Criteria**
-   - Business registration required (3+ years)
-   - Minimum annual turnover: $1M
-   - Industry experience: 5+ years
-
-2. **Technical Requirements**
-   - Modern web-based solution
-   - 99.9% uptime requirement
-   - ISO 27001 security compliance
-
-3. **Financial Terms**
-   - Budget range: $500K - $750K
-   - Payment: 30% upfront, 70% on completion
-   - Project duration: 12-18 months
-
-## Gap Analysis
-
-### Strengths
-✅ Strong technical capabilities match requirements
-✅ Proven track record in similar projects
-✅ Adequate financial resources
-
-### Gaps Identified
-⚠️ Additional compliance certifications needed
-⚠️ Enhanced documentation required
-⚠️ Expanded reference portfolio recommended
-
-## Recommendations
-
-1. **Immediate Actions**:
-   - Obtain missing certifications
-   - Prepare detailed technical documentation
-   - Compile comprehensive project portfolio
-
-2. **Strategic Approach**:
-   - Emphasize unique value propositions
-   - Highlight innovation and efficiency
-   - Showcase relevant case studies
-
-## Next Steps
-
-- Review detailed requirements checklist
-- Prepare compliance documentation package
-- Initiate stakeholder engagement process
-- Schedule technical review meeting
-`;
-    }
-    
-    if (selectedAction.id === "find-insights") {
-      return `# Insights Analysis Results
-
-## Pattern Analysis
-
-### Historical Patterns Identified
-- **Similar Tenders**: 8 found in database
-- **Success Rate**: 75% for similar projects
-- **Average Budget**: $650,000
-
-### Key Insights
-
-#### Budget Patterns
-- Most successful proposals: $600K - $700K range
-- Budget allocation trends:
-  - Personnel: 55-65%
-  - Equipment: 20-30%
-  - Materials: 10-20%
-
-#### Timeline Patterns
-- Average project duration: 14 months
-- Critical success factor: Early milestone completion
-- Risk indicator: Projects over 18 months show 40% delay rate
-
-#### Scoring Criteria Insights
-Based on similar tenders, evaluators prioritize:
-1. **Technical Approach** (30% weight)
-   - Innovation and efficiency
-   - Scalability and maintainability
-   - Security and compliance
-
-2. **Team Experience** (25% weight)
-   - Relevant project portfolio
-   - Team qualifications
-   - Industry certifications
-
-3. **Value Proposition** (25% weight)
-   - Cost-effectiveness
-   - Timeline adherence
-   - Quality assurance
-
-4. **Compliance** (20% weight)
-   - Regulatory adherence
-   - Documentation completeness
-   - Risk management
-
-## Recommendations
-
-### High-Impact Actions
-1. **Emphasize Technical Innovation**: Highlight unique technical approaches
-2. **Showcase Relevant Experience**: Prioritize similar project case studies
-3. **Optimize Budget Allocation**: Align with successful proposal patterns
-4. **Strengthen Compliance**: Ensure all documentation is comprehensive
-
-### Risk Mitigation
-- Build 2-month buffer into timeline
-- Prepare contingency plans for resource gaps
-- Early engagement with key stakeholders
-
-## Competitive Analysis
-
-### Strengths vs. Competitors
-- ✅ Strong technical team
-- ✅ Proven delivery track record
-- ✅ Competitive pricing structure
-
-### Areas to Strengthen
-- Additional industry certifications
-- Enhanced risk management documentation
-- Expanded reference portfolio
-`;
-    }
-    
-    return `# Analysis Results
-
-## Summary
-
-Analysis completed successfully for ${selectedFile?.name || selectedDocument?.name || "the document"}.
-
-## Key Findings
-
-- Analysis type: ${selectedAction.name}
-- Status: Complete
-- Ready for detailed review
-
-## Next Steps
-
-1. Review detailed findings
-2. Prepare response documentation
-3. Submit proposal
-`;
-  };
-
-  const getProcessingSteps = () => {
-    if (!selectedAction) return [];
-    
-    const stepMap: Record<string, string[]> = {
-      "analyze-document": [
-        "Uploading document...",
-        "Extracting text and structure...",
-        "Identifying requirements and gaps...",
-        "Checking compliance...",
-        "Generating analysis report...",
-      ],
-      "find-insights": [
-        "Analyzing tender characteristics...",
-        "Searching historical patterns...",
-        "Matching similar tenders...",
-        "Decoding scoring criteria...",
-        "Generating insights...",
-      ],
-      "plan-resources": [
-        "Analyzing resource requirements...",
-        "Checking team capacity...",
-        "Calculating timeline...",
-        "Assessing deadline risk...",
-        "Generating plan...",
-      ],
-    };
-
-    return stepMap[selectedAction.id] || [
-      "Processing document...",
-      "Analyzing content...",
-      "Generating insights...",
-      "Finalizing results...",
-    ];
-  };
 
   return (
     <Card className=" border-none shadow-none relative overflow-hidden  p-0 h-full bg-transparent  ">
@@ -684,26 +508,44 @@ Analysis completed successfully for ${selectedFile?.name || selectedDocument?.na
               </Button>
             </div>
 
-            <ChainOfThought defaultOpen={true}>
-              <ChainOfThoughtHeader>
-                Processing Document
-              </ChainOfThoughtHeader>
-              <ChainOfThoughtContent>
-                {getProcessingSteps().map((step, index) => (
-                  <ChainOfThoughtStep
-                    key={index}
-                    label={step}
-                    status={
-                      index < processingStep
-                        ? "complete"
-                        : index === processingStep
-                        ? "active"
-                        : "pending"
-                    }
-                  />
-                ))}
-              </ChainOfThoughtContent>
-            </ChainOfThought>
+            <div className="space-y-4">
+              {error ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="text-center space-y-3 max-w-md">
+                    <AlertCircle className="h-8 w-8 text-destructive mx-auto" />
+                    <div>
+                      <p className="font-medium text-sm text-destructive mb-1">
+                        Analysis Failed
+                      </p>
+                      <p className="text-xs text-muted-foreground mb-4">
+                        {error}
+                      </p>
+                    </div>
+                    <div className="flex gap-2 justify-center">
+                      <Button onClick={handleRetry} size="sm">
+                        Try Again
+                      </Button>
+                      <Button onClick={handleReset} variant="outline" size="sm">
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center py-8">
+                  <div className="text-center space-y-3">
+                    <div className="relative">
+                      <Sparkles className="h-8 w-8 animate-pulse text-foreground/70 mx-auto" />
+                      <div className="absolute inset-0 bg-foreground/10 blur-xl rounded-full" />
+                    </div>
+                    <p className="font-medium text-sm">Analyzing...</p>
+                    <p className="text-xs text-muted-foreground">
+                      {selectedFile?.name || selectedDocument?.name}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -728,20 +570,15 @@ Analysis completed successfully for ${selectedFile?.name || selectedDocument?.na
               </Button>
             </div>
 
-            <ChainOfThought defaultOpen={true}>
-              <ChainOfThoughtHeader>
-                Processing Complete
-              </ChainOfThoughtHeader>
-              <ChainOfThoughtContent>
-                {getProcessingSteps().map((step, index) => (
-                  <ChainOfThoughtStep
-                    key={index}
-                    label={step}
-                    status="complete"
-                  />
-                ))}
-              </ChainOfThoughtContent>
-            </ChainOfThought>
+            <div className="space-y-4">
+              <div className="flex items-center justify-center py-4">
+                <div className="text-center space-y-2">
+                  <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500">
+                    Complete
+                  </Badge>
+                </div>
+              </div>
+            </div>
 
             <div className="rounded-lg border bg-muted/50 p-4 space-y-3 mt-auto">
               <div className="flex items-center gap-2">

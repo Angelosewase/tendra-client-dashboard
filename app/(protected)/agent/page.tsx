@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
@@ -20,6 +20,7 @@ import {
   type AssistantState,
 } from "@/components/agent";
 import { useBusinessDocuments } from "@/hooks/use-business-documents";
+import { useAgents } from "@/hooks/use-agents";
 
 export default function AgentPage() {
   const searchParams = useSearchParams();
@@ -36,7 +37,6 @@ export default function AgentPage() {
   const [selectedAction, setSelectedAction] = useState<AIAction | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
-  const [processingStep, setProcessingStep] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [markdownContent, setMarkdownContent] = useState<string | undefined>(undefined);
   
@@ -46,8 +46,15 @@ export default function AgentPage() {
   // Analyze Document specific state
   const [selectedAnalysisType, setSelectedAnalysisType] = useState<string>("comprehensive");
   const [customQuestions, setCustomQuestions] = useState("");
+  const [error, setError] = useState<string | null>(null);
   
-  const timeoutIdsRef = useRef<NodeJS.Timeout[]>([]);
+  const { 
+    findInsights, 
+    findInsightsFromFile, 
+    analyzeDocument, 
+    analyzeDocumentFromFile, 
+    isLoading: isProcessing 
+  } = useAgents();
 
   // Handle URL params for redirect from tendra-ai-assistant
   useEffect(() => {
@@ -152,59 +159,89 @@ export default function AgentPage() {
     );
   };
 
-  const handleStartAnalysis = () => {
+  const handleStartAnalysis = async () => {
     if (!selectedFile && !selectedDocument) return;
     setState("processing");
-    startProcessing();
+    await startProcessing();
   };
 
-  const startProcessing = () => {
-    clearAllTimeouts();
-    setProcessingStep(0);
-    const processingSteps = getProcessingSteps();
-    const totalSteps = processingSteps.length;
+  const startProcessing = async () => {
+    if (!selectedAction) return;
 
-    const steps = Array.from({ length: totalSteps }, (_, i) => ({
-      delay: (i + 1) * 800,
-      step: i + 1,
-    }));
+    setError(null);
+    try {
+      let result: string | null = null;
 
-    steps.forEach(({ delay, step }) => {
-      const timeoutId = setTimeout(() => {
-        setProcessingStep(step);
-        if (step === totalSteps) {
-          setState("complete");
+      if (selectedAction.id === "find-insights") {
+        if (selectedFile) {
+          result = await findInsightsFromFile({
+            file: selectedFile,
+            focusAreas: selectedFocusAreas as any,
+          });
+        } else if (selectedDocument?.externalFileId) {
+          result = await findInsights({
+            fileId: selectedDocument.externalFileId,
+            focusAreas: selectedFocusAreas as any,
+          });
+        } else {
+          setError("No file selected or file ID missing");
+          return;
         }
-      }, delay);
-      timeoutIdsRef.current.push(timeoutId);
-    });
-  };
+      } else if (selectedAction.id === "analyze-document") {
+        const customQuestionsArray = customQuestions
+          .split("\n")
+          .map((q) => q.trim())
+          .filter((q) => q.length > 0);
 
-  const clearAllTimeouts = () => {
-    timeoutIdsRef.current.forEach((timeoutId) => {
-      clearTimeout(timeoutId);
-    });
-    timeoutIdsRef.current = [];
+        if (selectedFile) {
+          result = await analyzeDocumentFromFile({
+            file: selectedFile,
+            analysisType: selectedAnalysisType as any,
+            customQuestions: customQuestionsArray.length > 0 ? customQuestionsArray : undefined,
+          });
+        } else if (selectedDocument?.externalFileId) {
+          result = await analyzeDocument({
+            fileId: selectedDocument.externalFileId,
+            analysisType: selectedAnalysisType as any,
+            customQuestions: customQuestionsArray.length > 0 ? customQuestionsArray : undefined,
+          });
+        } else {
+          setError("No file selected or file ID missing");
+          return;
+        }
+      }
+
+      if (result) {
+        setMarkdownContent(result);
+        setState("complete");
+      } else {
+        setError("Analysis failed. Please try again.");
+      }
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        "An error occurred during analysis. Please try again.";
+      setError(errorMessage);
+    }
   };
 
   const handleReset = () => {
-    clearAllTimeouts();
     setState("initial");
     setSelectedAction(null);
     setSelectedFile(null);
     setSelectedDocument(null);
-    setProcessingStep(0);
     setSearchQuery("");
     setSelectedFocusAreas(["budget", "timeline"]);
     setSelectedAnalysisType("comprehensive");
     setCustomQuestions("");
     setMarkdownContent(undefined);
+    setError(null);
   };
 
   const handleNewAnalysis = () => {
     setSelectedFile(null);
     setSelectedDocument(null);
-    setProcessingStep(0);
     setMarkdownContent(undefined);
     setState("workspace");
   };
@@ -216,75 +253,15 @@ export default function AgentPage() {
   };
 
   const handleCancelProcessing = () => {
-    clearAllTimeouts();
+    setError(null);
     setState("workspace");
-    setProcessingStep(0);
   };
 
-  useEffect(() => {
-    return () => {
-      clearAllTimeouts();
-    };
-  }, []);
-
-  const getProcessingSteps = () => {
-    if (!selectedAction) return [];
-
-    if (selectedAction.id === "find-insights") {
-      const steps = ["Reading document..."];
-      if (selectedFocusAreas.includes("budget")) steps.push("Analyzing budget constraints...");
-      if (selectedFocusAreas.includes("timeline")) steps.push("Extracting key deadlines...");
-      if (selectedFocusAreas.includes("risks")) steps.push("Identifying potential risks...");
-      if (selectedFocusAreas.includes("requirements")) steps.push("Scanning requirements...");
-      steps.push("Generating insights...");
-      return steps;
-    }
-
-    if (selectedAction.id === "analyze-document") {
-      const typeLabels: Record<string, string[]> = {
-        comprehensive: [
-          "Reading document...",
-          "Extracting eligibility criteria...",
-          "Analyzing technical requirements...",
-          "Evaluating financial aspects...",
-          "Checking compliance requirements...",
-          "Generating comprehensive report...",
-        ],
-        quick: [
-          "Reading document...",
-          "Extracting key points...",
-          "Generating summary...",
-        ],
-        eligibility: [
-          "Reading document...",
-          "Extracting eligibility criteria...",
-          "Checking qualifications...",
-          "Generating eligibility report...",
-        ],
-        technical: [
-          "Reading document...",
-          "Extracting technical specifications...",
-          "Analyzing requirements...",
-          "Generating technical report...",
-        ],
-        financial: [
-          "Reading document...",
-          "Extracting budget information...",
-          "Analyzing pricing requirements...",
-          "Generating financial report...",
-        ],
-        compliance: [
-          "Reading document...",
-          "Extracting compliance requirements...",
-          "Checking regulatory standards...",
-          "Generating compliance report...",
-        ],
-      };
-      return typeLabels[selectedAnalysisType] || typeLabels.comprehensive;
-    }
-
-    return ["Processing...", "Analyzing...", "Finalizing..."];
+  const handleRetry = async () => {
+    setError(null);
+    await startProcessing();
   };
+
 
   const getAnalysisTypeInfo = () => {
     return analysisTypes.find((t) => t.id === selectedAnalysisType);
@@ -404,10 +381,13 @@ export default function AgentPage() {
                 {state === "processing" && (
                   <ProcessingView
                     action={selectedAction}
-                    processingSteps={getProcessingSteps()}
-                    processingStep={processingStep}
+                    processingSteps={[]}
+                    processingStep={0}
                     documentName={documentName}
                     analysisType={getAnalysisTypeInfo()}
+                    error={error}
+                    onRetry={handleRetry}
+                    onCancel={handleCancelProcessing}
                   />
                 )}
 
