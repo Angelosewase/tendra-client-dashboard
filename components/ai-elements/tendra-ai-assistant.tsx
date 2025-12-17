@@ -26,6 +26,7 @@ import {
 } from "@/components/ai-elements/chain-of-thought";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useBusinessDocuments } from "@/hooks/use-business-documents";
 
 interface AIAction {
   id: string;
@@ -76,40 +77,9 @@ interface Document {
   size: string;
 }
 
-// Mock existing documents - replace with actual API call
-const mockDocuments: Document[] = [
-  {
-    id: "1",
-    name: "Infrastructure_Development_Proposal.pdf",
-    type: "PDF",
-    uploadedAt: "2 days ago",
-    size: "2.4 MB",
-  },
-  {
-    id: "2",
-    name: "Tender_Requirements_2024.docx",
-    type: "DOCX",
-    uploadedAt: "1 week ago",
-    size: "1.8 MB",
-  },
-  {
-    id: "3",
-    name: "Healthcare_Equipment_Supply.doc",
-    type: "DOC",
-    uploadedAt: "2 weeks ago",
-    size: "3.1 MB",
-  },
-  {
-    id: "4",
-    name: "IT_Services_Contract.pdf",
-    type: "PDF",
-    uploadedAt: "3 weeks ago",
-    size: "4.2 MB",
-  },
-];
-
 export function TendraAIAssistant() {
   const router = useRouter();
+  const { documents: businessDocuments, isLoading: isLoadingDocuments, error: documentsError } = useBusinessDocuments();
   const [state, setState] = useState<AssistantState>("initial");
   const [selectedAction, setSelectedAction] = useState<AIAction | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -417,7 +387,21 @@ export function TendraAIAssistant() {
                       Select from Existing Documents
                     </Label>
                     <div className="space-y-2 max-h-[300px] overflow-y-auto">
-                      {mockDocuments.length === 0 ? (
+                      {isLoadingDocuments ? (
+                        <div className="border border-border rounded-lg p-6 text-center">
+                          <Folder className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                          <p className="text-sm text-muted-foreground">
+                            Loading documents...
+                          </p>
+                        </div>
+                      ) : documentsError ? (
+                        <div className="border border-border rounded-lg p-6 text-center">
+                          <Folder className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                          <p className="text-sm text-muted-foreground">
+                            Failed to load documents
+                          </p>
+                        </div>
+                      ) : businessDocuments.length === 0 ? (
                         <div className="border border-border rounded-lg p-6 text-center">
                           <Folder className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
                           <p className="text-sm text-muted-foreground">
@@ -425,7 +409,7 @@ export function TendraAIAssistant() {
                           </p>
                         </div>
                       ) : (
-                        mockDocuments.map((document) => (
+                        businessDocuments.map((document) => (
                           <button
                             key={document.id}
                             onClick={() => handleDocumentSelect(document)}

@@ -14,13 +14,14 @@ import {
   aiActions,
   focusAreas,
   analysisTypes,
-  mockDocuments,
   type AIAction,
   type Document,
   type AssistantState,
 } from "@/components/agent";
+import { useBusinessDocuments } from "@/hooks/use-business-documents";
 
 export default function AgentPage() {
+  const { documents: businessDocuments, isLoading: isLoadingDocuments, error: documentsError } = useBusinessDocuments();
   const [state, setState] = useState<AssistantState>("initial");
   const [selectedAction, setSelectedAction] = useState<AIAction | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -37,7 +38,7 @@ export default function AgentPage() {
   
   const timeoutIdsRef = useRef<NodeJS.Timeout[]>([]);
 
-  const filteredDocuments = mockDocuments.filter((doc) =>
+  const filteredDocuments = businessDocuments.filter((doc) =>
     doc.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -248,6 +249,8 @@ export default function AgentPage() {
                   selectedFile={selectedFile}
                   onDocumentSelect={handleDocumentSelect}
                   uploadInputId="file-upload-selection"
+                  isLoading={isLoadingDocuments}
+                  error={documentsError}
                 />
               </div>
             </div>
@@ -280,6 +283,8 @@ export default function AgentPage() {
                 uploadInputId="file-upload-workspace"
                 compact
                 showSelectedFile
+                isLoading={isLoadingDocuments}
+                error={documentsError}
               />
             }
             rightPanelContent={

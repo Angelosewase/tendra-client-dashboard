@@ -1,7 +1,7 @@
 import React from "react";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Search, Upload } from "lucide-react";
+import { Search, Upload, Folder } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DocumentList } from "./DocumentList";
 import { Document } from "./types";
@@ -17,6 +17,8 @@ interface DocumentSelectorProps {
   uploadInputId: string;
   compact?: boolean;
   showSelectedFile?: boolean;
+  isLoading?: boolean;
+  error?: Error | null;
 }
 
 export function DocumentSelector({
@@ -30,6 +32,8 @@ export function DocumentSelector({
   uploadInputId,
   compact = false,
   showSelectedFile = false,
+  isLoading = false,
+  error = null,
 }: DocumentSelectorProps) {
   return (
     <>
@@ -73,7 +77,17 @@ export function DocumentSelector({
       </div>
 
       {/* Document List */}
-      {compact ? (
+      {isLoading ? (
+        <div className="py-12 text-center">
+          <Folder className="h-10 w-10 text-muted-foreground/50 mx-auto mb-3" />
+          <p className="text-sm text-muted-foreground">Loading documents...</p>
+        </div>
+      ) : error ? (
+        <div className="py-12 text-center">
+          <Folder className="h-10 w-10 text-muted-foreground/50 mx-auto mb-3" />
+          <p className="text-sm text-muted-foreground">Failed to load documents</p>
+        </div>
+      ) : compact ? (
         <ScrollArea className="flex-1">
           <DocumentList
             documents={documents}
