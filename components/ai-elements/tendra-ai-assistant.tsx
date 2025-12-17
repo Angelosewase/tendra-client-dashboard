@@ -59,16 +59,7 @@ const aiActions: AIAction[] = [
     iconBg: "bg-gradient-to-br from-foreground/80 to-foreground/60",
     iconColor: "text-background",
   },
-  {
-    id: "plan-resources",
-    name: "Plan Resources",
-    icon: Users,
-    subActions: ["Capacity Check", "Deadline Risk"],
-    description: "Assess your team's capacity, predict resource conflicts, and calculate deadline risks to ensure you can deliver on time.",
-    gradient: "from-muted/40 via-muted/30 to-muted/20",
-    iconBg: "bg-gradient-to-br from-foreground/80 to-foreground/60",
-    iconColor: "text-background",
-  },
+  
 ];
 
 type AssistantState =
@@ -272,7 +263,7 @@ export function TendraAIAssistant() {
                     key={action.id}
                     className={cn(
                       "w-full relative group rounded-xl border border-border/50 overflow-hidden transition-all duration-300 shadow",
-                      "hover:border-foreground/30 hover:shadow-md hover:shadow-black/5 bg-card"
+                      "border-foreground/30 shadow-md shadow-black/5 bg-card"
                     )}
                   >
                     <div className="p-4 space-y-3">
