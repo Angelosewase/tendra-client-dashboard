@@ -19,6 +19,7 @@ interface DocumentSelectorProps {
   showSelectedFile?: boolean;
   isLoading?: boolean;
   error?: Error | null;
+  isUploading?: boolean;
 }
 
 export function DocumentSelector({
@@ -34,6 +35,7 @@ export function DocumentSelector({
   showSelectedFile = false,
   isLoading = false,
   error = null,
+  isUploading = false,
 }: DocumentSelectorProps) {
   return (
     <>
@@ -73,7 +75,13 @@ export function DocumentSelector({
           className="hidden"
           accept=".pdf,.doc,.docx"
           onChange={onFileUpload}
+          disabled={isUploading}
         />
+        {isUploading && (
+          <p className="text-xs text-muted-foreground mt-2 text-center">
+            Uploading file...
+          </p>
+        )}
       </div>
 
       {/* Document List */}

@@ -79,7 +79,14 @@ interface Document {
 
 export function TendraAIAssistant() {
   const router = useRouter();
-  const { documents: businessDocuments, isLoading: isLoadingDocuments, error: documentsError } = useBusinessDocuments();
+  const { 
+    documents: businessDocuments, 
+    isLoading: isLoadingDocuments, 
+    error: documentsError,
+    uploadFile: uploadBusinessFile,
+    isUploading: isUploadingFile,
+    refetch: refetchDocuments
+  } = useBusinessDocuments();
   const [state, setState] = useState<AssistantState>("initial");
   const [selectedAction, setSelectedAction] = useState<AIAction | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -94,13 +101,32 @@ export function TendraAIAssistant() {
     setState("file-selection");
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setSelectedFile(file);
-      setSelectedDocument(null);
-      setState("processing");
-      startProcessing();
+      // In "upload" mode, upload the file to storage and Convex first
+      if (fileSelectionMode === "upload") {
+        try {
+          await uploadBusinessFile(file, "Supporting");
+          // Refetch documents to show the newly uploaded file
+          refetchDocuments();
+          // After upload, select the file for processing
+          setSelectedFile(file);
+          setSelectedDocument(null);
+          setState("processing");
+          startProcessing();
+        } catch (error) {
+          // Error is already handled in the hook
+          return;
+        }
+      } else {
+        // In "existing" mode, this shouldn't happen (user selects from list)
+        // But if it does, just select the file
+        setSelectedFile(file);
+        setSelectedDocument(null);
+        setState("processing");
+        startProcessing();
+      }
     }
   };
 
@@ -376,7 +402,13 @@ export function TendraAIAssistant() {
                         className="hidden"
                         accept=".pdf,.doc,.docx"
                         onChange={handleFileSelect}
+                        disabled={isUploadingFile}
                       />
+                      {isUploadingFile && (
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Uploading...
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}

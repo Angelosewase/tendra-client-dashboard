@@ -207,7 +207,7 @@ export const createFile = action({
     version: v.optional(v.string()),
   },
   returns: v.id("files"),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<Id<"files">> => {
     // Get business for user
     const business: {
       _id: Id<"businesses">;
@@ -220,7 +220,7 @@ export const createFile = action({
       throw new Error("Business profile not found");
     }
 
-    const fileId = await ctx.runMutation(internal.files.createFileInternal, {
+    const fileId: Id<"files"> = await ctx.runMutation(internal.files.createFileInternal, {
       tenderId: args.tenderId,
       businessId: business._id,
       userId: args.userId,
