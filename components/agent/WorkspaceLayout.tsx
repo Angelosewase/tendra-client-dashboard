@@ -38,7 +38,44 @@ export function WorkspaceLayout({
   rightPanelContent,
 }: WorkspaceLayoutProps) {
   const isProcessing = state === "processing";
+  const isComplete = state === "complete";
 
+  // Single column layout for results view
+  if (isComplete) {
+    return (
+      <div className="h-full flex flex-col">
+        {/* Header */}
+        <div className="p-4 border-b border-border/60 flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onBack}
+            className="h-9 w-9 rounded-lg"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <h3 className="font-medium">{action.name}</h3>
+            <p className="text-xs text-muted-foreground">Analysis Results</p>
+          </div>
+        </div>
+
+        {/* Document Section */}
+        <div className="border-b border-border/60 bg-card/30">
+          {leftPanelContent}
+        </div>
+
+        {/* Results Section */}
+        <div className="flex-1 overflow-hidden">
+          <ScrollArea className="h-full">
+            <div className="p-6">{rightPanelContent}</div>
+          </ScrollArea>
+        </div>
+      </div>
+    );
+  }
+
+  // Split panel layout for workspace and processing states
   return (
     <div className="h-full flex">
       {/* Left Panel - Document Selection */}

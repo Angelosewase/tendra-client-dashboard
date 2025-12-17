@@ -20,6 +20,7 @@ interface DocumentSelectorProps {
   isLoading?: boolean;
   error?: Error | null;
   isUploading?: boolean;
+  showOnlySelected?: boolean;
 }
 
 export function DocumentSelector({
@@ -36,53 +37,58 @@ export function DocumentSelector({
   isLoading = false,
   error = null,
   isUploading = false,
+  showOnlySelected = false,
 }: DocumentSelectorProps) {
   return (
     <>
-      {/* Search */}
-      <div className={compact ? "p-4 border-b border-border/60" : "mb-4"}>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search documents..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-9 h-10"
-          />
+      {/* Search - Hide when showing only selected document */}
+      {!showOnlySelected && (
+        <div className={compact ? "p-4 border-b border-border/60" : "mb-4"}>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search documents..."
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              className="pl-9 h-10"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Upload Area */}
-      <div className={compact ? "p-4 border-b border-border/60" : "mb-4"}>
-        <label
-          htmlFor={uploadInputId}
-          className={cn(
-            "flex items-center gap-3 rounded-lg border border-dashed border-border hover:border-foreground/30 hover:bg-muted/30 transition-colors cursor-pointer",
-            compact ? "p-3" : "p-4"
+      {/* Upload Area - Hide when showing only selected document */}
+      {!showOnlySelected && (
+        <div className={compact ? "p-4 border-b border-border/60" : "mb-4"}>
+          <label
+            htmlFor={uploadInputId}
+            className={cn(
+              "flex items-center gap-3 rounded-lg border border-dashed border-border hover:border-foreground/30 hover:bg-muted/30 transition-colors cursor-pointer",
+              compact ? "p-3" : "p-4"
+            )}
+          >
+            <div className={cn("rounded-lg bg-muted flex items-center justify-center", compact ? "w-10 h-10" : "w-12 h-12")}>
+              <Upload className={cn("text-muted-foreground", compact ? "h-5 w-5" : "h-6 w-6")} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium">Upload new file</p>
+              <p className="text-xs text-muted-foreground">PDF, DOC, DOCX up to 10MB</p>
+            </div>
+          </label>
+          <input
+            id={uploadInputId}
+            type="file"
+            className="hidden"
+            accept=".pdf,.doc,.docx"
+            onChange={onFileUpload}
+            disabled={isUploading}
+          />
+          {isUploading && (
+            <p className="text-xs text-muted-foreground mt-2 text-center">
+              Uploading file...
+            </p>
           )}
-        >
-          <div className={cn("rounded-lg bg-muted flex items-center justify-center", compact ? "w-10 h-10" : "w-12 h-12")}>
-            <Upload className={cn("text-muted-foreground", compact ? "h-5 w-5" : "h-6 w-6")} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium">Upload new file</p>
-            <p className="text-xs text-muted-foreground">PDF, DOC, DOCX up to 10MB</p>
-          </div>
-        </label>
-        <input
-          id={uploadInputId}
-          type="file"
-          className="hidden"
-          accept=".pdf,.doc,.docx"
-          onChange={onFileUpload}
-          disabled={isUploading}
-        />
-        {isUploading && (
-          <p className="text-xs text-muted-foreground mt-2 text-center">
-            Uploading file...
-          </p>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Document List */}
       {isLoading ? (

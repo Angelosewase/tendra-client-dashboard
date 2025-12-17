@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import {
@@ -21,6 +22,8 @@ import {
 import { useBusinessDocuments } from "@/hooks/use-business-documents";
 
 export default function AgentPage() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const { 
     documents: businessDocuments, 
     isLoading: isLoadingDocuments, 
@@ -35,6 +38,7 @@ export default function AgentPage() {
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
   const [processingStep, setProcessingStep] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
+  const [markdownContent, setMarkdownContent] = useState<string | undefined>(undefined);
   
   // Find Insights specific state
   const [selectedFocusAreas, setSelectedFocusAreas] = useState<string[]>(["budget", "timeline"]);
@@ -45,9 +49,68 @@ export default function AgentPage() {
   
   const timeoutIdsRef = useRef<NodeJS.Timeout[]>([]);
 
+  // Handle URL params for redirect from tendra-ai-assistant
+  useEffect(() => {
+    const resultContent = searchParams.get("result");
+    const actionId = searchParams.get("action");
+    const documentId = searchParams.get("documentId");
+    const documentName = searchParams.get("documentName");
+
+    if (resultContent && actionId) {
+      // Decode the markdown content from URL
+      const decodedContent = decodeURIComponent(resultContent);
+      setMarkdownContent(decodedContent);
+
+      // Find and set the action
+      const action = aiActions.find((a) => a.id === actionId);
+      if (action) {
+        setSelectedAction(action);
+      }
+
+      // Find and set the document if documentId is provided
+      if (documentId) {
+        const doc = businessDocuments.find((d) => d.id === documentId);
+        if (doc) {
+          setSelectedDocument(doc);
+        } else if (documentName) {
+          // If document not found but name provided, create a temporary document object
+          setSelectedDocument({
+            id: documentId,
+            name: documentName,
+            type: "Document",
+            uploadedAt: "Recently",
+            size: "Unknown",
+          });
+        }
+      }
+
+      // Set state to complete to show results
+      setState("complete");
+
+      // Clean up URL params
+      router.replace("/agent", { scroll: false });
+    }
+  }, [searchParams, businessDocuments, router]);
+
   const filteredDocuments = businessDocuments.filter((doc) =>
     doc.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  // When in complete state, only show the selected document
+  const documentsToShow = state === "complete" && (selectedDocument || selectedFile)
+    ? selectedDocument
+      ? [selectedDocument]
+      : selectedFile
+      ? // Create a temporary document object for the selected file
+        [{
+          id: `file-${selectedFile.name}`,
+          name: selectedFile.name,
+          type: selectedFile.type || "File",
+          uploadedAt: "Just now",
+          size: `${(selectedFile.size / 1024 / 1024).toFixed(2)} MB`,
+        }]
+      : []
+    : filteredDocuments;
 
   const handleActionSelect = (action: AIAction) => {
     setSelectedAction(action);
@@ -135,12 +198,14 @@ export default function AgentPage() {
     setSelectedFocusAreas(["budget", "timeline"]);
     setSelectedAnalysisType("comprehensive");
     setCustomQuestions("");
+    setMarkdownContent(undefined);
   };
 
   const handleNewAnalysis = () => {
     setSelectedFile(null);
     setSelectedDocument(null);
     setProcessingStep(0);
+    setMarkdownContent(undefined);
     setState("workspace");
   };
 
@@ -290,16 +355,17 @@ export default function AgentPage() {
             onCancelProcessing={handleCancelProcessing}
             leftPanelContent={
               <DocumentSelector
-                searchQuery={searchQuery}
+                searchQuery={state === "complete" ? "" : searchQuery}
                 onSearchChange={setSearchQuery}
                 onFileUpload={handleFileUpload}
-                documents={filteredDocuments}
+                documents={documentsToShow}
                 selectedDocument={selectedDocument}
                 selectedFile={selectedFile}
                 onDocumentSelect={handleDocumentSelect}
                 uploadInputId="file-upload-workspace"
                 compact
                 showSelectedFile
+                showOnlySelected={state === "complete"}
                 isLoading={isLoadingDocuments}
                 error={documentsError}
                 isUploading={isUploadingFile}
@@ -351,6 +417,8 @@ export default function AgentPage() {
                     action={selectedAction}
                     analysisType={getAnalysisTypeInfo()}
                     onNewAnalysis={handleNewAnalysis}
+                    markdownContent={markdownContent}
+                    documentName={documentName}
                   />
                 )}
               </>

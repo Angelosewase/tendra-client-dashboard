@@ -8,4 +8,5 @@ export { AnalyzeDocumentConfig } from "./AnalyzeDocumentConfig";
 export { ProcessingView } from "./ProcessingView";
 export { CompleteView } from "./CompleteView";
 export { WorkspaceLayout } from "./WorkspaceLayout";
+export { MarkdownRenderer } from "./MarkdownRenderer";
 

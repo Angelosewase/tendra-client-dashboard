@@ -41,7 +41,7 @@ interface AIAction {
 
 const aiActions: AIAction[] = [
   {
-    id: "analyze-documents",
+    id: "analyze-document",
     name: "Analyze Documents",
     icon: FileText,
     subActions: ["Parse & Extract", "Gap Analysis", "Compliance Check"],
@@ -159,6 +159,11 @@ export function TendraAIAssistant() {
           const mockResultId = Math.random().toString(36).substring(7);
           setResultId(mockResultId);
           setState("complete");
+          
+          // Auto-redirect to agent page with results after a short delay
+          setTimeout(() => {
+            handleViewResults();
+          }, 1000);
         }
       }, delay);
       timeoutIdsRef.current.push(timeoutId);
@@ -192,16 +197,193 @@ export function TendraAIAssistant() {
   }, []);
 
   const handleViewResults = () => {
-    if (resultId) {
-      router.push(`/doc/${resultId}`);
+    // Generate sample markdown content based on action
+    const sampleMarkdown = getSampleMarkdownContent();
+    
+    // Build URL with results and document info
+    const params = new URLSearchParams();
+    params.set("result", encodeURIComponent(sampleMarkdown));
+    params.set("action", selectedAction?.id || "");
+    
+    if (selectedDocument) {
+      params.set("documentId", selectedDocument.id);
+      params.set("documentName", selectedDocument.name);
+    } else if (selectedFile) {
+      params.set("documentName", selectedFile.name);
     }
+    
+    router.push(`/agent?${params.toString()}`);
+  };
+
+  const getSampleMarkdownContent = (): string => {
+    if (!selectedAction) return "";
+    
+    if (selectedAction.id === "analyze-document") {
+      return `# Document Analysis Results
+
+## Executive Summary
+
+This comprehensive analysis of the document reveals key insights and actionable recommendations.
+
+## Key Findings
+
+### Document Structure
+- **Document Type**: Tender/RFP
+- **Total Pages**: 45
+- **Sections Identified**: 8 major sections
+
+### Requirements Analysis
+- **Mandatory Requirements**: 12 identified
+- **Optional Requirements**: 6 identified
+- **Compliance Score**: 88%
+
+### Key Sections
+1. **Eligibility Criteria**
+   - Business registration required (3+ years)
+   - Minimum annual turnover: $1M
+   - Industry experience: 5+ years
+
+2. **Technical Requirements**
+   - Modern web-based solution
+   - 99.9% uptime requirement
+   - ISO 27001 security compliance
+
+3. **Financial Terms**
+   - Budget range: $500K - $750K
+   - Payment: 30% upfront, 70% on completion
+   - Project duration: 12-18 months
+
+## Gap Analysis
+
+### Strengths
+✅ Strong technical capabilities match requirements
+✅ Proven track record in similar projects
+✅ Adequate financial resources
+
+### Gaps Identified
+⚠️ Additional compliance certifications needed
+⚠️ Enhanced documentation required
+⚠️ Expanded reference portfolio recommended
+
+## Recommendations
+
+1. **Immediate Actions**:
+   - Obtain missing certifications
+   - Prepare detailed technical documentation
+   - Compile comprehensive project portfolio
+
+2. **Strategic Approach**:
+   - Emphasize unique value propositions
+   - Highlight innovation and efficiency
+   - Showcase relevant case studies
+
+## Next Steps
+
+- Review detailed requirements checklist
+- Prepare compliance documentation package
+- Initiate stakeholder engagement process
+- Schedule technical review meeting
+`;
+    }
+    
+    if (selectedAction.id === "find-insights") {
+      return `# Insights Analysis Results
+
+## Pattern Analysis
+
+### Historical Patterns Identified
+- **Similar Tenders**: 8 found in database
+- **Success Rate**: 75% for similar projects
+- **Average Budget**: $650,000
+
+### Key Insights
+
+#### Budget Patterns
+- Most successful proposals: $600K - $700K range
+- Budget allocation trends:
+  - Personnel: 55-65%
+  - Equipment: 20-30%
+  - Materials: 10-20%
+
+#### Timeline Patterns
+- Average project duration: 14 months
+- Critical success factor: Early milestone completion
+- Risk indicator: Projects over 18 months show 40% delay rate
+
+#### Scoring Criteria Insights
+Based on similar tenders, evaluators prioritize:
+1. **Technical Approach** (30% weight)
+   - Innovation and efficiency
+   - Scalability and maintainability
+   - Security and compliance
+
+2. **Team Experience** (25% weight)
+   - Relevant project portfolio
+   - Team qualifications
+   - Industry certifications
+
+3. **Value Proposition** (25% weight)
+   - Cost-effectiveness
+   - Timeline adherence
+   - Quality assurance
+
+4. **Compliance** (20% weight)
+   - Regulatory adherence
+   - Documentation completeness
+   - Risk management
+
+## Recommendations
+
+### High-Impact Actions
+1. **Emphasize Technical Innovation**: Highlight unique technical approaches
+2. **Showcase Relevant Experience**: Prioritize similar project case studies
+3. **Optimize Budget Allocation**: Align with successful proposal patterns
+4. **Strengthen Compliance**: Ensure all documentation is comprehensive
+
+### Risk Mitigation
+- Build 2-month buffer into timeline
+- Prepare contingency plans for resource gaps
+- Early engagement with key stakeholders
+
+## Competitive Analysis
+
+### Strengths vs. Competitors
+- ✅ Strong technical team
+- ✅ Proven delivery track record
+- ✅ Competitive pricing structure
+
+### Areas to Strengthen
+- Additional industry certifications
+- Enhanced risk management documentation
+- Expanded reference portfolio
+`;
+    }
+    
+    return `# Analysis Results
+
+## Summary
+
+Analysis completed successfully for ${selectedFile?.name || selectedDocument?.name || "the document"}.
+
+## Key Findings
+
+- Analysis type: ${selectedAction.name}
+- Status: Complete
+- Ready for detailed review
+
+## Next Steps
+
+1. Review detailed findings
+2. Prepare response documentation
+3. Submit proposal
+`;
   };
 
   const getProcessingSteps = () => {
     if (!selectedAction) return [];
     
     const stepMap: Record<string, string[]> = {
-      "analyze-documents": [
+      "analyze-document": [
         "Uploading document...",
         "Extracting text and structure...",
         "Identifying requirements and gaps...",
@@ -567,7 +749,7 @@ export function TendraAIAssistant() {
                   Complete
                 </Badge>
                 <span className="text-sm text-muted-foreground">
-                  Your analysis is ready
+                  Redirecting to results...
                 </span>
               </div>
 
