@@ -74,7 +74,7 @@ function getStatusIndicator(status: Deadline["status"]) {
 
 export function ImmediateDeadlines() {
   return (
-    <Card className="p-0 border-none shadow-none">
+    <Card className="p-0 border-none shadow-none bg-transparent">
       <CardHeader className="p-0 -mb-4">
         <CardTitle className="text-xl font-semibold">Immediate Deadlines</CardTitle>
       </CardHeader>
