@@ -10,8 +10,7 @@ import {
 } from "@/components/analytics/operational-efficiency";
 import {
   DocumentCompliance,
-  FrequentMissingDocs,
-  ErrorProneDocuments,
+  DocumentIssuesChart,
 } from "@/components/analytics/document-compliance";
 import { BidPreparationEfficiency } from "@/components/analytics/bid-preparation-efficiency";
 import { LossReasonsPie } from "@/components/analytics/loss-reasons-radial";
@@ -91,17 +90,13 @@ export default function AnalyticsPage() {
                 <ExpenseSpikes />
               </div>
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-3">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div className="lg:col-span-1">
                 <DocumentCompliance />
               </div>
 
-              <div className="lg:col-span-1">
-                <FrequentMissingDocs />
-              </div>
-
-              <div className="lg:col-span-1">
-                <ErrorProneDocuments />
+              <div className="lg:col-span-2">
+                <DocumentIssuesChart />
               </div>
             </div>
           </div>

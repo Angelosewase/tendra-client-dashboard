@@ -10,6 +10,8 @@ import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
+  ChartLegend,
+  ChartLegendContent,
 } from "@/components/ui/chart";
 import { Button } from "@/components/ui/button";
 
@@ -24,6 +26,20 @@ const missingDocsChartConfig = {
 } satisfies ChartConfig;
 
 const errorProneChartConfig = {
+  errors: {
+    label: "Errors",
+    color: "var(--chart-2)",
+  },
+  label: {
+    color: "var(--background)",
+  },
+} satisfies ChartConfig;
+
+const mergedChartConfig = {
+  missingCount: {
+    label: "Missing Count",
+    color: "var(--chart-4)",
+  },
   errors: {
     label: "Errors",
     color: "var(--chart-2)",
@@ -51,7 +67,7 @@ export function DocumentCompliance() {
   const resubmissionFrequency = 8; // percentage
 
   return (
-    <Card className="w-full shadow-none border-none h-full rounded-r-none">
+    <Card className="w-full shadow-none border-none h-full ">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
           <FileText className="h-5 w-5 text-primary" />
@@ -346,6 +362,207 @@ export function ErrorProneDocuments() {
                 formatter={(value: number) => `${value}`}
               />
             </Bar>
+          </BarChart>
+        </ChartContainer>
+      </CardContent>
+    </Card>
+  );
+}
+
+type MergedDocDataPoint = {
+  name: string;
+  missingCount: number;
+  errors: number;
+};
+
+export function DocumentIssuesChart() {
+  const [timeRange, setTimeRange] = React.useState("6m");
+
+  const allMissingDocs: Record<string, MissingDocDataPoint[]> = {
+    "3m": [
+      { name: "Tax Certificate", count: 3 },
+      { name: "Insurance Certificate", count: 2 },
+      { name: "Company Registration", count: 1 },
+    ],
+    "6m": [
+      { name: "Tax Certificate", count: 5 },
+      { name: "Insurance Certificate", count: 3 },
+      { name: "Company Registration", count: 2 },
+      { name: "Financial Statements", count: 2 },
+    ],
+    "12m": [
+      { name: "Tax Certificate", count: 8 },
+      { name: "Insurance Certificate", count: 5 },
+      { name: "Company Registration", count: 4 },
+      { name: "Financial Statements", count: 3 },
+      { name: "Bank Statements", count: 2 },
+    ],
+  };
+
+  const allErrorProneDocs: Record<string, ErrorProneDocDataPoint[]> = {
+    "3m": [
+      { name: "Technical Proposal", errors: 8, resubmissions: 3 },
+      { name: "Financial Proposal", errors: 5, resubmissions: 2 },
+      { name: "Company Profile", errors: 3, resubmissions: 1 },
+    ],
+    "6m": [
+      { name: "Technical Proposal", errors: 12, resubmissions: 4 },
+      { name: "Financial Proposal", errors: 8, resubmissions: 3 },
+      { name: "Company Profile", errors: 5, resubmissions: 2 },
+    ],
+    "12m": [
+      { name: "Technical Proposal", errors: 18, resubmissions: 6 },
+      { name: "Financial Proposal", errors: 12, resubmissions: 5 },
+      { name: "Company Profile", errors: 8, resubmissions: 3 },
+      { name: "Project Timeline", errors: 4, resubmissions: 2 },
+    ],
+  };
+
+  // Merge the data sources
+  const mergeData = (): MergedDocDataPoint[] => {
+    const missingDocs = allMissingDocs[timeRange as keyof typeof allMissingDocs] || allMissingDocs["6m"];
+    const errorProneDocs = allErrorProneDocs[timeRange as keyof typeof allErrorProneDocs] || allErrorProneDocs["6m"];
+
+    // Create a map of all unique document names
+    const mergedMap = new Map<string, MergedDocDataPoint>();
+
+    // Add missing docs
+    missingDocs.forEach((doc) => {
+      mergedMap.set(doc.name, {
+        name: doc.name,
+        missingCount: doc.count,
+        errors: 0,
+      });
+    });
+
+    // Add error-prone docs (merge if already exists)
+    errorProneDocs.forEach((doc) => {
+      const existing = mergedMap.get(doc.name);
+      if (existing) {
+        existing.errors = doc.errors;
+      } else {
+        mergedMap.set(doc.name, {
+          name: doc.name,
+          missingCount: 0,
+          errors: doc.errors,
+        });
+      }
+    });
+
+    // Sort by total issues (missingCount + errors) descending
+    return Array.from(mergedMap.values()).sort(
+      (a, b) => (b.missingCount + b.errors) - (a.missingCount + a.errors)
+    );
+  };
+
+  const mergedData = mergeData();
+
+  return (
+    <Card className="w-full shadow-none border-none">
+      <CardHeader className="pb-4">
+        <div className="space-y-3">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FileText className="h-4 w-4" />
+              Document Issues
+            </CardTitle>
+            <CardDescription className="text-xs">Missing documents and error-prone documents</CardDescription>
+          </div>
+          {/* Time range buttons */}
+          <div className="flex items-center gap-1 bg-muted rounded-lg p-1 w-fit">
+            <Button
+              variant={timeRange === "3m" ? "default" : "ghost"}
+              size="sm"
+              onClick={() => setTimeRange("3m")}
+              className="h-7 px-2 text-xs"
+            >
+              3M
+            </Button>
+            <Button
+              variant={timeRange === "6m" ? "default" : "ghost"}
+              size="sm"
+              onClick={() => setTimeRange("6m")}
+              className="h-7 px-2 text-xs"
+            >
+              6M
+            </Button>
+            <Button
+              variant={timeRange === "12m" ? "default" : "ghost"}
+              size="sm"
+              onClick={() => setTimeRange("12m")}
+              className="h-7 px-2 text-xs"
+            >
+              12M
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="overflow-hidden">
+        <ChartContainer config={mergedChartConfig} className="h-[300px] w-full">
+          <BarChart
+            accessibilityLayer
+            data={mergedData}
+            margin={{
+              top: 20,
+              right: 10,
+              left: 10,
+              bottom: 40,
+            }}
+          >
+            <CartesianGrid vertical={false} />
+            <XAxis
+              type="category"
+              dataKey="name"
+              tickLine={false}
+              axisLine={false}
+              tick={false}
+              hide
+            />
+            <YAxis
+              type="number"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              tick={{ fontSize: 11 }}
+            />
+            <ChartTooltip
+              cursor={false}
+              content={<ChartTooltipContent indicator="line" />}
+            />
+            <Bar
+              dataKey="missingCount"
+              fill="var(--color-missingCount)"
+              radius={[4, 4, 0, 0]}
+            >
+              <LabelList
+                dataKey="missingCount"
+                position="top"
+                offset={8}
+                className="fill-foreground"
+                fontSize={11}
+                fontWeight={600}
+                formatter={(value: number) => value > 0 ? `${value}x` : ""}
+              />
+            </Bar>
+            <Bar
+              dataKey="errors"
+              fill="var(--color-errors)"
+              radius={[4, 4, 0, 0]}
+            >
+              <LabelList
+                dataKey="errors"
+                position="top"
+                offset={8}
+                className="fill-foreground"
+                fontSize={11}
+                fontWeight={600}
+                formatter={(value: number) => value > 0 ? `${value}` : ""}
+              />
+            </Bar>
+            <ChartLegend
+              content={<ChartLegendContent />}
+              verticalAlign="bottom"
+            />
           </BarChart>
         </ChartContainer>
       </CardContent>
