@@ -15,6 +15,7 @@ import type * as financials from "../financials.js";
 import type * as http from "../http.js";
 import type * as planning from "../planning.js";
 import type * as tenders from "../tenders.js";
+import type * as userProfile from "../userProfile.js";
 
 import type {
   ApiFromModules,
@@ -30,6 +31,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   planning: typeof planning;
   tenders: typeof tenders;
+  userProfile: typeof userProfile;
 }>;
 
 /**

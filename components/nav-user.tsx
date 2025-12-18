@@ -31,6 +31,7 @@ import {
 import { useAuthContext } from "@/contexts/auth-context";
 import { useState } from "react";
 import { ConfirmationDialog } from "./tender/confirmation-dialog";
+import { SettingsDialog } from "./settings-dialog";
 
 // Helper function to get initials from name
 function getInitials(name: string): string {
@@ -54,6 +55,8 @@ export function NavUser({
   const { isMobile, state } = useSidebar();
   const { logout } = useAuthContext();
   const [open, setOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"settings" | "profile" | "support" | "feedback">("settings");
   const initials = getInitials(user.name);
   const isCollapsed = state === "collapsed";
 
@@ -112,22 +115,31 @@ export function NavUser({
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
                   <Settings2 className="mr-2 w-4 h-4" />
                   Settings
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => {
+                  setSettingsTab("profile");
+                  setSettingsOpen(true);
+                }}>
                   <BadgeCheck className="mr-2 w-4 h-4" />
                   Profile
                 </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => {
+                  setSettingsTab("support");
+                  setSettingsOpen(true);
+                }}>
                   <LifeBuoy className="mr-2 w-4 h-4" />
                   Support
                 </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => {
+                  setSettingsTab("feedback");
+                  setSettingsOpen(true);
+                }}>
                   <MessageSquare className="mr-2 w-4 h-4" />
                   Feedback
                 </DropdownMenuItem>
@@ -148,7 +160,11 @@ export function NavUser({
         description="Are you sure you want to logout? You will need to sign in again to access this account. Any unsaved changes may be lost."
         onConfirm={handleLogout}
       />
-  
+      <SettingsDialog 
+        open={settingsOpen} 
+        onOpenChange={setSettingsOpen}
+        initialTab={settingsTab}
+      />
     </>
   );
 }
