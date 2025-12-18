@@ -50,7 +50,7 @@ export default function AnalyticsPage() {
         <TabPanel tabId="overview">
           <div className="space-y-6">
             <PerformanceScorecard />
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div className="lg:col-span-3">
                 <FinancialOverview />
               </div>
@@ -68,12 +68,12 @@ export default function AnalyticsPage() {
 
         <TabPanel tabId="tender">
           <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <BidPreparationEfficiency />
               <WinRateByType />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
               <CommonBottlenecks />
               <LossReasonsPie />
             </div>
@@ -82,7 +82,7 @@ export default function AnalyticsPage() {
 
         <TabPanel tabId="operations">
           <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="">
                 <OperationalEfficiency />
               </div>

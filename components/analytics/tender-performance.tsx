@@ -33,11 +33,11 @@ export function TenderPerformance() {
   const chartConfig = {
     winRate: {
       label: "Win Rate",
-      color: "hsl(var(--chart-1))",
+      color: "var(--chart-1)",
     },
     lossRate: {
       label: "Loss Rate",
-      color: "hsl(var(--chart-2))",
+      color: "var(--chart-2)",
     },
   };
 
@@ -101,7 +101,7 @@ export function TenderPerformance() {
                 <XAxis dataKey="name" />
                 <YAxis />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="winRate" fill="var(--color-chart-1)" />
+                <Bar dataKey="winRate" fill="var(--color-winRate)" />
               </BarChart>
             </ResponsiveContainer>
           </ChartContainer>

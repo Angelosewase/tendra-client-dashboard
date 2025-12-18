@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 const chartConfig = {
   amount: {
     label: "Spike Amount",
-    color: "hsl(var(--chart-3))",
+    color: "var(--chart-3)",
   },
   label: {
     color: "var(--background)",

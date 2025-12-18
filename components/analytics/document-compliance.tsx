@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 const missingDocsChartConfig = {
   count: {
     label: "Count",
-    color: "hsl(var(--chart-4))",
+    color: "var(--chart-4)",
   },
   label: {
     color: "var(--background)",
@@ -26,7 +26,7 @@ const missingDocsChartConfig = {
 const errorProneChartConfig = {
   errors: {
     label: "Errors",
-    color: "hsl(var(--chart-2))",
+    color: "var(--chart-2)",
   },
   label: {
     color: "var(--background)",
@@ -51,7 +51,7 @@ export function DocumentCompliance() {
   const resubmissionFrequency = 8; // percentage
 
   return (
-    <Card className="w-full shadow-none border-none h-full">
+    <Card className="w-full shadow-none border-none h-full rounded-r-none">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
           <FileText className="h-5 w-5 text-primary" />
@@ -122,7 +122,7 @@ export function FrequentMissingDocs() {
   const frequentMissingDocs = allMissingDocs[timeRange as keyof typeof allMissingDocs] || allMissingDocs["6m"];
 
   return (
-    <Card className="w-full shadow-none border-none">
+    <Card className="w-full shadow-none border-none rounded-none">
       <CardHeader className="pb-4">
         <div className="space-y-3">
           <div>
@@ -250,7 +250,7 @@ export function ErrorProneDocuments() {
   const errorProneDocuments = allErrorProneDocs[timeRange as keyof typeof allErrorProneDocs] || allErrorProneDocs["6m"];
 
   return (
-    <Card className="w-full shadow-none border-none">
+    <Card className="w-full shadow-none border-none rounded-l-none">
       <CardHeader className="pb-4">
         <div className="space-y-3">
           <div>

@@ -23,29 +23,29 @@ const chartConfig = {
   },
   pricing: {
     label: "Pricing too high",
-    color: "hsl(var(--chart-1))",
+    color: "var(--chart-1)",
   },
   documents: {
     label: "Missing documents",
-    color: "hsl(var(--chart-2))",
+    color: "var(--chart-2)",
   },
   late: {
     label: "Late submission",
-    color: "hsl(var(--chart-3))",
+    color: "var(--chart-3)",
   },
   compliance: {
     label: "Non-compliance",
-    color: "hsl(var(--chart-4))",
+    color: "var(--chart-4)",
   },
 } satisfies ChartConfig;
 
 export function LossReasonsPie() {
   // Mock data - in real app, this would come from API
   const chartData = [
-    { reason: "Pricing too high", losses: 12, fill: "var(--color-pricing)" },
-    { reason: "Missing documents", losses: 8, fill: "var(--color-documents)" },
-    { reason: "Late submission", losses: 5, fill: "var(--color-late)" },
-    { reason: "Non-compliance", losses: 3, fill: "var(--color-compliance)" },
+    { reason: "pricing", losses: 12, fill: "var(--color-pricing)" },
+    { reason: "documents", losses: 8, fill: "var(--color-documents)" },
+    { reason: "late", losses: 5, fill: "var(--color-late)" },
+    { reason: "compliance", losses: 3, fill: "var(--color-compliance)" },
   ];
 
   const totalLosses = React.useMemo(() => {
@@ -64,7 +64,7 @@ export function LossReasonsPie() {
       <CardContent className="flex-1 pb-0">
         <ChartContainer
           config={chartConfig}
-          className="mx-auto aspect-square max-h-[250px]"
+          className="mx-auto aspect-square max-h-[260px] w-full "
         >
           <PieChart>
             <ChartTooltip
@@ -78,7 +78,13 @@ export function LossReasonsPie() {
               innerRadius={60}
               strokeWidth={5}
               label={({ reason, losses, percent }) => {
-                return `${reason}: ${losses} (${(percent * 100).toFixed(0)}%)`;
+                const reasonLabels: Record<string, string> = {
+                  pricing: "Pricing too high",
+                  documents: "Missing documents",
+                  late: "Late submission",
+                  compliance: "Non-compliance",
+                };
+                return `${reasonLabels[reason] || reason}: ${losses} (${(percent * 100).toFixed(0)}%)`;
               }}
               labelLine={true}
             >

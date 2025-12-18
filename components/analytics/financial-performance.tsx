@@ -33,11 +33,11 @@ export function FinancialPerformance() {
   const chartConfig = {
     margin: {
       label: "Profit Margin",
-      color: "hsl(var(--chart-1))",
+      color: "var(--chart-1)",
     },
     amount: {
       label: "Amount",
-      color: "hsl(var(--chart-2))",
+      color: "var(--chart-2)",
     },
   };
 
@@ -95,7 +95,7 @@ export function FinancialPerformance() {
                 <XAxis dataKey="month" />
                 <YAxis />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Line type="monotone" dataKey="margin" stroke="var(--color-chart-1)" strokeWidth={2} />
+                <Line type="monotone" dataKey="margin" stroke="var(--color-margin)" strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
           </ChartContainer>
@@ -111,7 +111,7 @@ export function FinancialPerformance() {
                 <XAxis dataKey="category" />
                 <YAxis />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="amount" fill="var(--color-chart-2)" />
+                <Bar dataKey="amount" fill="var(--color-amount)" />
               </BarChart>
             </ResponsiveContainer>
           </ChartContainer>

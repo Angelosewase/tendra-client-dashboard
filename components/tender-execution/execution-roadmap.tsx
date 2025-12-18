@@ -116,80 +116,7 @@ const getPhaseConfig = (phaseName: string) => {
   );
 };
 
-const defaultPhases: ExecutionPhase[] = [
-  {
-    id: "phase-1",
-    name: "Mobilization",
-    startAt: new Date(2024, 0, 1),
-    endAt: new Date(2024, 0, 30),
-    status: { id: "completed", name: "Completed", color: "#22c55e" },
-    description: "Initial setup and resource allocation",
-    ...getPhaseConfig("Mobilization"),
-  },
-  {
-    id: "phase-2",
-    name: "Procurement",
-    startAt: new Date(2024, 0, 25),
-    endAt: new Date(2024, 2, 15),
-    status: { id: "in-progress", name: "In Progress", color: "#3b82f6" },
-    description: "Sourcing and acquiring resources",
-    ...getPhaseConfig("Procurement"),
-  },
-  {
-    id: "phase-3",
-    name: "Internal Review",
-    startAt: new Date(2024, 2, 12),
-    endAt: new Date(2024, 2, 25),
-    status: { id: "pending", name: "Pending", color: "#f59e0b" },
-    description: "Internal quality checks and approvals",
-    ...getPhaseConfig("Internal Review"),
-  },
-  {
-    id: "phase-4",
-    name: "Delivery",
-    startAt: new Date(2024, 2, 24),
-    endAt: new Date(2024, 5, 30),
-    status: { id: "pending", name: "Pending", color: "#10b981" },
-    description: "Main delivery and implementation",
-    ...getPhaseConfig("Delivery"),
-  },
-  {
-    id: "phase-5",
-    name: "User Acceptance Testing",
-    startAt: new Date(2024, 6, 1),
-    endAt: new Date(2024, 6, 8),
-    status: { id: "pending", name: "Pending", color: "#06b6d4" },
-    description: "Client/user acceptance and validation",
-    ...getPhaseConfig("User Acceptance Testing"),
-  },
-  {
-    id: "phase-6",
-    name: "Reporting",
-    startAt: new Date(2024, 6, 2),
-    endAt: new Date(2024, 6, 15),
-    status: { id: "pending", name: "Pending", color: "#6366f1" },
-    description: "Progress reporting and documentation",
-    ...getPhaseConfig("Reporting"),
-  },
-  {
-    id: "phase-7",
-    name: "Audit",
-    startAt: new Date(2024, 6, 10),
-    endAt: new Date(2024, 6, 20),
-    status: { id: "pending", name: "Pending", color: "#ef4444" },
-    description: "External and internal audit of processes",
-    ...getPhaseConfig("Audit"),
-  },
-  {
-    id: "phase-8",
-    name: "Close-out",
-    startAt: new Date(2024, 6, 21),
-    endAt: new Date(2024, 6, 30),
-    status: { id: "pending", name: "Pending", color: "#14b8a6" },
-    description: "Final acceptance and closure",
-    ...getPhaseConfig("Close-out"),
-  },
-];
+
 
 const statusOptions: GanttStatus[] = [
   { id: "pending", name: "Pending", color: "#f59e0b" },
@@ -197,9 +124,9 @@ const statusOptions: GanttStatus[] = [
   { id: "completed", name: "Completed", color: "#22c55e" },
 ];
 
-export function ExecutionRoadmap({
+export function  ExecutionRoadmap({
   tenderId,
-  phases: initialPhases = defaultPhases,
+  phases: initialPhases,
 }: ExecutionRoadmapProps) {
   const { user } = useAuthContext();
   const [viewMode, setViewMode] = useState<"roadmap" | "table">("roadmap");
@@ -239,7 +166,7 @@ export function ExecutionRoadmap({
   // Transform Convex data to component format
   const phases: ExecutionPhase[] = useMemo(() => {
     if (!phasesData || phasesData.length === 0) {
-      return initialPhases;
+      return [];
     }
 
     return phasesData.map((phase) => {
@@ -257,7 +184,7 @@ export function ExecutionRoadmap({
         ...config,
       };
     });
-  }, [phasesData, initialPhases]);
+  }, [phasesData]);
 
   const groupedPhases = useMemo(() => {
     const groups: Record<string, GanttFeature[]> = {};

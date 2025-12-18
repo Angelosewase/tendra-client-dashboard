@@ -154,7 +154,7 @@ export function PreparationOverview({
           </div>
         </section>
 
-        <section className={`rounded-2xl border border-dashed px-6 py-5 flex flex-col gap-3  md:items-start ${readiness.badgeClasses}`}>
+        <section className={`rounded-2xl border border-dashed px-6 py-5 flex flex-col gap-3  md:items-start ${readiness.badgeClasses} dark:bg-card dark:text-card-foreground`}>
           <div className="flex items-center gap-3 text-foreground w-full">
             <AlertCircle className="h-6 w-6" />
             <div className="flex  items-center justify-between flex-1">

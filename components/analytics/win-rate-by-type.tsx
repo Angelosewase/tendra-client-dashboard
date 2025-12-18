@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 const chartConfig = {
   winRate: {
     label: "Win Rate",
-    color: "hsl(var(--chart-1))",
+    color: "var(--chart-1)",
   },
   label: {
     color: "var(--background)",

@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 const chartConfig = {
   frequency: {
     label: "Frequency",
-    color: "hsl(var(--chart-5))",
+    color: "var(--chart-5)",
   },
   label: {
     color: "var(--background)",

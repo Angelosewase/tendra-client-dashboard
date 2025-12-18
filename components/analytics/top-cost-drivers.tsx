@@ -18,7 +18,7 @@ import { useAuth } from "@/hooks/use-auth";
 const chartConfig = {
   amount: {
     label: "Amount",
-    color: "hsl(var(--chart-2))",
+    color: "var(--chart-2)",
   },
   label: {
     color: "var(--background)",
@@ -113,7 +113,7 @@ export function TopCostDrivers() {
             <Bar
               dataKey="amount"
               layout="vertical"
-              fill="hsl(var(--chart-1))"
+              fill="var(--color-amount)"
               radius={4}
             >
               <LabelList

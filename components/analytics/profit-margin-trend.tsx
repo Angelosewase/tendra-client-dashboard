@@ -19,7 +19,7 @@ export function ProfitMarginTrend() {
   const chartConfig = {
     margin: {
       label: "Profit Margin",
-      color: "hsl(var(--chart-1))",
+      color: "var(--chart-1)",
     },
   };
 
@@ -39,7 +39,7 @@ export function ProfitMarginTrend() {
               <XAxis dataKey="month" />
               <YAxis />
               <ChartTooltip content={<ChartTooltipContent />} />
-              <Line type="monotone" dataKey="margin" stroke="var(--color-chart-1)" strokeWidth={2} />
+              <Line type="monotone" dataKey="margin" stroke="var(--color-margin)" strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
         </ChartContainer>

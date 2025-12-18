@@ -71,12 +71,12 @@ const tabsConfig = [
     Component: TenderOutcomeTab,
   },
   
-  {
-    id: "notes",
-    label: "Notes / Comments",
-    icon: MessageSquare,
-    Component: TenderNotesTab,
-  },
+  // {
+  //   id: "notes",
+  //   label: "Notes / Comments",
+  //   icon: MessageSquare,
+  //   Component: TenderNotesTab,
+  // },
 ];
 
 export default function TenderLifecycleTabs({ tender, tenderId }: TenderLifecycleTabsProps) {

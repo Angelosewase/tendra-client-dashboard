@@ -199,9 +199,9 @@ export default function TenderFinancialsTab({ tender, tenderId }: TenderFinancia
             <h2 className="text-xl font-semibold tracking-tight">
               {currentSection.title}
             </h2>
-            <p className="text-muted-foreground">
+            {/* <p className="text-muted-foreground">
               {currentSection.subtitle}
-            </p>
+            </p> */}
           </div>
         </div>
         <SectionComponent {...sectionProps} />

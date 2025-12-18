@@ -75,7 +75,6 @@ interface TenderDocument {
   externalFileId: string;
 }
 
-
 const documentTypeConfig: Record<
   string,
   { icon: LucideIcon; badgeClass: string; accentClass: string }
@@ -143,20 +142,29 @@ function formatUploadedDate(date: string) {
   });
 }
 
-export default function TenderDocumentsTab({ tender, tenderId }: TenderTabProps) {
+export default function TenderDocumentsTab({
+  tender,
+  tenderId,
+}: TenderTabProps) {
   const { user } = useAuthContext();
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
-  const [trashView, setTrashView] = useState<"active" | "trashed" | "all">("active");
+  const [trashView, setTrashView] = useState<"active" | "trashed" | "all">(
+    "active"
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
-  const [uploadedDateStart, setUploadedDateStart] = useState<Date | undefined>();
+  const [uploadedDateStart, setUploadedDateStart] = useState<
+    Date | undefined
+  >();
   const [uploadedDateEnd, setUploadedDateEnd] = useState<Date | undefined>();
   const [selectedIds, setSelectedIds] = useState<Set<Id<"files">>>(new Set());
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
-  const [isDownloading, setIsDownloading] = useState<Set<Id<"files">>>(new Set());
-  
+  const [isDownloading, setIsDownloading] = useState<Set<Id<"files">>>(
+    new Set()
+  );
+
   // Confirmation dialog state
   const [confirmationDialog, setConfirmationDialog] = useState<{
     open: boolean;
@@ -189,7 +197,10 @@ export default function TenderDocumentsTab({ tender, tenderId }: TenderTabProps)
           uploadedDateEnd: uploadedDateEnd?.getTime(),
           paginationOpts: {
             numItems: pageSize,
-            cursor: currentPage > 1 ? ((currentPage - 1) * pageSize).toString() : null,
+            cursor:
+              currentPage > 1
+                ? ((currentPage - 1) * pageSize).toString()
+                : null,
           },
         }
       : "skip"
@@ -232,7 +243,9 @@ export default function TenderDocumentsTab({ tender, tenderId }: TenderTabProps)
 
   const paginatedDocuments = documents;
   const totalPages = filesData
-    ? Math.ceil((filesData.page.length + (currentPage - 1) * pageSize) / pageSize)
+    ? Math.ceil(
+        (filesData.page.length + (currentPage - 1) * pageSize) / pageSize
+      )
     : 1;
   const hasMorePages = filesData ? !filesData.isDone : false;
 
@@ -369,7 +382,10 @@ export default function TenderDocumentsTab({ tender, tenderId }: TenderTabProps)
           try {
             await filesService.deleteFile(doc.externalFileId);
           } catch (error) {
-            console.error("Failed to delete file from external service:", error);
+            console.error(
+              "Failed to delete file from external service:",
+              error
+            );
           }
         }
       }
@@ -452,7 +468,9 @@ export default function TenderDocumentsTab({ tender, tenderId }: TenderTabProps)
   };
 
   const hasActiveFilters =
-    typeFilter !== "all" || uploadedDateStart !== undefined || uploadedDateEnd !== undefined;
+    typeFilter !== "all" ||
+    uploadedDateStart !== undefined ||
+    uploadedDateEnd !== undefined;
 
   // Only show full-page loader if there's no tenderId (initial state)
   if (!tenderId) {
@@ -476,7 +494,7 @@ export default function TenderDocumentsTab({ tender, tenderId }: TenderTabProps)
           setCurrentPage(1);
         }}
       />
-      
+
       {/* Confirmation Dialog for Delete */}
       {confirmationDialog.type === "delete" && (
         <ConfirmationDialog
@@ -679,12 +697,12 @@ export default function TenderDocumentsTab({ tender, tenderId }: TenderTabProps)
             <div className="flex items-center gap-2 text-sm font-medium">
               <Checkbox
                 checked={isAllSelected}
-                onCheckedChange={(checked) =>
-                  handleSelectAll(Boolean(checked))
-                }
+                onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
               />
               {selectedIds.size}{" "}
-              {selectedIds.size === 1 ? "document selected" : "documents selected"}
+              {selectedIds.size === 1
+                ? "document selected"
+                : "documents selected"}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {hasSelectedActive && (
@@ -758,148 +776,169 @@ export default function TenderDocumentsTab({ tender, tenderId }: TenderTabProps)
               </div>
             ) : (
               paginatedDocuments.map((doc) => {
-              const config =
-                documentTypeConfig[doc.type] ?? {
+                const config = documentTypeConfig[doc.type] ?? {
                   icon: FileText,
                   badgeClass: "bg-primary/10 text-primary",
                   accentClass: "bg-primary/10 text-primary",
                 };
-              const Icon = config.icon;
+                const Icon = config.icon;
 
-              return (
-                <Card key={doc._id} className="h-full border shadow-sm">
-                  <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-                    <div className="flex gap-3">
-                      <Checkbox
-                        checked={selectedIds.has(doc._id)}
-                        onCheckedChange={(checked) =>
-                          handleSelect(doc._id, Boolean(checked))
-                        }
-                        className="mt-1"
-                      />
-                      <div className="space-y-1.5">
-                        <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${config.accentClass}`}>
-                          <Icon className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <h3 className="text-base font-semibold leading-tight text-foreground">
-                            {doc.name}
-                          </h3>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                            <Badge className={config.badgeClass}>
-                              {doc.type}
-                            </Badge>
-                            <span className="uppercase">{doc.format}</span>
-                            {doc.version && (
-                              <span className="font-medium text-foreground/80">
-                                v{doc.version}
-                              </span>
-                            )}
-                            {doc.isTrashed && (
-                              <Badge variant="outline" className="border-destructive/40 text-destructive">
-                                Trashed
+                return (
+                  <Card
+                    key={doc._id}
+                    className="flex flex-col h-full border shadow-sm"
+                  >
+                    <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
+                      <div className="flex gap-3 min-w-0 flex-1">
+                        <Checkbox
+                          checked={selectedIds.has(doc._id)}
+                          onCheckedChange={(checked) =>
+                            handleSelect(doc._id, Boolean(checked))
+                          }
+                          className="mt-1 flex-shrink-0"
+                        />
+                        <div className="space-y-1.5 min-w-0 flex-1">
+                          <div
+                            className={`flex h-10 w-10 items-center justify-center rounded-lg flex-shrink-0 ${config.accentClass}`}
+                          >
+                            <Icon className="h-5 w-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-base font-semibold leading-tight text-foreground line-clamp-2 break-words">
+                              {doc.name}
+                            </h3>
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                              <Badge className={config.badgeClass}>
+                                {doc.type}
                               </Badge>
-                            )}
+                              <span className="uppercase">{doc.format}</span>
+                              {doc.version && (
+                                <span className="font-medium text-foreground/80">
+                                  v{doc.version}
+                                </span>
+                              )}
+                              {doc.isTrashed && (
+                                <Badge
+                                  variant="outline"
+                                  className="border-destructive/40 text-destructive"
+                                >
+                                  Trashed
+                                </Badge>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                        >
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-44">
-                        <DropdownMenuItem 
-                          onClick={() => handlePreview(doc)}
-                          disabled={isDownloading.has(doc._id)}
-                        >
-                          <Eye className="mr-2 h-4 w-4" />
-                          Preview
-                        </DropdownMenuItem>
-                        <DropdownMenuItem 
-                          onClick={() => handleDownload(doc)}
-                          disabled={isDownloading.has(doc._id)}
-                        >
-                          <Download className="mr-2 h-4 w-4" />
-                          Download
-                        </DropdownMenuItem>
-                        {!doc.isTrashed ? (
-                          <DropdownMenuItem
-                            onClick={() => handleMoveToTrash([doc._id])}
-                            className="text-destructive"
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 flex-shrink-0"
                           >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Move to Trash
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuItem
+                            onClick={() => handlePreview(doc)}
+                            disabled={isDownloading.has(doc._id)}
+                          >
+                            <Eye className="mr-2 h-4 w-4" />
+                            Preview
                           </DropdownMenuItem>
-                        ) : (
-                          <>
-                            <DropdownMenuItem onClick={() => handleRestore([doc._id])}>
-                              <Undo2 className="mr-2 h-4 w-4" />
-                              Restore
-                            </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleDownload(doc)}
+                            disabled={isDownloading.has(doc._id)}
+                          >
+                            <Download className="mr-2 h-4 w-4" />
+                            Download
+                          </DropdownMenuItem>
+                          {!doc.isTrashed ? (
                             <DropdownMenuItem
-                              onClick={() => handleDeletePermanently([doc._id])}
+                              onClick={() => handleMoveToTrash([doc._id])}
                               className="text-destructive"
                             >
-                              <XCircle className="mr-2 h-4 w-4" />
-                              Delete permanently
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Move to Trash
                             </DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </CardHeader>
-                  <CardContent className="space-y-3 text-sm">
-                    {doc.description && (
-                      <p className="text-muted-foreground">{doc.description}</p>
-                    )}
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>Uploaded by {doc.uploadedBy}</span>
-                      <span>{formatFileSize(doc.sizeInBytes)}</span>
-                    </div>
-                    <div className="flex flex-col text-xs text-muted-foreground">
-                      <span>{formatUploadedDate(new Date(doc.uploadedAt).toISOString())}</span>
-                      <div className="flex  mt-2  items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-8"
-                          onClick={() => handleDownload(doc)}
-                          disabled={isDownloading.has(doc._id)}
-                        >
-                          {isDownloading.has(doc._id) ? (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           ) : (
-                            <Download className="mr-2 h-4 w-4" />
+                            <>
+                              <DropdownMenuItem
+                                onClick={() => handleRestore([doc._id])}
+                              >
+                                <Undo2 className="mr-2 h-4 w-4" />
+                                Restore
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() =>
+                                  handleDeletePermanently([doc._id])
+                                }
+                                className="text-destructive"
+                              >
+                                <XCircle className="mr-2 h-4 w-4" />
+                                Delete permanently
+                              </DropdownMenuItem>
+                            </>
                           )}
-                          Download
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8"
-                          onClick={() => handlePreview(doc)}
-                          disabled={isDownloading.has(doc._id)}
-                        >
-                          {isDownloading.has(doc._id) ? (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          ) : (
-                            <Eye className="mr-2 h-4 w-4" />
-                          )}
-                          Preview
-                        </Button>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm flex-1 flex flex-col">
+                      {doc.description && (
+                        <p className="text-muted-foreground line-clamp-3 break-words">
+                          {doc.description}
+                        </p>
+                      )}
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <span className="truncate flex-1 mr-2">
+                          Uploaded by {doc.uploadedBy}
+                        </span>
+                        <span className="flex-shrink-0">
+                          {formatFileSize(doc.sizeInBytes)}
+                        </span>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })
+                      <div className="flex flex-col mt-auto text-xs text-muted-foreground pt-2">
+                        <span className="mb-2">
+                          {formatUploadedDate(
+                            new Date(doc.uploadedAt).toISOString()
+                          )}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 flex-1"
+                            onClick={() => handleDownload(doc)}
+                            disabled={isDownloading.has(doc._id)}
+                          >
+                            {isDownloading.has(doc._id) ? (
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                              <Download className="mr-2 h-4 w-4" />
+                            )}
+                            Download
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 flex-1"
+                            onClick={() => handlePreview(doc)}
+                            disabled={isDownloading.has(doc._id)}
+                          >
+                            {isDownloading.has(doc._id) ? (
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                              <Eye className="mr-2 h-4 w-4" />
+                            )}
+                            Preview
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })
             )}
           </div>
         ) : (
@@ -932,113 +971,125 @@ export default function TenderDocumentsTab({ tender, tenderId }: TenderTabProps)
                 <TableBody>
                   {paginatedDocuments.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center py-12 text-sm text-muted-foreground">
+                      <TableCell
+                        colSpan={8}
+                        className="text-center py-12 text-sm text-muted-foreground"
+                      >
                         No documents found matching your criteria.
                       </TableCell>
                     </TableRow>
                   ) : (
                     paginatedDocuments.map((doc) => {
-                  const config =
-                    documentTypeConfig[doc.type] ?? {
-                      icon: FileText,
-                      badgeClass: "bg-primary/10 text-primary",
-                      accentClass: "bg-primary/10 text-primary",
-                    };
-                  return (
-                    <TableRow key={doc._id}>
-                      <TableCell>
-                        <Checkbox
-                          checked={selectedIds.has(doc._id)}
-                          onCheckedChange={(checked) =>
-                            handleSelect(doc._id, Boolean(checked))
-                          }
-                        />
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        <div className="flex flex-col">
-                          <span>{doc.name}</span>
-                          {doc.description && (
-                            <span className="text-xs text-muted-foreground">
-                              {doc.description}
+                      const config = documentTypeConfig[doc.type] ?? {
+                        icon: FileText,
+                        badgeClass: "bg-primary/10 text-primary",
+                        accentClass: "bg-primary/10 text-primary",
+                      };
+                      return (
+                        <TableRow key={doc._id}>
+                          <TableCell>
+                            <Checkbox
+                              checked={selectedIds.has(doc._id)}
+                              onCheckedChange={(checked) =>
+                                handleSelect(doc._id, Boolean(checked))
+                              }
+                            />
+                          </TableCell>
+                          <TableCell className="font-medium">
+                            <div className="flex flex-col">
+                              <span>{doc.name}</span>
+                              {doc.description && (
+                                <span className="text-xs text-muted-foreground">
+                                  {doc.description}
+                                </span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={config.badgeClass}>
+                              {doc.type}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="uppercase">
+                            {doc.format}
+                          </TableCell>
+                          <TableCell>
+                            {formatFileSize(doc.sizeInBytes)}
+                          </TableCell>
+                          <TableCell>
+                            <span className="text-sm text-muted-foreground">
+                              {doc.uploadedBy}
                             </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={config.badgeClass}>{doc.type}</Badge>
-                      </TableCell>
-                      <TableCell className="uppercase">{doc.format}</TableCell>
-                      <TableCell>{formatFileSize(doc.sizeInBytes)}</TableCell>
-                      <TableCell>
-                        <span className="text-sm text-muted-foreground">
-                          {doc.uploadedBy}
-                        </span>
-                      </TableCell>
-                      <TableCell>{formatUploadedDate(new Date(doc.uploadedAt).toISOString())}</TableCell>
-                      <TableCell>
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => handlePreview(doc)}
-                            disabled={isDownloading.has(doc._id)}
-                          >
-                            {isDownloading.has(doc._id) ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Eye className="h-4 w-4" />
+                          </TableCell>
+                          <TableCell>
+                            {formatUploadedDate(
+                              new Date(doc.uploadedAt).toISOString()
                             )}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => handleDownload(doc)}
-                            disabled={isDownloading.has(doc._id)}
-                          >
-                            {isDownloading.has(doc._id) ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Download className="h-4 w-4" />
-                            )}
-                          </Button>
-                          {!doc.isTrashed ? (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-destructive"
-                              onClick={() => handleMoveToTrash([doc._id])}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          ) : (
-                            <div className="flex gap-2">
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex justify-end gap-2">
                               <Button
                                 variant="ghost"
                                 size="icon"
                                 className="h-8 w-8"
-                                onClick={() => handleRestore([doc._id])}
+                                onClick={() => handlePreview(doc)}
+                                disabled={isDownloading.has(doc._id)}
                               >
-                                <Undo2 className="h-4 w-4" />
+                                {isDownloading.has(doc._id) ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Eye className="h-4 w-4" />
+                                )}
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-destructive"
-                                onClick={() =>
-                                  handleDeletePermanently([doc._id])
-                                }
+                                className="h-8 w-8"
+                                onClick={() => handleDownload(doc)}
+                                disabled={isDownloading.has(doc._id)}
                               >
-                                <XCircle className="h-4 w-4" />
+                                {isDownloading.has(doc._id) ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Download className="h-4 w-4" />
+                                )}
                               </Button>
+                              {!doc.isTrashed ? (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-destructive"
+                                  onClick={() => handleMoveToTrash([doc._id])}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              ) : (
+                                <div className="flex gap-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => handleRestore([doc._id])}
+                                  >
+                                    <Undo2 className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-destructive"
+                                    onClick={() =>
+                                      handleDeletePermanently([doc._id])
+                                    }
+                                  >
+                                    <XCircle className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                  })
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
                   )}
                 </TableBody>
               </Table>
@@ -1051,14 +1102,12 @@ export default function TenderDocumentsTab({ tender, tenderId }: TenderTabProps)
             currentPage={currentPage}
             totalPages={totalPages}
             pageSize={pageSize}
-            totalItems={paginatedDocuments.length + (currentPage - 1) * pageSize}
+            totalItems={
+              paginatedDocuments.length + (currentPage - 1) * pageSize
+            }
             onPageChange={handlePageChange}
             onPageSizeChange={handlePageSizeChange}
           />
-        ) : !isLoading ? (
-          <div className="py-12 text-center text-sm text-muted-foreground">
-            No documents found matching your criteria.
-          </div>
         ) : null}
       </div>
     </div>

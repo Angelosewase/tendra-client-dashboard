@@ -25,15 +25,15 @@ import { useAuth } from "@/hooks/use-auth";
 const chartConfig = {
   margin: {
     label: "Profit Margin",
-    color: "hsl(142, 76%, 36%)",
+    color: "var(--chart-1)",
   },
   revenue: {
     label: "Revenue",
-    color: "hsl(142, 76%, 36%)",
+    color: "var(--chart-2)",
   },
   cost: {
     label: "Cost",
-    color: "hsl(0, 84%, 60%)",
+    color: "var(--chart-3)",
   },
 } satisfies ChartConfig;
 
