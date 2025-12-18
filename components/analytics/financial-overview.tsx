@@ -18,6 +18,9 @@ import {
 import { TrendingUp, TrendingDown, DollarSign, Percent, AlertTriangle, Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
 
 const chartConfig = {
   margin: {
@@ -42,30 +45,34 @@ type TrendDataPoint = {
 };
 
 export function FinancialOverview() {
+  const { user } = useAuth();
   const [timeRange, setTimeRange] = React.useState("6m");
   const [viewMode, setViewMode] = React.useState<"margin" | "revenue">("margin");
 
-  // Mock data - in real app, this would come from API
-  const averageBidAmount = 125000;
-  const averageContractValueWon = 145000;
-  const averageProfitMargin = 18.5;
-  const budgetVariance = -3.2;
+  const financialData = useQuery(
+    api.analytics.getFinancialOverview,
+    user?.id ? { userId: user.id } : "skip"
+  );
 
-  // Static profit margin trend data with realistic step variations
-  const profitMarginTrend: TrendDataPoint[] = [
-    { month: "Jan", margin: 14.2, revenue: 118500, cost: 101673 },
-    { month: "Feb", margin: 16.8, revenue: 132000, cost: 109824 },
-    { month: "Mar", margin: 17.1, revenue: 138500, cost: 114806 },
-    { month: "Apr", margin: 19.5, revenue: 145200, cost: 116886 },
-    { month: "May", margin: 18.2, revenue: 142800, cost: 116810 },
-    { month: "Jun", margin: 20.1, revenue: 151000, cost: 120649 },
-    { month: "Jul", margin: 17.8, revenue: 139500, cost: 114669 },
-    { month: "Aug", margin: 19.3, revenue: 148200, cost: 119502 },
-    { month: "Sep", margin: 18.7, revenue: 144600, cost: 117560 },
-    { month: "Oct", margin: 21.2, revenue: 156800, cost: 123558 },
-    { month: "Nov", margin: 19.8, revenue: 152300, cost: 122145 },
-    { month: "Dec", margin: 22.4, revenue: 162500, cost: 126100 },
-  ];
+  if (!financialData) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+          <div className="h-6 w-48 bg-muted rounded"></div>
+          <div className="h-8 w-64 bg-muted rounded"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-[350px] bg-muted rounded"></div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const averageBidAmount = financialData.averageBidAmount;
+  const averageContractValueWon = financialData.averageContractValueWon;
+  const averageProfitMargin = financialData.averageProfitMargin;
+  const budgetVariance = financialData.budgetVariance;
+  const profitMarginTrend: TrendDataPoint[] = financialData.profitMarginTrend;
 
   // Filter data based on time range
   const getFilteredData = () => {

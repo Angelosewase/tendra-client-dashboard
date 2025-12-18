@@ -11,6 +11,9 @@ import {
 } from "@/components/ui/chart";
 import { DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
 
 const chartConfig = {
   amount: {
@@ -23,35 +26,30 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export function TopCostDrivers() {
-  const [timeRange, setTimeRange] = React.useState("6m");
+  const { user } = useAuth();
+  const [timeRange, setTimeRange] = React.useState<"3m" | "6m" | "12m">("6m");
 
-  // Mock data - in real app, this would come from API
-  const allCostDrivers = {
-    "3m": [
-      { category: "Labor", amount: 45000, percentage: 35 },
-      { category: "Materials", amount: 32000, percentage: 25 },
-      { category: "Equipment", amount: 28000, percentage: 22 },
-    ],
-    "6m": [
-      { category: "Labor", amount: 45000, percentage: 35 },
-      { category: "Materials", amount: 32000, percentage: 25 },
-      { category: "Equipment", amount: 28000, percentage: 22 },
-      { category: "Overhead", amount: 15000, percentage: 12 },
-      { category: "Other", amount: 7000, percentage: 6 },
-    ],
-    "12m": [
-      { category: "Labor", amount: 45000, percentage: 35 },
-      { category: "Materials", amount: 32000, percentage: 25 },
-      { category: "Equipment", amount: 28000, percentage: 22 },
-      { category: "Overhead", amount: 15000, percentage: 12 },
-      { category: "Other", amount: 7000, percentage: 6 },
-    ],
-  };
+  const topCostDrivers = useQuery(
+    api.analytics.getTopCostDrivers,
+    user?.id ? { userId: user.id, timeRange } : "skip"
+  );
 
-  const topCostDrivers = allCostDrivers[timeRange as keyof typeof allCostDrivers] || allCostDrivers["6m"];
+  if (!topCostDrivers) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse h-full">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+          <div className="h-6 w-40 bg-muted rounded"></div>
+          <div className="h-8 w-32 bg-muted rounded"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-[300px] bg-muted rounded"></div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
-    <Card className="w-full shadow-none border-none">
+    <Card className="w-full shadow-none border-none h-full">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
         <div>
           <CardTitle className="flex items-center gap-2">
@@ -115,7 +113,7 @@ export function TopCostDrivers() {
             <Bar
               dataKey="amount"
               layout="vertical"
-              fill="var(--color-amount)"
+              fill="hsl(var(--chart-1))"
               radius={4}
             >
               <LabelList

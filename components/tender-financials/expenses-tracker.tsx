@@ -391,7 +391,7 @@ export function ExpensesTracker({ tender, tenderId }: ExpensesTrackerProps) {
                             })
                           }
                         >
-                          <SelectTrigger className="mt-1">
+                          <SelectTrigger className="mt-1 w-full">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -447,7 +447,7 @@ export function ExpensesTracker({ tender, tenderId }: ExpensesTrackerProps) {
                             })
                           }
                         >
-                          <SelectTrigger className="mt-1">
+                          <SelectTrigger className="mt-1 w-full">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -520,7 +520,7 @@ export function ExpensesTracker({ tender, tenderId }: ExpensesTrackerProps) {
                           })
                         }
                       >
-                        <SelectTrigger className="mt-1">
+                        <SelectTrigger className="mt-1 w-full">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

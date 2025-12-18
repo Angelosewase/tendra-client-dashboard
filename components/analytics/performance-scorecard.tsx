@@ -2,6 +2,9 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendingUp, TrendingDown, MoreVertical } from "lucide-react";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
 
 type ScorecardItemProps = {
   title: string;
@@ -55,45 +58,74 @@ function ScorecardItem({
 }
 
 export function PerformanceScorecard() {
-  // Mock data - in real app, this would come from API
-  const scorecardData = [
+  const { user } = useAuth();
+  const scorecardData = useQuery(
+    api.analytics.getPerformanceScorecard,
+    user?.id ? { userId: user.id } : "skip"
+  );
+
+  if (!scorecardData) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {[1, 2, 3, 4].map((i) => (
+          <Card key={i} className="border-none py-1 rounded-lg animate-pulse">
+            <CardHeader className="p-3 px-5 flex flex-row items-center -mb-4 justify-between space-y-0">
+              <div className="h-4 w-24 bg-muted rounded"></div>
+            </CardHeader>
+            <CardContent className="space-y-1 mt-0">
+              <div className="h-8 w-20 bg-muted rounded"></div>
+              <div className="h-4 w-16 bg-muted rounded"></div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  const data = [
     {
       key: "totalTenders",
       title: "Total Tenders",
-      value: 156,
-      change: 12,
-      trend: "up" as "up" | "down",
-      color: "green" as "green" | "red",
+      value: scorecardData.totalTenders,
+      change: Math.abs(scorecardData.totalTendersChange),
+      trend: scorecardData.totalTendersChange >= 0 ? ("up" as const) : ("down" as const),
+      color: scorecardData.totalTendersChange >= 0 ? ("green" as const) : ("red" as const),
     },
     {
       key: "totalWon",
       title: "Total Won",
-      value: 89,
-      change: 8,
-      trend: "down" as "up" | "down",
-      color: "red" as "green" | "red",
+      value: scorecardData.totalWon,
+      change: Math.abs(scorecardData.totalWonChange),
+      trend: scorecardData.totalWonChange >= 0 ? ("up" as const) : ("down" as const),
+      color: scorecardData.totalWonChange >= 0 ? ("green" as const) : ("red" as const),
     },
     {
       key: "totalValue",
       title: "Total Tenders Value",
-      value: "$21,500.00",
-      change: 12,
-      trend: "up" as "up" | "down",
-      color: "green" as "green" | "red",
+      value: `$${scorecardData.totalValue.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`,
+      change: Math.abs(scorecardData.totalValueChange),
+      trend: scorecardData.totalValueChange >= 0 ? ("up" as const) : ("down" as const),
+      color: scorecardData.totalValueChange >= 0 ? ("green" as const) : ("red" as const),
     },
     {
       key: "totalMargin",
       title: "Total Margin",
-      value: "$5,392.00",
-      change: 8,
-      trend: "down" as "up" | "down",
-      color: "red" as "green" | "red",
+      value: `$${scorecardData.totalMargin.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`,
+      change: Math.abs(scorecardData.totalMarginChange),
+      trend: scorecardData.totalMarginChange >= 0 ? ("up" as const) : ("down" as const),
+      color: scorecardData.totalMarginChange >= 0 ? ("green" as const) : ("red" as const),
     },
   ];
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-      {scorecardData.map((item) => (
+      {data.map((item) => (
         <ScorecardItem
           key={item.key}
           title={item.title}

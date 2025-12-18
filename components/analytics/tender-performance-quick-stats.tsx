@@ -3,14 +3,43 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendingUp, TrendingDown, Target, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
 
 export function TenderPerformanceQuickStats() {
-  // Mock data - in real app, this would come from API
-  const winRate = 65.5;
-  const lossRate = 34.5;
-  const totalBids = 47;
-  const winsByValue = 1250000;
-  const winsByCount = 31;
+  const { user } = useAuth();
+  const stats = useQuery(
+    api.analytics.getTenderPerformanceStats,
+    user?.id ? { userId: user.id } : "skip"
+  );
+
+  if (!stats) {
+    return (
+      <Card className="h-full shadow-none border-none animate-pulse">
+        <CardHeader className="pb-3">
+          <div className="h-6 w-40 bg-muted rounded"></div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-32 bg-muted rounded-lg"></div>
+            <div className="h-32 bg-muted rounded-lg"></div>
+          </div>
+          <div className="h-24 bg-muted rounded-lg"></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-20 bg-muted rounded-lg"></div>
+            <div className="h-20 bg-muted rounded-lg"></div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const winRate = stats.winRate;
+  const lossRate = stats.lossRate;
+  const totalBids = stats.totalBids;
+  const winsByValue = stats.winsByValue;
+  const winsByCount = stats.winsByCount;
 
   return (
     <Card className="h-full shadow-none border-none">
@@ -52,7 +81,7 @@ export function TenderPerformanceQuickStats() {
             <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Bids</div>
           </div>
           <div className="text-3xl font-bold tracking-tight">{totalBids}</div>
-          <p className="text-xs text-muted-foreground">Submitted this period</p>
+          {/* <p className="text-xs text-muted-foreground">Submitted this period</p> */}
         </div>
 
         {/* Wins Breakdown */}

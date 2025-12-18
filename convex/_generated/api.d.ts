@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as analytics from "../analytics.js";
 import type * as business from "../business.js";
 import type * as execution from "../execution.js";
 import type * as files from "../files.js";
@@ -24,6 +25,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  analytics: typeof analytics;
   business: typeof business;
   execution: typeof execution;
   files: typeof files;
