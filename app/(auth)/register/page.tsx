@@ -99,7 +99,7 @@ export default function RegisterPage() {
   return (
     <AuthLayout
       title="Create account"
-      subtitle="Start your 30-day free trial."
+      subtitle="Start your journey with Tendra."
       showBackButton
     >
       <form onSubmit={handleSubmit} className="space-y-5">
