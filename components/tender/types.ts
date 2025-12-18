@@ -33,6 +33,7 @@ export interface TenderDetails {
   notes?: string;
   outcome?: string;
   outcomeDate?: string;
+  lossReason?: string;
   outcomeComments?: string;
   outcomeInsights?: string;
 }

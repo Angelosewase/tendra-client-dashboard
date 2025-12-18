@@ -22,6 +22,11 @@ import {
   Save,
   Edit2,
   X,
+  DollarSign,
+  FileX,
+  AlertTriangle,
+  Users,
+  XOctagon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -70,6 +75,45 @@ const outcomeOptions = [
   },
 ];
 
+const lossReasonOptions = [
+  {
+    value: "price_too_high",
+    label: "Price Too High",
+    description: "Our bid was higher than the winning bid",
+    icon: DollarSign,
+  },
+  {
+    value: "technical_requirements",
+    label: "Technical Requirements",
+    description: "Did not meet technical specifications",
+    icon: FileX,
+  },
+  {
+    value: "missing_documentation",
+    label: "Missing Documentation",
+    description: "Required documents were incomplete or missing",
+    icon: AlertTriangle,
+  },
+  {
+    value: "another_bidder_selected",
+    label: "Another Bidder Selected",
+    description: "Client selected a different bidder",
+    icon: Users,
+  },
+  {
+    value: "tender_cancelled",
+    label: "Tender Cancelled",
+    description: "The tender was cancelled by the client",
+    icon: XOctagon,
+  },
+  {
+    value: "other",
+    label: "Other",
+    description: "Other reason not listed",
+    icon: XCircle,
+  },
+];
+
 export default function TenderOutcomeTab({
   tender,
   tenderId,
@@ -83,6 +127,7 @@ export default function TenderOutcomeTab({
     outcomeDate: tender.outcomeDate
       ? new Date(tender.outcomeDate)
       : undefined,
+    lossReason: tender.lossReason || "",
     outcomeComments: tender.outcomeComments || "",
     outcomeInsights: tender.outcomeInsights || "",
   });
@@ -94,11 +139,29 @@ export default function TenderOutcomeTab({
       outcomeDate: tender.outcomeDate
         ? new Date(tender.outcomeDate)
         : undefined,
+      lossReason: tender.lossReason || "",
       outcomeComments: tender.outcomeComments || "",
       outcomeInsights: tender.outcomeInsights || "",
     });
     setEditingField(null);
   }, [tender]);
+
+  // Map outcome to status
+  const getStatusFromOutcome = (outcome: string): string | undefined => {
+    switch (outcome) {
+      case "Won":
+        return "Awarded";
+      case "Lost":
+        return "Lost";
+      case "Cancelled":
+        return "Cancelled";
+      case "Pending":
+        // Don't change status for pending
+        return undefined;
+      default:
+        return undefined;
+    }
+  };
 
   const handleSave = async () => {
     if (!tenderId || !user?.id) {
@@ -108,14 +171,23 @@ export default function TenderOutcomeTab({
 
     setIsSaving(true);
     try {
+      const statusUpdate = formData.outcome ? getStatusFromOutcome(formData.outcome) : undefined;
+      
       const updateData: any = {
         outcome: formData.outcome || undefined,
         outcomeDate: formData.outcomeDate
           ? formData.outcomeDate.getTime()
           : undefined,
+        lossReason: formData.lossReason || undefined,
         outcomeComments: formData.outcomeComments || undefined,
         outcomeInsights: formData.outcomeInsights || undefined,
       };
+
+      // Update status if outcome is set and maps to a status
+      if (statusUpdate) {
+        updateData.status = statusUpdate;
+      }
+
       await updateTender({
         id: tenderId,
         userId: user.id,
@@ -136,6 +208,7 @@ export default function TenderOutcomeTab({
 
   const hasChanges =
     formData.outcome !== (tender.outcome || "") ||
+    formData.lossReason !== (tender.lossReason || "") ||
     formData.outcomeComments !== (tender.outcomeComments || "") ||
     formData.outcomeInsights !== (tender.outcomeInsights || "") ||
     (formData.outcomeDate?.getTime() !==
@@ -179,7 +252,11 @@ export default function TenderOutcomeTab({
                 return (
                   <button
                     key={option.value}
-                    onClick={() => setFormData({ ...formData, outcome: option.value })}
+                    onClick={() => setFormData({ 
+                      ...formData, 
+                      outcome: option.value,
+                      lossReason: option.value === "Lost" ? formData.lossReason : "" 
+                    })}
                     className={cn(
                       "relative p-5 rounded-xl border-2 border-dashed transition-all duration-200",
                       "hover:scale-[1.02] hover:shadow-md active:scale-[0.98]",
@@ -264,6 +341,84 @@ export default function TenderOutcomeTab({
           </div>
         )}
       </div>
+
+      {/* Loss Reason - Show when Lost is selected */}
+      {formData.outcome === "Lost" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold">Reason for Loss</h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                Select the primary reason why this tender was lost
+              </p>
+            </div>
+            {canEdit && formData.lossReason && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setFormData({ ...formData, lossReason: "" })}
+                className="h-8"
+              >
+                <Edit2 className="h-4 w-4 mr-1" />
+                Change
+              </Button>
+            )}
+          </div>
+
+          {canEdit && !formData.lossReason ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {lossReasonOptions.map((reason) => {
+                const Icon = reason.icon;
+                return (
+                  <button
+                    key={reason.value}
+                    onClick={() => setFormData({ ...formData, lossReason: reason.value })}
+                    className={cn(
+                      "relative p-4 rounded-xl border-2 border-dashed transition-all duration-200 text-left",
+                      "hover:scale-[1.02] hover:shadow-md hover:border-primary/50 active:scale-[0.98]",
+                      "focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary",
+                      "bg-muted/30 hover:bg-muted/50"
+                    )}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 rounded-lg bg-background">
+                        <Icon className="h-5 w-5 text-muted-foreground" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-semibold text-sm mb-1">{reason.label}</div>
+                        <div className="text-xs text-muted-foreground line-clamp-2">
+                          {reason.description}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : formData.lossReason ? (
+            (() => {
+              const selectedReason = lossReasonOptions.find(
+                (r) => r.value === formData.lossReason
+              );
+              if (!selectedReason) return null;
+              const Icon = selectedReason.icon;
+              return (
+                <div className="p-5 rounded-xl border-2 bg-red-50 border-red-200">
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 rounded-lg bg-red-100">
+                      <Icon className="h-6 w-6 text-red-600" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="font-semibold text-base mb-1">{selectedReason.label}</div>
+                      <div className="text-sm text-muted-foreground">{selectedReason.description}</div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
+          ) : null}
+        </div>
+      )}
 
       {/* Comments Section - Inline Editing */}
       <div className="space-y-3">

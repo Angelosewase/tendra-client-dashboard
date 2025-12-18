@@ -55,6 +55,7 @@ const tenderReturnValidator = v.union(
     internalNotes: v.optional(v.string()),
     outcome: v.optional(v.string()),
     outcomeDate: v.optional(v.number()),
+    lossReason: v.optional(v.string()),
     outcomeComments: v.optional(v.string()),
     outcomeInsights: v.optional(v.string()),
   }),
@@ -135,6 +136,7 @@ export const createTenderInternal = internalMutation({
     internalNotes: v.optional(v.string()),
     outcome: v.optional(v.string()),
     outcomeDate: v.optional(v.number()),
+    lossReason: v.optional(v.string()),
     outcomeComments: v.optional(v.string()),
     outcomeInsights: v.optional(v.string()),
   },
@@ -217,6 +219,7 @@ export const createTender = action({
     internalNotes: v.optional(v.string()),
     outcome: v.optional(v.string()),
     outcomeDate: v.optional(v.number()),
+    lossReason: v.optional(v.string()),
     outcomeComments: v.optional(v.string()),
     outcomeInsights: v.optional(v.string()),
   },
@@ -294,6 +297,7 @@ export const updateTenderInternal = internalMutation({
     internalNotes: v.optional(v.string()),
     outcome: v.optional(v.string()),
     outcomeDate: v.optional(v.number()),
+    lossReason: v.optional(v.string()),
     outcomeComments: v.optional(v.string()),
     outcomeInsights: v.optional(v.string()),
   },
@@ -359,6 +363,7 @@ export const updateTender = action({
     internalNotes: v.optional(v.string()),
     outcome: v.optional(v.string()),
     outcomeDate: v.optional(v.number()),
+    lossReason: v.optional(v.string()),
     outcomeComments: v.optional(v.string()),
     outcomeInsights: v.optional(v.string()),
   },
@@ -463,7 +468,7 @@ export const listTendersPaginated = query({
     const allTenders = await query.collect();
 
     // Filter tenders based on criteria
-    const activeStatuses = ["draft", "submitted"];
+    const activeStatuses = ["draft", "submitted", "Awarded", "Won"];
     const filteredTenders = allTenders.filter((tender) => {
       // Trash view filter
       let matchesTrashView = true;

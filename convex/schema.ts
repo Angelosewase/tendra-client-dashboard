@@ -107,6 +107,7 @@ export default defineSchema({
     // Outcome & Insights
     outcome: v.optional(v.string()), // e.g., "Won", "Lost", "Cancelled", "Pending"
     outcomeDate: v.optional(v.number()), // Store as timestamp
+    lossReason: v.optional(v.string()), // Reason for loss if outcome is "Lost"
     outcomeComments: v.optional(v.string()),
     outcomeInsights: v.optional(v.string()),
   })

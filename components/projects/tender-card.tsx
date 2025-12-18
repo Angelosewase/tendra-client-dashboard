@@ -53,7 +53,7 @@ export interface Tender {
   estimatedValue: number;
   currency: string;
   status: string;
-  progress?: number; // Optional since it's been removed from schema
+  progress?: number;
   nextStep?: string;
   documentsCount: number;
   requiredDocuments: string[];
@@ -89,13 +89,15 @@ export function TenderCard({
 }: TenderCardProps) {
   const [isExpanded, setIsExpanded] = React.useState(false);
 
-  // Determine urgency level
+  // Determine urgency level - Won/Awarded should not show deadline urgency
   const getUrgencyLevel = () => {
+    // Don't show deadline urgency for completed/inactive statuses
     if (
-      tender.status === "Awarded" ||
       tender.status === "Lost" ||
       tender.status === "Archived" ||
-      tender.status === "Trashed"
+      tender.status === "Trashed" ||
+      tender.status === "Won" ||
+      tender.status === "Awarded"
     ) {
       return null;
     }
@@ -109,8 +111,8 @@ export function TenderCard({
   const urgencyLevel = getUrgencyLevel();
   const hasDocumentGap =
     tender.documentsCount < tender.requiredDocuments.length;
+  // Won and Awarded are now considered active
   const isActive =
-    tender.status !== "Awarded" &&
     tender.status !== "Lost" &&
     tender.status !== "Archived" &&
     tender.status !== "Trashed";
@@ -118,6 +120,19 @@ export function TenderCard({
   // Calculate primary action
   const getPrimaryAction = () => {
     if (!isActive) return null;
+
+    // For Won/Awarded tenders, prioritize document completion
+    if (tender.status === "Won" || tender.status === "Awarded") {
+      if (hasDocumentGap) {
+        return {
+          label: "Complete Documentation",
+          icon: Upload,
+          action: () => onUploadDocument?.(tender.id),
+          variant: "default" as const,
+        };
+      }
+      return null;
+    }
 
     if (urgencyLevel === "overdue" || urgencyLevel === "critical") {
       if (hasDocumentGap) {
@@ -199,12 +214,20 @@ export function TenderCard({
 
   const urgencyIndicator = getUrgencyIndicator();
 
+  // Show document gap banner for Won/Awarded tenders
+  const showDocumentGapBanner =
+    (tender.status === "Won" || tender.status === "Awarded") && hasDocumentGap;
+
   return (
     <Card
       className={`overflow-hidden transition-all py-2 border shadow-none ${
         isSelected ? "ring-2 ring-primary" : ""
       } ${
         urgencyIndicator ? `border-l-4 ${urgencyIndicator.borderColor}` : ""
+      } ${
+        showDocumentGapBanner
+          ? "border-l-4 border-blue-200 dark:border-blue-800"
+          : ""
       }`}
     >
       {/* Urgency Banner */}
@@ -231,6 +254,36 @@ export function TenderCard({
                   </span>
                 </>
               )}
+            </div>
+            {primaryAction && (
+              <Button
+                size="sm"
+                variant={primaryAction.variant}
+                onClick={primaryAction.action}
+                className="h-7 text-xs gap-1.5"
+              >
+                <primaryAction.icon className="h-3.5 w-3.5" />
+                {primaryAction.label}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Document Gap Banner for Won/Awarded */}
+      {showDocumentGapBanner && (
+        <div className="bg-blue-50 dark:bg-blue-950/30 px-4 py-1.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-blue-700 dark:text-blue-400" />
+              <span className="text-sm font-medium text-blue-700 dark:text-blue-400">
+                Documentation incomplete
+              </span>
+              <span className="text-blue-700 dark:text-blue-400">•</span>
+              <span className="text-sm text-blue-700 dark:text-blue-400">
+                {tender.requiredDocuments.length - tender.documentsCount}{" "}
+                documents missing
+              </span>
             </div>
             {primaryAction && (
               <Button
@@ -427,7 +480,7 @@ export function TenderCard({
         </div>
 
         {/* Next Step CTA */}
-        {tender.nextStep && isActive && !urgencyIndicator && (
+        {tender.nextStep && isActive && !urgencyIndicator && !showDocumentGapBanner && (
           <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-2.5 mb-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -455,7 +508,7 @@ export function TenderCard({
         )}
 
         {/* Quick Actions Bar (for non-urgent items) */}
-        {isActive && !urgencyIndicator && (
+        {isActive && !urgencyIndicator && !showDocumentGapBanner && (
           <div className="flex gap-2 mb-2">
             {hasDocumentGap && onUploadDocument && (
               <Button

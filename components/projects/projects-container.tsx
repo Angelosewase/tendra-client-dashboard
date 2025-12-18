@@ -34,7 +34,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { LayoutGrid, TableIcon, Plus, Trash2, List, Loader2 } from "lucide-react";
+import {
+  LayoutGrid,
+  TableIcon,
+  Plus,
+  Trash2,
+  List,
+  Loader2,
+  CheckCircle,
+} from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -58,7 +66,9 @@ const mapTenderToInterface = (tender: any): Tender | null => {
     ? new Date(tender.submissionDeadline)
     : null;
   const daysLeft = submissionDeadline
-    ? Math.ceil((submissionDeadline.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    ? Math.ceil(
+        (submissionDeadline.getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+      )
     : 0;
 
   // Get required documents
@@ -99,7 +109,6 @@ const mapTenderToInterface = (tender: any): Tender | null => {
   };
 };
 
-
 const statusColors = {
   Draft: "bg-muted text-muted-foreground",
   Submitted: "bg-primary/10 text-primary",
@@ -130,7 +139,7 @@ const Tenders = () => {
   // State declarations
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [trashView, setTrashView] = useState<"all" | "active" | "trashed">(
-    "active"
+    "all"
   );
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<FilterStatus>("all");
@@ -246,9 +255,7 @@ const Tenders = () => {
   const availableSectorsList = useMemo(() => {
     if (!availableSectors) return [];
     const sectors = new Set(
-      availableSectors
-        .map((t) => t.category)
-        .filter((c): c is string => !!c)
+      availableSectors.map((t) => t.category).filter((c): c is string => !!c)
     );
     return Array.from(sectors).sort();
   }, [availableSectors]);
@@ -274,8 +281,12 @@ const Tenders = () => {
   ]);
 
   useEffect(() => {
-    const activeStatuses = ["Draft", "Submitted"];
-    if (trashView === "active" && statusFilter !== "all" && !activeStatuses.includes(statusFilter)) {
+    const activeStatuses = ["Draft", "Submitted", "Awarded", "Won"];
+    if (
+      trashView === "active" &&
+      statusFilter !== "all" &&
+      !activeStatuses.includes(statusFilter)
+    ) {
       setStatusFilter("all");
     }
   }, [trashView, statusFilter]);
@@ -473,8 +484,6 @@ const Tenders = () => {
     setSelectedIds(new Set());
   };
 
-
-
   function handleCreateNewTender() {
     router.push("/projects/create");
   }
@@ -513,30 +522,31 @@ const Tenders = () => {
           </div>
           <div className="flex items-center">
             <Button
-              variant={trashView === "active" ? "default" : "outline"}
+              variant={trashView === "all" ? "default" : "outline"}
               size="sm"
-              onClick={() => setTrashView("active")}
+              onClick={() => setTrashView("all")}
               className="rounded-r-none"
             >
               <List className="h-4 w-4 mr-2" />
+              All
+            </Button>
+            <Button
+              variant={trashView === "active" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setTrashView("active")}
+              className="rounded-none"
+            >
+              <CheckCircle  className="h-4 w-4 mr-2" />
               Active
             </Button>
             <Button
               variant={trashView === "trashed" ? "default" : "outline"}
               size="sm"
               onClick={() => setTrashView("trashed")}
-              className="rounded-none"
+              className="rounded-l-none"
             >
               <Trash2 className="h-4 w-4 mr-2" />
               Trashed
-            </Button>
-            <Button
-              variant={trashView === "all" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setTrashView("all")}
-              className="rounded-l-none"
-            >
-              All
             </Button>
           </div>
         </div>
@@ -582,7 +592,9 @@ const Tenders = () => {
         {business === undefined || tendersResult === undefined ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            <span className="ml-2 text-muted-foreground">Loading tenders...</span>
+            <span className="ml-2 text-muted-foreground">
+              Loading tenders...
+            </span>
           </div>
         ) : (
           <>
@@ -598,28 +610,32 @@ const Tenders = () => {
                       statusColors={statusColors}
                       onView={handleView}
                       onEdit={handleEdit}
-                onComplete={handleComplete}
-                onDelete={(id) => {
-                  // Check if tender is trashed, if so use delete, otherwise use trash
-                  const tender = paginatedTenders.find((t) => t.id === id);
-                  if (tender?.status === "Trashed") {
-                    handleDelete(id);
-                  } else {
-                    handleTrash(id);
-                  }
-                }}
-                onRestore={trashView === "trashed" ? handleRestore : undefined}
-              />
-            ))
-          ) : (
-            <div className="text-center py-12">
-              <p className="text-muted-foreground">
-                No tenders found matching your criteria.
-              </p>
-            </div>
-          )}
-        </div>
-      ) : (
+                      onComplete={handleComplete}
+                      onDelete={(id) => {
+                        // Check if tender is trashed, if so use delete, otherwise use trash
+                        const tender = paginatedTenders.find(
+                          (t) => t.id === id
+                        );
+                        if (tender?.status === "Trashed") {
+                          handleDelete(id);
+                        } else {
+                          handleTrash(id);
+                        }
+                      }}
+                      onRestore={
+                        trashView === "trashed" ? handleRestore : undefined
+                      }
+                    />
+                  ))
+                ) : (
+                  <div className="text-center py-12">
+                    <p className="text-muted-foreground">
+                      No tenders found matching your criteria.
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : (
               <div className="rounded-md border">
                 <Table>
                   <TableHeader>
@@ -650,33 +666,37 @@ const Tenders = () => {
                           onSelect={handleSelect}
                           statusColors={statusColors}
                           onView={handleView}
-                    onEdit={handleEdit}
-                    onComplete={handleComplete}
-                    onDelete={(id) => {
-                      // Check if tender is trashed, if so use delete, otherwise use trash
-                      const tender = paginatedTenders.find((t) => t.id === id);
-                      if (tender?.status === "Trashed") {
-                        handleDelete(id);
-                      } else {
-                        handleTrash(id);
-                      }
-                    }}
-                    onRestore={trashView === "trashed" ? handleRestore : undefined}
-                  />
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={9} className="text-center py-12">
-                    <p className="text-muted-foreground">
-                      No tenders found matching your criteria.
-                    </p>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+                          onEdit={handleEdit}
+                          onComplete={handleComplete}
+                          onDelete={(id) => {
+                            // Check if tender is trashed, if so use delete, otherwise use trash
+                            const tender = paginatedTenders.find(
+                              (t) => t.id === id
+                            );
+                            if (tender?.status === "Trashed") {
+                              handleDelete(id);
+                            } else {
+                              handleTrash(id);
+                            }
+                          }}
+                          onRestore={
+                            trashView === "trashed" ? handleRestore : undefined
+                          }
+                        />
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={9} className="text-center py-12">
+                          <p className="text-muted-foreground">
+                            No tenders found matching your criteria.
+                          </p>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
 
             {/* Pagination */}
             {paginatedTenders.length > 0 && (
@@ -690,7 +710,8 @@ const Tenders = () => {
                         const newPage = currentPage - 1;
                         setCurrentPage(newPage);
                         // Get cursor from history (previous page's cursor)
-                        const prevCursor = newPage > 1 ? cursorHistory[newPage - 2] : null;
+                        const prevCursor =
+                          newPage > 1 ? cursorHistory[newPage - 2] : null;
                         setPaginationCursor(prevCursor);
                         // Remove future cursors from history
                         setCursorHistory(cursorHistory.slice(0, newPage - 1));
@@ -707,15 +728,26 @@ const Tenders = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      if (tendersResult && !tendersResult.isDone && tendersResult.continueCursor) {
+                      if (
+                        tendersResult &&
+                        !tendersResult.isDone &&
+                        tendersResult.continueCursor
+                      ) {
                         const newPage = currentPage + 1;
                         setCurrentPage(newPage);
                         // Save current cursor to history
-                        setCursorHistory([...cursorHistory, paginationCursor || "0"]);
+                        setCursorHistory([
+                          ...cursorHistory,
+                          paginationCursor || "0",
+                        ]);
                         setPaginationCursor(tendersResult.continueCursor);
                       }
                     }}
-                    disabled={!tendersResult || tendersResult.isDone || !tendersResult.continueCursor}
+                    disabled={
+                      !tendersResult ||
+                      tendersResult.isDone ||
+                      !tendersResult.continueCursor
+                    }
                   >
                     Next
                   </Button>
@@ -752,8 +784,8 @@ const Tenders = () => {
             <AlertDialogHeader>
               <AlertDialogTitle>Delete Tender</AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to permanently delete this tender? This action
-                cannot be undone.
+                Are you sure you want to permanently delete this tender? This
+                action cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -774,8 +806,8 @@ const Tenders = () => {
             <AlertDialogHeader>
               <AlertDialogTitle>Move to Trash</AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to move this tender to trash? You can restore
-                it later if needed.
+                Are you sure you want to move this tender to trash? You can
+                restore it later if needed.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -794,7 +826,9 @@ const Tenders = () => {
         >
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete {selectedIds.size} Tender(s)</AlertDialogTitle>
+              <AlertDialogTitle>
+                Delete {selectedIds.size} Tender(s)
+              </AlertDialogTitle>
               <AlertDialogDescription>
                 Are you sure you want to permanently delete {selectedIds.size}{" "}
                 selected tender(s)? This action cannot be undone.
@@ -819,10 +853,12 @@ const Tenders = () => {
         >
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Move {selectedIds.size} Tender(s) to Trash</AlertDialogTitle>
+              <AlertDialogTitle>
+                Move {selectedIds.size} Tender(s) to Trash
+              </AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to move {selectedIds.size} selected tender(s)
-                to trash? You can restore them later if needed.
+                Are you sure you want to move {selectedIds.size} selected
+                tender(s) to trash? You can restore them later if needed.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -835,13 +871,16 @@ const Tenders = () => {
         </AlertDialog>
 
         {/* Restore Confirmation Dialog */}
-        <AlertDialog open={restoreDialogOpen} onOpenChange={setRestoreDialogOpen}>
+        <AlertDialog
+          open={restoreDialogOpen}
+          onOpenChange={setRestoreDialogOpen}
+        >
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Restore Tender</AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to restore this tender? It will be moved back to
-                Draft status.
+                Are you sure you want to restore this tender? It will be moved
+                back to Draft status.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -860,10 +899,12 @@ const Tenders = () => {
         >
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Restore {selectedIds.size} Tender(s)</AlertDialogTitle>
+              <AlertDialogTitle>
+                Restore {selectedIds.size} Tender(s)
+              </AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to restore {selectedIds.size} selected tender(s)?
-                They will be moved back to Draft status.
+                Are you sure you want to restore {selectedIds.size} selected
+                tender(s)? They will be moved back to Draft status.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

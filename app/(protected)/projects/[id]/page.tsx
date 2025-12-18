@@ -73,6 +73,7 @@ const mapTenderToDetails = (tender: any): TenderDetails | null => {
     notes: tender.internalNotes || tender.nextStep,
     outcome: tender.outcome,
     outcomeDate: formatTimestamp(tender.outcomeDate),
+    lossReason: tender.lossReason,
     outcomeComments: tender.outcomeComments,
     outcomeInsights: tender.outcomeInsights,
   };
