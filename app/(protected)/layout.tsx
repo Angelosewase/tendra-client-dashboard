@@ -38,6 +38,7 @@ import {
   Folder,
   LifeBuoy,
   MessageSquare,
+  Brain
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
@@ -77,9 +78,9 @@ const navigationItems = [
     category: "Main",
   },
   {
-    title: "Settings",
-    url: "#",
-    icon: Settings2,
+    title: "Tendra agent",
+    url: "/agent",
+    icon: Brain,
     category: "Main",
   },
   {

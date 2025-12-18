@@ -24,8 +24,7 @@ api.interceptors.request.use(
         if (!config.headers) {
           config.headers = {} as any;
         }
-        config.headers.Authorization = `Bearer ${token}`;
-      }
+ur      }
     }
 
     return config;
