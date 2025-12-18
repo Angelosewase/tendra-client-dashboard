@@ -71,6 +71,10 @@ const mapTenderToDetails = (tender: any): TenderDetails | null => {
     progress,
     phase,
     notes: tender.internalNotes || tender.nextStep,
+    outcome: tender.outcome,
+    outcomeDate: formatTimestamp(tender.outcomeDate),
+    outcomeComments: tender.outcomeComments,
+    outcomeInsights: tender.outcomeInsights,
   };
 };
 

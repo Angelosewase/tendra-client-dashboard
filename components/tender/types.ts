@@ -31,6 +31,10 @@ export interface TenderDetails {
   progress?: number;
   phase?: string;
   notes?: string;
+  outcome?: string;
+  outcomeDate?: string;
+  outcomeComments?: string;
+  outcomeInsights?: string;
 }
 
 export interface TenderTabProps {

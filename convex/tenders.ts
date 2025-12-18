@@ -53,6 +53,10 @@ const tenderReturnValidator = v.union(
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
+    outcome: v.optional(v.string()),
+    outcomeDate: v.optional(v.number()),
+    outcomeComments: v.optional(v.string()),
+    outcomeInsights: v.optional(v.string()),
   }),
   v.null()
 );
@@ -129,6 +133,10 @@ export const createTenderInternal = internalMutation({
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
+    outcome: v.optional(v.string()),
+    outcomeDate: v.optional(v.number()),
+    outcomeComments: v.optional(v.string()),
+    outcomeInsights: v.optional(v.string()),
   },
   returns: v.string(),
   handler: async (ctx, args): Promise<string> => {
@@ -207,6 +215,10 @@ export const createTender = action({
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
+    outcome: v.optional(v.string()),
+    outcomeDate: v.optional(v.number()),
+    outcomeComments: v.optional(v.string()),
+    outcomeInsights: v.optional(v.string()),
   },
   returns: v.string(),
   handler: async (ctx, args): Promise<string> => {
@@ -280,6 +292,10 @@ export const updateTenderInternal = internalMutation({
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
+    outcome: v.optional(v.string()),
+    outcomeDate: v.optional(v.number()),
+    outcomeComments: v.optional(v.string()),
+    outcomeInsights: v.optional(v.string()),
   },
   returns: v.id("tenders"),
   handler: async (ctx, args) => {
@@ -341,6 +357,10 @@ export const updateTender = action({
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
+    outcome: v.optional(v.string()),
+    outcomeDate: v.optional(v.number()),
+    outcomeComments: v.optional(v.string()),
+    outcomeInsights: v.optional(v.string()),
   },
   returns: v.id("tenders"),
   handler: async (ctx, args) => {

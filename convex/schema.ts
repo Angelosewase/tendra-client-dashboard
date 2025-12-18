@@ -104,6 +104,11 @@ export default defineSchema({
     status: v.optional(v.string()),
     nextStep: v.optional(v.string()),
     internalNotes: v.optional(v.string()),
+    // Outcome & Insights
+    outcome: v.optional(v.string()), // e.g., "Won", "Lost", "Cancelled", "Pending"
+    outcomeDate: v.optional(v.number()), // Store as timestamp
+    outcomeComments: v.optional(v.string()),
+    outcomeInsights: v.optional(v.string()),
   })
     .index("by_businessId", ["businessId"])
     .index("by_userId", ["userId"])
