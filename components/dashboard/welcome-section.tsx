@@ -133,8 +133,8 @@ export function WelcomeSection() {
     <div className="space-y-6 p-8">
       {/* Welcome Header */}
       <div className="w-full flex items-center justify-between">
-        <h2 className="text-4xl  text-foreground">
-          Welcome back, {userName}
+        <h2 className="text-3xl font-semibold">
+          Good to see you, {userName}!
         </h2>
         <div className="flex items-center gap-3">
           <Button variant="outline" className="flex items-center gap-2">

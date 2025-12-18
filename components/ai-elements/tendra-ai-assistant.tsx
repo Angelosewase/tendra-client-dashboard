@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,15 +17,12 @@ import {
   Folder,
   File,
   Clock,
+  AlertCircle,
 } from "lucide-react";
-import {
-  ChainOfThought,
-  ChainOfThoughtHeader,
-  ChainOfThoughtContent,
-  ChainOfThoughtStep,
-} from "@/components/ai-elements/chain-of-thought";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useBusinessDocuments } from "@/hooks/use-business-documents";
+import { useAgents } from "@/hooks/use-agents";
 
 interface AIAction {
   id: string;
@@ -40,7 +37,7 @@ interface AIAction {
 
 const aiActions: AIAction[] = [
   {
-    id: "analyze-documents",
+    id: "analyze-document",
     name: "Analyze Documents",
     icon: FileText,
     subActions: ["Parse & Extract", "Gap Analysis", "Compliance Check"],
@@ -59,16 +56,7 @@ const aiActions: AIAction[] = [
     iconBg: "bg-gradient-to-br from-foreground/80 to-foreground/60",
     iconColor: "text-background",
   },
-  {
-    id: "plan-resources",
-    name: "Plan Resources",
-    icon: Users,
-    subActions: ["Capacity Check", "Deadline Risk"],
-    description: "Assess your team's capacity, predict resource conflicts, and calculate deadline risks to ensure you can deliver on time.",
-    gradient: "from-muted/40 via-muted/30 to-muted/20",
-    iconBg: "bg-gradient-to-br from-foreground/80 to-foreground/60",
-    iconColor: "text-background",
-  },
+  
 ];
 
 type AssistantState =
@@ -83,167 +71,172 @@ interface Document {
   type: string;
   uploadedAt: string;
   size: string;
+  externalFileId?: string;
 }
-
-// Mock existing documents - replace with actual API call
-const mockDocuments: Document[] = [
-  {
-    id: "1",
-    name: "Infrastructure_Development_Proposal.pdf",
-    type: "PDF",
-    uploadedAt: "2 days ago",
-    size: "2.4 MB",
-  },
-  {
-    id: "2",
-    name: "Tender_Requirements_2024.docx",
-    type: "DOCX",
-    uploadedAt: "1 week ago",
-    size: "1.8 MB",
-  },
-  {
-    id: "3",
-    name: "Healthcare_Equipment_Supply.doc",
-    type: "DOC",
-    uploadedAt: "2 weeks ago",
-    size: "3.1 MB",
-  },
-  {
-    id: "4",
-    name: "IT_Services_Contract.pdf",
-    type: "PDF",
-    uploadedAt: "3 weeks ago",
-    size: "4.2 MB",
-  },
-];
 
 export function TendraAIAssistant() {
   const router = useRouter();
+  const { 
+    documents: businessDocuments, 
+    isLoading: isLoadingDocuments, 
+    error: documentsError,
+    uploadFile: uploadBusinessFile,
+    isUploading: isUploadingFile,
+    refetch: refetchDocuments
+  } = useBusinessDocuments();
   const [state, setState] = useState<AssistantState>("initial");
   const [selectedAction, setSelectedAction] = useState<AIAction | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
-  const [processingStep, setProcessingStep] = useState(0);
   const [resultId, setResultId] = useState<string | null>(null);
+  const [storedResult, setStoredResult] = useState<string | null>(null);
   const [fileSelectionMode, setFileSelectionMode] = useState<"upload" | "existing">("upload");
-  const timeoutIdsRef = useRef<NodeJS.Timeout[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const { 
+    findInsights, 
+    findInsightsFromFile, 
+    analyzeDocument, 
+    analyzeDocumentFromFile, 
+    isLoading: isProcessing 
+  } = useAgents();
 
   const handleActionSelect = (action: AIAction) => {
     setSelectedAction(action);
     setState("file-selection");
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setSelectedFile(file);
-      setSelectedDocument(null);
-      setState("processing");
-      startProcessing();
+      // In "upload" mode, upload the file to storage and Convex first
+      if (fileSelectionMode === "upload") {
+        try {
+          await uploadBusinessFile(file, "Supporting");
+          // Refetch documents to show the newly uploaded file
+          refetchDocuments();
+          // After upload, select the file for processing
+          setSelectedFile(file);
+          setSelectedDocument(null);
+          setState("processing");
+          await startProcessing();
+        } catch (error) {
+          // Error is already handled in the hook
+          return;
+        }
+      } else {
+        // In "existing" mode, this shouldn't happen (user selects from list)
+        // But if it does, just select the file
+        setSelectedFile(file);
+        setSelectedDocument(null);
+        setState("processing");
+        await startProcessing();
+      }
     }
   };
 
-  const handleDocumentSelect = (document: Document) => {
+  const handleDocumentSelect = async (document: Document) => {
     setSelectedDocument(document);
     setSelectedFile(null);
     setState("processing");
-    startProcessing();
+    await startProcessing();
   };
 
-  const startProcessing = () => {
-    // Clear any existing timeouts first
-    clearAllTimeouts();
-    
-    // Simulate processing steps
-    setProcessingStep(0);
-    const processingSteps = getProcessingSteps();
-    const totalSteps = processingSteps.length;
+  const startProcessing = async (documentId?: string) => {
+    if (!selectedAction) return;
 
-    const steps = Array.from({ length: totalSteps }, (_, i) => ({
-      delay: (i + 1) * 800,
-      step: i + 1,
-    }));
+    setError(null);
+    try {
+      let result: string | null = null;
 
-    steps.forEach(({ delay, step }) => {
-      const timeoutId = setTimeout(() => {
-        setProcessingStep(step);
-        if (step === totalSteps) {
-          // Generate a mock result ID
-          const mockResultId = Math.random().toString(36).substring(7);
-          setResultId(mockResultId);
-          setState("complete");
+      if (selectedAction.id === "find-insights") {
+        if (selectedFile) {
+          result = await findInsightsFromFile({
+            file: selectedFile,
+            focusAreas: ["budget", "timeline", "requirements", "risks"],
+          });
+        } else if (selectedDocument?.externalFileId) {
+          result = await findInsights({
+            fileId: selectedDocument.externalFileId,
+            focusAreas: ["budget", "timeline", "requirements", "risks"],
+          });
+        } else {
+          setError("No file selected or file ID missing");
+          return;
         }
-      }, delay);
-      timeoutIdsRef.current.push(timeoutId);
-    });
-  };
+      } else if (selectedAction.id === "analyze-document") {
+        if (selectedFile) {
+          result = await analyzeDocumentFromFile({
+            file: selectedFile,
+            analysisType: "comprehensive",
+          });
+        } else if (selectedDocument?.externalFileId) {
+          result = await analyzeDocument({
+            fileId: selectedDocument.externalFileId,
+            analysisType: "comprehensive",
+          });
+        } else {
+          setError("No file selected or file ID missing");
+          return;
+        }
+      }
 
-  const clearAllTimeouts = () => {
-    timeoutIdsRef.current.forEach((timeoutId) => {
-      clearTimeout(timeoutId);
-    });
-    timeoutIdsRef.current = [];
+      if (result) {
+        setResultId(Math.random().toString(36).substring(7));
+        setStoredResult(result);
+        setState("complete");
+        // Auto-redirect to agent page with results after a short delay
+        setTimeout(() => {
+          handleViewResults();
+        }, 1000);
+      } else {
+        setError("Analysis failed. Please try again.");
+      }
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        "An error occurred during analysis. Please try again.";
+      setError(errorMessage);
+    }
   };
 
   const handleReset = () => {
-    // Clear all pending timeouts before resetting state
-    clearAllTimeouts();
     setState("initial");
     setSelectedAction(null);
     setSelectedFile(null);
     setSelectedDocument(null);
-    setProcessingStep(0);
     setResultId(null);
+    setStoredResult(null);
+    setError(null);
     setFileSelectionMode("upload");
   };
 
-  // Cleanup effect to clear timeouts on unmount
-  useEffect(() => {
-    return () => {
-      clearAllTimeouts();
-    };
-  }, []);
+  const handleRetry = async () => {
+    setError(null);
+    await startProcessing();
+  };
 
   const handleViewResults = () => {
-    if (resultId) {
-      router.push(`/doc/${resultId}`);
-    }
-  };
-
-  const getProcessingSteps = () => {
-    if (!selectedAction) return [];
+    // Use stored result or generate sample
+    const content = storedResult || "";
     
-    const stepMap: Record<string, string[]> = {
-      "analyze-documents": [
-        "Uploading document...",
-        "Extracting text and structure...",
-        "Identifying requirements and gaps...",
-        "Checking compliance...",
-        "Generating analysis report...",
-      ],
-      "find-insights": [
-        "Analyzing tender characteristics...",
-        "Searching historical patterns...",
-        "Matching similar tenders...",
-        "Decoding scoring criteria...",
-        "Generating insights...",
-      ],
-      "plan-resources": [
-        "Analyzing resource requirements...",
-        "Checking team capacity...",
-        "Calculating timeline...",
-        "Assessing deadline risk...",
-        "Generating plan...",
-      ],
-    };
-
-    return stepMap[selectedAction.id] || [
-      "Processing document...",
-      "Analyzing content...",
-      "Generating insights...",
-      "Finalizing results...",
-    ];
+    // Build URL with results and document info
+    const params = new URLSearchParams();
+    params.set("result", encodeURIComponent(content));
+    params.set("action", selectedAction?.id || "");
+    
+    if (selectedDocument) {
+      params.set("documentId", selectedDocument.id);
+      params.set("documentName", selectedDocument.name);
+    } else if (selectedFile) {
+      params.set("documentName", selectedFile.name);
+    }
+    
+    router.push(`/agent?${params.toString()}`);
   };
+
+
+
 
   return (
     <Card className=" border-none shadow-none relative overflow-hidden  p-0 h-full bg-transparent  ">
@@ -272,7 +265,7 @@ export function TendraAIAssistant() {
                     key={action.id}
                     className={cn(
                       "w-full relative group rounded-xl border border-border/50 overflow-hidden transition-all duration-300 shadow",
-                      "hover:border-foreground/30 hover:shadow-md hover:shadow-black/5 bg-card"
+                      "border-foreground/30 shadow-md shadow-black/5 bg-card"
                     )}
                   >
                     <div className="p-4 space-y-3">
@@ -304,8 +297,8 @@ export function TendraAIAssistant() {
                         </div>
                       </div>
                       
-                      {/* Expanded description on hover */}
-                      <div className="max-h-0 overflow-hidden group-hover:max-h-48 transition-all duration-300 ease-in-out space-y-3 opacity-0 group-hover:opacity-100">
+                      {/* Expanded description */}
+                      <div className="max-h-48 overflow-hidden transition-all duration-300 ease-in-out space-y-3 opacity-100">
                         <div className="pt-2 border-t border-border/50">
                           <p className="text-xs text-muted-foreground leading-relaxed">
                             {action.description}
@@ -415,7 +408,13 @@ export function TendraAIAssistant() {
                         className="hidden"
                         accept=".pdf,.doc,.docx"
                         onChange={handleFileSelect}
+                        disabled={isUploadingFile}
                       />
+                      {isUploadingFile && (
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Uploading...
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -426,7 +425,21 @@ export function TendraAIAssistant() {
                       Select from Existing Documents
                     </Label>
                     <div className="space-y-2 max-h-[300px] overflow-y-auto">
-                      {mockDocuments.length === 0 ? (
+                      {isLoadingDocuments ? (
+                        <div className="border border-border rounded-lg p-6 text-center">
+                          <Folder className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                          <p className="text-sm text-muted-foreground">
+                            Loading documents...
+                          </p>
+                        </div>
+                      ) : documentsError ? (
+                        <div className="border border-border rounded-lg p-6 text-center">
+                          <Folder className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                          <p className="text-sm text-muted-foreground">
+                            Failed to load documents
+                          </p>
+                        </div>
+                      ) : businessDocuments.length === 0 ? (
                         <div className="border border-border rounded-lg p-6 text-center">
                           <Folder className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
                           <p className="text-sm text-muted-foreground">
@@ -434,7 +447,7 @@ export function TendraAIAssistant() {
                           </p>
                         </div>
                       ) : (
-                        mockDocuments.map((document) => (
+                        businessDocuments.map((document) => (
                           <button
                             key={document.id}
                             onClick={() => handleDocumentSelect(document)}
@@ -495,26 +508,44 @@ export function TendraAIAssistant() {
               </Button>
             </div>
 
-            <ChainOfThought defaultOpen={true}>
-              <ChainOfThoughtHeader>
-                Processing Document
-              </ChainOfThoughtHeader>
-              <ChainOfThoughtContent>
-                {getProcessingSteps().map((step, index) => (
-                  <ChainOfThoughtStep
-                    key={index}
-                    label={step}
-                    status={
-                      index < processingStep
-                        ? "complete"
-                        : index === processingStep
-                        ? "active"
-                        : "pending"
-                    }
-                  />
-                ))}
-              </ChainOfThoughtContent>
-            </ChainOfThought>
+            <div className="space-y-4">
+              {error ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="text-center space-y-3 max-w-md">
+                    <AlertCircle className="h-8 w-8 text-destructive mx-auto" />
+                    <div>
+                      <p className="font-medium text-sm text-destructive mb-1">
+                        Analysis Failed
+                      </p>
+                      <p className="text-xs text-muted-foreground mb-4">
+                        {error}
+                      </p>
+                    </div>
+                    <div className="flex gap-2 justify-center">
+                      <Button onClick={handleRetry} size="sm">
+                        Try Again
+                      </Button>
+                      <Button onClick={handleReset} variant="outline" size="sm">
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center py-8">
+                  <div className="text-center space-y-3">
+                    <div className="relative">
+                      <Sparkles className="h-8 w-8 animate-pulse text-foreground/70 mx-auto" />
+                      <div className="absolute inset-0 bg-foreground/10 blur-xl rounded-full" />
+                    </div>
+                    <p className="font-medium text-sm">Analyzing...</p>
+                    <p className="text-xs text-muted-foreground">
+                      {selectedFile?.name || selectedDocument?.name}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -539,20 +570,15 @@ export function TendraAIAssistant() {
               </Button>
             </div>
 
-            <ChainOfThought defaultOpen={true}>
-              <ChainOfThoughtHeader>
-                Processing Complete
-              </ChainOfThoughtHeader>
-              <ChainOfThoughtContent>
-                {getProcessingSteps().map((step, index) => (
-                  <ChainOfThoughtStep
-                    key={index}
-                    label={step}
-                    status="complete"
-                  />
-                ))}
-              </ChainOfThoughtContent>
-            </ChainOfThought>
+            <div className="space-y-4">
+              <div className="flex items-center justify-center py-4">
+                <div className="text-center space-y-2">
+                  <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500">
+                    Complete
+                  </Badge>
+                </div>
+              </div>
+            </div>
 
             <div className="rounded-lg border bg-muted/50 p-4 space-y-3 mt-auto">
               <div className="flex items-center gap-2">
@@ -560,7 +586,7 @@ export function TendraAIAssistant() {
                   Complete
                 </Badge>
                 <span className="text-sm text-muted-foreground">
-                  Your analysis is ready
+                  Redirecting to results...
                 </span>
               </div>
 

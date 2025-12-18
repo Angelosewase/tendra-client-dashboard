@@ -207,7 +207,7 @@ export const createFile = action({
     version: v.optional(v.string()),
   },
   returns: v.id("files"),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<Id<"files">> => {
     // Get business for user
     const business: {
       _id: Id<"businesses">;
@@ -220,7 +220,7 @@ export const createFile = action({
       throw new Error("Business profile not found");
     }
 
-    const fileId = await ctx.runMutation(internal.files.createFileInternal, {
+    const fileId: Id<"files"> = await ctx.runMutation(internal.files.createFileInternal, {
       tenderId: args.tenderId,
       businessId: business._id,
       userId: args.userId,
@@ -415,6 +415,90 @@ export const bulkDeleteFiles = mutation({
       await ctx.db.delete(fileId);
     }
     return null;
+  },
+});
+
+// List files for a business (across all tenders)
+export const listFilesByBusiness = query({
+  args: {
+    businessId: v.id("businesses"),
+    trashView: v.union(v.literal("all"), v.literal("active"), v.literal("trashed")),
+    typeFilter: v.optional(v.string()),
+    searchQuery: v.optional(v.string()),
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: v.object({
+    page: v.array(fileReturnValidator),
+    isDone: v.boolean(),
+    continueCursor: v.union(v.string(), v.null()),
+  }),
+  handler: async (ctx, args) => {
+    // Get all files for the business
+    let query = ctx.db
+      .query("files")
+      .withIndex("by_businessId", (q) => q.eq("businessId", args.businessId))
+      .order("desc");
+
+    const allFiles = await query.collect();
+
+    // Apply filters
+    const filteredFiles = allFiles.filter((file) => {
+      // Trash view filter
+      let matchesTrashView = true;
+      if (args.trashView === "trashed") {
+        matchesTrashView = file.isTrashed === true;
+      } else if (args.trashView === "active") {
+        matchesTrashView = file.isTrashed === false && file.isActive === true;
+      } else if (args.trashView === "all") {
+        matchesTrashView = true;
+      }
+
+      // Type filter
+      const matchesType =
+        !args.typeFilter ||
+        args.typeFilter === "all" ||
+        file.type.toLowerCase() === args.typeFilter.toLowerCase();
+
+      // Search filter
+      const searchLower = (args.searchQuery || "").toLowerCase();
+      const matchesSearch =
+        !searchLower ||
+        file.name.toLowerCase().includes(searchLower) ||
+        file.originalName.toLowerCase().includes(searchLower) ||
+        file.type.toLowerCase().includes(searchLower) ||
+        file.format.toLowerCase().includes(searchLower) ||
+        file.uploadedBy.toLowerCase().includes(searchLower) ||
+        (file.description || "").toLowerCase().includes(searchLower) ||
+        (file.tags || []).some((tag) => tag.toLowerCase().includes(searchLower));
+
+      return matchesTrashView && matchesType && matchesSearch;
+    });
+
+    // Sort by upload date (descending)
+    filteredFiles.sort((a, b) => b.uploadedAt - a.uploadedAt);
+
+    // Manual pagination
+    const numItems = args.paginationOpts.numItems;
+    const cursor = args.paginationOpts.cursor;
+    
+    let startIdx = 0;
+    if (cursor) {
+      const parsed = parseInt(cursor, 10);
+      if (!isNaN(parsed)) {
+        startIdx = parsed;
+      }
+    }
+
+    const endIdx = startIdx + numItems;
+    const page = filteredFiles.slice(startIdx, endIdx);
+    const isDone = endIdx >= filteredFiles.length;
+    const continueCursor = isDone ? null : endIdx.toString();
+
+    return {
+      page,
+      isDone,
+      continueCursor,
+    };
   },
 });
 
