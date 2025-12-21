@@ -5,6 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
 
 type RiskCategoryDataPoint = {
   category: string;
@@ -21,12 +24,31 @@ type LossTenderDataPoint = {
 };
 
 export function TendersAtRisk() {
-  // Mock data - in real app, this would come from API
-  const tendersAtRisk = [
-    { id: "TND-2024-045", name: "Medical Equipment", risk: "High", reason: "Overdue & over budget", daysOverdue: 12 },
-    { id: "TND-2024-038", name: "Road Construction", risk: "Medium", reason: "Low success chance", daysOverdue: 0 },
-    { id: "TND-2024-052", name: "IT Infrastructure", risk: "High", reason: "Cash flow risk", daysOverdue: 5 },
-  ];
+  const { user } = useAuth();
+  const tendersAtRisk = useQuery(
+    api.analytics.getTendersAtRisk,
+    user?.id ? { userId: user.id } : "skip"
+  );
+
+  if (!tendersAtRisk) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse">
+        <CardHeader>
+          <div className="h-6 w-40 bg-muted rounded"></div>
+          <div className="h-4 w-32 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-20 bg-muted rounded-lg"></div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const riskData = tendersAtRisk.length > 0 ? tendersAtRisk : [];
 
   return (
     <Card className="w-full shadow-none border-none">
@@ -38,7 +60,10 @@ export function TendersAtRisk() {
         <CardDescription className="text-xs">Active risk alerts</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
-        {tendersAtRisk.map((tender) => (
+        {riskData.length === 0 ? (
+          <p className="text-muted-foreground text-sm text-center py-4">No tenders at risk</p>
+        ) : (
+          riskData.map((tender) => (
           <div key={tender.id} className="p-3 border rounded-lg border-red-200">
             <div className="flex items-start justify-between mb-2">
               <div className="flex-1">
@@ -56,18 +81,33 @@ export function TendersAtRisk() {
               )}
             </div>
           </div>
-        ))}
+          ))
+        )}
       </CardContent>
     </Card>
   );
 }
 
 export function CashFlowRisk() {
-  const cashFlowRisk = {
-    predictedProblems: 2,
-    totalAtRisk: 125000,
-    monthsAhead: 3,
-  };
+  const { user } = useAuth();
+  const cashFlowRisk = useQuery(
+    api.analytics.getCashFlowRisk,
+    user?.id ? { userId: user.id } : "skip"
+  );
+
+  if (!cashFlowRisk) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse">
+        <CardHeader>
+          <div className="h-6 w-40 bg-muted rounded"></div>
+          <div className="h-4 w-32 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-24 bg-muted rounded-lg"></div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="w-full shadow-none border-none">
@@ -97,27 +137,33 @@ export function CashFlowRisk() {
 }
 
 export function HighRiskCategories() {
-  const [timeRange, setTimeRange] = React.useState("6m");
+  const { user } = useAuth();
+  const [timeRange, setTimeRange] = React.useState<"3m" | "6m" | "12m">("6m");
 
-  const allCategories: Record<string, RiskCategoryDataPoint[]> = {
-    "3m": [
-      { category: "Large Construction", riskLevel: "High", failureRate: 65, avgOverrun: 18 },
-      { category: "Complex IT Projects", riskLevel: "High", failureRate: 58, avgOverrun: 15 },
-    ],
-    "6m": [
-      { category: "Large Construction", riskLevel: "High", failureRate: 65, avgOverrun: 18 },
-      { category: "Complex IT Projects", riskLevel: "High", failureRate: 58, avgOverrun: 15 },
-      { category: "Multi-year Contracts", riskLevel: "Medium", failureRate: 45, avgOverrun: 12 },
-    ],
-    "12m": [
-      { category: "Large Construction", riskLevel: "High", failureRate: 65, avgOverrun: 18 },
-      { category: "Complex IT Projects", riskLevel: "High", failureRate: 58, avgOverrun: 15 },
-      { category: "Multi-year Contracts", riskLevel: "Medium", failureRate: 45, avgOverrun: 12 },
-      { category: "Infrastructure", riskLevel: "High", failureRate: 52, avgOverrun: 16 },
-    ],
-  };
+  const highRiskCategories = useQuery(
+    api.analytics.getHighRiskCategories,
+    user?.id ? { userId: user.id, timeRange } : "skip"
+  );
 
-  const highRiskCategories = allCategories[timeRange as keyof typeof allCategories] || allCategories["6m"];
+  if (!highRiskCategories) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse">
+        <CardHeader className="pb-4">
+          <div className="h-6 w-40 bg-muted rounded"></div>
+          <div className="h-8 w-32 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-16 bg-muted rounded-lg"></div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const categoriesData = highRiskCategories.length > 0 ? highRiskCategories : [];
 
   return (
     <Card className="w-full shadow-none border-none">
@@ -159,7 +205,10 @@ export function HighRiskCategories() {
         </div>
       </CardHeader>
       <CardContent className="space-y-2">
-        {highRiskCategories.map((category) => (
+        {categoriesData.length === 0 ? (
+          <p className="text-muted-foreground text-sm text-center py-4">No high-risk categories</p>
+        ) : (
+          categoriesData.map((category) => (
           <div key={category.category} className="flex items-center justify-between p-2 border rounded-lg">
             <div className="flex-1">
               <div className="font-medium text-sm">{category.category}</div>
@@ -171,34 +220,41 @@ export function HighRiskCategories() {
               {category.riskLevel}
             </Badge>
           </div>
-        ))}
+          ))
+        )}
       </CardContent>
     </Card>
   );
 }
 
 export function LossMakingTenders() {
-  const [timeRange, setTimeRange] = React.useState("6m");
+  const { user } = useAuth();
+  const [timeRange, setTimeRange] = React.useState<"3m" | "6m" | "12m">("6m");
 
-  const allLossTenders: Record<string, LossTenderDataPoint[]> = {
-    "3m": [
-      { id: "TND-2024-030", name: "Equipment Maintenance", projectedLoss: 15000, reason: "Underestimated costs" },
-      { id: "TND-2024-025", name: "Consulting Services", projectedLoss: 8500, reason: "Scope creep" },
-    ],
-    "6m": [
-      { id: "TND-2024-030", name: "Equipment Maintenance", projectedLoss: 15000, reason: "Underestimated costs" },
-      { id: "TND-2024-025", name: "Consulting Services", projectedLoss: 8500, reason: "Scope creep" },
-      { id: "TND-2024-018", name: "Software License", projectedLoss: 5200, reason: "Price increase" },
-    ],
-    "12m": [
-      { id: "TND-2024-030", name: "Equipment Maintenance", projectedLoss: 15000, reason: "Underestimated costs" },
-      { id: "TND-2024-025", name: "Consulting Services", projectedLoss: 8500, reason: "Scope creep" },
-      { id: "TND-2024-018", name: "Software License", projectedLoss: 5200, reason: "Price increase" },
-      { id: "TND-2024-012", name: "Training Program", projectedLoss: 3200, reason: "Low attendance" },
-    ],
-  };
+  const lossMakingTenders = useQuery(
+    api.analytics.getLossMakingTenders,
+    user?.id ? { userId: user.id, timeRange } : "skip"
+  );
 
-  const lossMakingTenders = allLossTenders[timeRange as keyof typeof allLossTenders] || allLossTenders["6m"];
+  if (!lossMakingTenders) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse">
+        <CardHeader className="pb-4">
+          <div className="h-6 w-40 bg-muted rounded"></div>
+          <div className="h-8 w-32 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-20 bg-muted rounded-lg"></div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const tendersData = lossMakingTenders.length > 0 ? lossMakingTenders : [];
 
   return (
     <Card className="w-full shadow-none border-none">
@@ -240,7 +296,10 @@ export function LossMakingTenders() {
         </div>
       </CardHeader>
       <CardContent className="space-y-2">
-        {lossMakingTenders.map((tender) => (
+        {tendersData.length === 0 ? (
+          <p className="text-muted-foreground text-sm text-center py-4">No loss-making tenders</p>
+        ) : (
+          tendersData.map((tender) => (
           <div key={tender.id} className="p-3 border rounded-lg border-red-200">
             <div className="flex items-start justify-between mb-2">
               <div className="flex-1">
@@ -253,7 +312,8 @@ export function LossMakingTenders() {
             </div>
             <div className="text-xs text-muted-foreground">{tender.reason}</div>
           </div>
-        ))}
+          ))
+        )}
       </CardContent>
     </Card>
   );

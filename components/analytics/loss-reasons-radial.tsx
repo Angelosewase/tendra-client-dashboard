@@ -16,6 +16,9 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { AlertTriangle } from "lucide-react";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
 
 const chartConfig = {
   visitors: {
@@ -40,17 +43,60 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export function LossReasonsPie() {
-  // Mock data - in real app, this would come from API
-  const chartData = [
-    { reason: "pricing", losses: 12, fill: "var(--color-pricing)" },
-    { reason: "documents", losses: 8, fill: "var(--color-documents)" },
-    { reason: "late", losses: 5, fill: "var(--color-late)" },
-    { reason: "compliance", losses: 3, fill: "var(--color-compliance)" },
-  ];
+  const { user } = useAuth();
+  const lossReasons = useQuery(
+    api.analytics.getLossReasons,
+    user?.id ? { userId: user.id } : "skip"
+  );
+
+  // Map loss reasons to chart data format
+  const chartData = React.useMemo(() => {
+    if (!lossReasons || lossReasons.length === 0) {
+      return [];
+    }
+    return lossReasons.map((item) => ({
+      reason: item.reason,
+      losses: item.losses,
+      fill: `var(--color-${item.reason})`,
+    }));
+  }, [lossReasons]);
 
   const totalLosses = React.useMemo(() => {
     return chartData.reduce((acc, curr) => acc + curr.losses, 0);
-  }, []);
+  }, [chartData]);
+
+  if (!lossReasons) {
+    return (
+      <Card className="flex flex-col shadow-none border-none animate-pulse">
+        <CardHeader className="items-center pb-0">
+          <div className="h-6 w-48 bg-muted rounded"></div>
+          <div className="h-4 w-32 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent className="flex-1 pb-0">
+          <div className="mx-auto aspect-square max-h-[260px] w-full bg-muted rounded"></div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (chartData.length === 0) {
+    return (
+      <Card className="flex flex-col shadow-none border-none">
+        <CardHeader className="items-center pb-0">
+          <CardTitle className="flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5" />
+            Reasons for Loss Breakdown
+          </CardTitle>
+          <CardDescription>Total losses by reason</CardDescription>
+        </CardHeader>
+        <CardContent className="flex-1 pb-0">
+          <div className="mx-auto aspect-square max-h-[260px] w-full flex items-center justify-center">
+            <p className="text-muted-foreground">No loss data available</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="flex flex-col shadow-none border-none">

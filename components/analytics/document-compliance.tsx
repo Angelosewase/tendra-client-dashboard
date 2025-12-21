@@ -14,6 +14,9 @@ import {
   ChartLegendContent,
 } from "@/components/ui/chart";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
 
 const missingDocsChartConfig = {
   count: {
@@ -61,10 +64,33 @@ type ErrorProneDocDataPoint = {
 };
 
 export function DocumentCompliance() {
-  // Mock data - in real app, this would come from API
-  const documentTimeliness = 92; // percentage
-  const complianceScore = 88;
-  const resubmissionFrequency = 8; // percentage
+  const { user } = useAuth();
+  const complianceData = useQuery(
+    api.analytics.getDocumentCompliance,
+    user?.id ? { userId: user.id } : "skip"
+  );
+
+  if (!complianceData) {
+    return (
+      <Card className="w-full shadow-none border-none h-full animate-pulse">
+        <CardHeader className="pb-3">
+          <div className="h-6 w-48 bg-muted rounded"></div>
+          <div className="h-4 w-64 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-24 bg-muted rounded-lg"></div>
+            <div className="h-24 bg-muted rounded-lg"></div>
+          </div>
+          <div className="h-24 bg-muted rounded-lg"></div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const documentTimeliness = complianceData.documentTimeliness;
+  const complianceScore = complianceData.complianceScore;
+  const resubmissionFrequency = complianceData.resubmissionFrequency;
 
   return (
     <Card className="w-full shadow-none border-none h-full ">
@@ -376,86 +402,67 @@ type MergedDocDataPoint = {
 };
 
 export function DocumentIssuesChart() {
-  const [timeRange, setTimeRange] = React.useState("6m");
+  const { user } = useAuth();
+  const [timeRange, setTimeRange] = React.useState<"3m" | "6m" | "12m">("6m");
 
-  const allMissingDocs: Record<string, MissingDocDataPoint[]> = {
-    "3m": [
-      { name: "Tax Certificate", count: 3 },
-      { name: "Insurance Certificate", count: 2 },
-      { name: "Company Registration", count: 1 },
-    ],
-    "6m": [
-      { name: "Tax Certificate", count: 5 },
-      { name: "Insurance Certificate", count: 3 },
-      { name: "Company Registration", count: 2 },
-      { name: "Financial Statements", count: 2 },
-    ],
-    "12m": [
-      { name: "Tax Certificate", count: 8 },
-      { name: "Insurance Certificate", count: 5 },
-      { name: "Company Registration", count: 4 },
-      { name: "Financial Statements", count: 3 },
-      { name: "Bank Statements", count: 2 },
-    ],
-  };
+  const documentIssues = useQuery(
+    api.analytics.getDocumentIssues,
+    user?.id ? { userId: user.id, timeRange } : "skip"
+  );
 
-  const allErrorProneDocs: Record<string, ErrorProneDocDataPoint[]> = {
-    "3m": [
-      { name: "Technical Proposal", errors: 8, resubmissions: 3 },
-      { name: "Financial Proposal", errors: 5, resubmissions: 2 },
-      { name: "Company Profile", errors: 3, resubmissions: 1 },
-    ],
-    "6m": [
-      { name: "Technical Proposal", errors: 12, resubmissions: 4 },
-      { name: "Financial Proposal", errors: 8, resubmissions: 3 },
-      { name: "Company Profile", errors: 5, resubmissions: 2 },
-    ],
-    "12m": [
-      { name: "Technical Proposal", errors: 18, resubmissions: 6 },
-      { name: "Financial Proposal", errors: 12, resubmissions: 5 },
-      { name: "Company Profile", errors: 8, resubmissions: 3 },
-      { name: "Project Timeline", errors: 4, resubmissions: 2 },
-    ],
-  };
+  // Map document issues to merged format
+  // This hook must be called before any early returns to maintain hook order
+  const finalMergedData = React.useMemo((): MergedDocDataPoint[] => {
+    if (!documentIssues) {
+      return [];
+    }
+    if (documentIssues.length === 0) {
+      return [];
+    }
+    // Type assertion to help TypeScript understand the type after null checks
+    return (documentIssues as Array<{ name: string; missingCount: number; errors: number }>).map((item) => ({
+      name: item.name,
+      missingCount: item.missingCount,
+      errors: item.errors,
+    }));
+  }, [documentIssues]);
 
-  // Merge the data sources
-  const mergeData = (): MergedDocDataPoint[] => {
-    const missingDocs = allMissingDocs[timeRange as keyof typeof allMissingDocs] || allMissingDocs["6m"];
-    const errorProneDocs = allErrorProneDocs[timeRange as keyof typeof allErrorProneDocs] || allErrorProneDocs["6m"];
-
-    // Create a map of all unique document names
-    const mergedMap = new Map<string, MergedDocDataPoint>();
-
-    // Add missing docs
-    missingDocs.forEach((doc) => {
-      mergedMap.set(doc.name, {
-        name: doc.name,
-        missingCount: doc.count,
-        errors: 0,
-      });
-    });
-
-    // Add error-prone docs (merge if already exists)
-    errorProneDocs.forEach((doc) => {
-      const existing = mergedMap.get(doc.name);
-      if (existing) {
-        existing.errors = doc.errors;
-      } else {
-        mergedMap.set(doc.name, {
-          name: doc.name,
-          missingCount: 0,
-          errors: doc.errors,
-        });
-      }
-    });
-
-    // Sort by total issues (missingCount + errors) descending
-    return Array.from(mergedMap.values()).sort(
-      (a, b) => (b.missingCount + b.errors) - (a.missingCount + a.errors)
+  if (!documentIssues) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse">
+        <CardHeader className="pb-4">
+          <div className="h-6 w-40 bg-muted rounded"></div>
+          <div className="h-8 w-32 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-[300px] bg-muted rounded"></div>
+        </CardContent>
+      </Card>
     );
-  };
+  }
 
-  const mergedData = mergeData();
+  if (finalMergedData.length === 0) {
+    return (
+      <Card className="w-full shadow-none border-none">
+        <CardHeader className="pb-4">
+          <div className="space-y-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <FileText className="h-4 w-4" />
+                Document Issues
+              </CardTitle>
+              <CardDescription className="text-xs">Missing documents and error-prone documents</CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-[300px] flex items-center justify-center">
+            <p className="text-muted-foreground text-sm">No document issues data available</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="w-full shadow-none border-none">
@@ -501,7 +508,7 @@ export function DocumentIssuesChart() {
         <ChartContainer config={mergedChartConfig} className="h-[300px] w-full">
           <BarChart
             accessibilityLayer
-            data={mergedData}
+            data={finalMergedData}
             margin={{
               top: 20,
               right: 10,

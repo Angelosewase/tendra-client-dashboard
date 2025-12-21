@@ -5,6 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Building2, TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
 
 type ClientDataPoint = {
   name: string;
@@ -25,30 +28,33 @@ type SectorDataPoint = {
 };
 
 export function TopClientsByRevenue() {
-  const [timeRange, setTimeRange] = React.useState("6m");
+  const { user } = useAuth();
+  const [timeRange, setTimeRange] = React.useState<"3m" | "6m" | "12m">("6m");
 
-  const allClients: Record<string, ClientDataPoint[]> = {
-    "3m": [
-      { name: "Ministry of Health", revenue: 280000, wins: 5, winRate: 75 },
-      { name: "Rwanda Utilities", revenue: 195000, wins: 4, winRate: 83 },
-      { name: "City of Kigali", revenue: 145000, wins: 3, winRate: 57 },
-    ],
-    "6m": [
-      { name: "Ministry of Health", revenue: 450000, wins: 8, winRate: 75 },
-      { name: "Ministry of Education", revenue: 320000, wins: 6, winRate: 67 },
-      { name: "Rwanda Utilities", revenue: 280000, wins: 5, winRate: 83 },
-      { name: "City of Kigali", revenue: 195000, wins: 4, winRate: 57 },
-    ],
-    "12m": [
-      { name: "Ministry of Health", revenue: 850000, wins: 15, winRate: 75 },
-      { name: "Ministry of Education", revenue: 620000, wins: 12, winRate: 67 },
-      { name: "Rwanda Utilities", revenue: 540000, wins: 10, winRate: 83 },
-      { name: "City of Kigali", revenue: 380000, wins: 8, winRate: 57 },
-      { name: "Ministry of Finance", revenue: 290000, wins: 6, winRate: 72 },
-    ],
-  };
+  const topClients = useQuery(
+    api.analytics.getTopClientsByRevenue,
+    user?.id ? { userId: user.id, timeRange } : "skip"
+  );
 
-  const topClients = allClients[timeRange as keyof typeof allClients] || allClients["6m"];
+  if (!topClients) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse">
+        <CardHeader className="pb-4">
+          <div className="h-6 w-40 bg-muted rounded"></div>
+          <div className="h-8 w-32 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-16 bg-muted rounded-lg"></div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const clientsData = topClients.length > 0 ? topClients : [];
 
   return (
     <Card className="w-full shadow-none border-none">
@@ -90,7 +96,10 @@ export function TopClientsByRevenue() {
         </div>
       </CardHeader>
       <CardContent className="space-y-2">
-        {topClients.map((client, index) => (
+        {clientsData.length === 0 ? (
+          <p className="text-muted-foreground text-sm text-center py-4">No client data available</p>
+        ) : (
+          clientsData.map((client, index) => (
           <div key={client.name} className="flex items-center justify-between p-2 border rounded-lg">
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="w-6 h-6 flex items-center justify-center text-xs">
@@ -105,34 +114,41 @@ export function TopClientsByRevenue() {
             </div>
             <div className="text-sm font-bold">${(client.revenue / 1000).toFixed(0)}k</div>
           </div>
-        ))}
+          ))
+        )}
       </CardContent>
     </Card>
   );
 }
 
 export function BestPerformingCategories() {
-  const [timeRange, setTimeRange] = React.useState("6m");
+  const { user } = useAuth();
+  const [timeRange, setTimeRange] = React.useState<"3m" | "6m" | "12m">("6m");
 
-  const allCategories: Record<string, CategoryDataPoint[]> = {
-    "3m": [
-      { category: "Consulting", winRate: 80, avgValue: 125000 },
-      { category: "Services", winRate: 72, avgValue: 95000 },
-    ],
-    "6m": [
-      { category: "Consulting", winRate: 80, avgValue: 125000 },
-      { category: "Services", winRate: 72, avgValue: 95000 },
-      { category: "Supplies", winRate: 68, avgValue: 75000 },
-    ],
-    "12m": [
-      { category: "Consulting", winRate: 80, avgValue: 125000 },
-      { category: "Services", winRate: 72, avgValue: 95000 },
-      { category: "Supplies", winRate: 68, avgValue: 75000 },
-      { category: "Maintenance", winRate: 65, avgValue: 65000 },
-    ],
-  };
+  const bestCategories = useQuery(
+    api.analytics.getBestPerformingCategories,
+    user?.id ? { userId: user.id, timeRange } : "skip"
+  );
 
-  const bestCategories = allCategories[timeRange as keyof typeof allCategories] || allCategories["6m"];
+  if (!bestCategories) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse">
+        <CardHeader className="pb-4">
+          <div className="h-6 w-40 bg-muted rounded"></div>
+          <div className="h-8 w-32 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-16 bg-muted rounded-lg"></div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const categoriesData = bestCategories.length > 0 ? bestCategories : [];
 
   return (
     <Card className="w-full shadow-none border-none">
@@ -174,7 +190,10 @@ export function BestPerformingCategories() {
         </div>
       </CardHeader>
       <CardContent className="space-y-2">
-        {bestCategories.map((category) => (
+        {categoriesData.length === 0 ? (
+          <p className="text-muted-foreground text-sm text-center py-4">No category data available</p>
+        ) : (
+          categoriesData.map((category) => (
           <div key={category.category} className="flex items-center justify-between p-2 border rounded-lg border-green-200">
             <div>
               <div className="font-medium text-sm">{category.category}</div>
@@ -184,32 +203,41 @@ export function BestPerformingCategories() {
             </div>
             <Badge variant="default" className="bg-green-600">{category.winRate}% win rate</Badge>
           </div>
-        ))}
+          ))
+        )}
       </CardContent>
     </Card>
   );
 }
 
 export function WorstPerformingCategories() {
-  const [timeRange, setTimeRange] = React.useState("6m");
+  const { user } = useAuth();
+  const [timeRange, setTimeRange] = React.useState<"3m" | "6m" | "12m">("6m");
 
-  const allCategories: Record<string, CategoryDataPoint[]> = {
-    "3m": [
-      { category: "Construction", winRate: 45, avgValue: 180000 },
-      { category: "IT Services", winRate: 52, avgValue: 110000 },
-    ],
-    "6m": [
-      { category: "Construction", winRate: 45, avgValue: 180000 },
-      { category: "IT Services", winRate: 52, avgValue: 110000 },
-    ],
-    "12m": [
-      { category: "Construction", winRate: 45, avgValue: 180000 },
-      { category: "IT Services", winRate: 52, avgValue: 110000 },
-      { category: "Manufacturing", winRate: 48, avgValue: 165000 },
-    ],
-  };
+  const worstCategories = useQuery(
+    api.analytics.getWorstPerformingCategories,
+    user?.id ? { userId: user.id, timeRange } : "skip"
+  );
 
-  const worstCategories = allCategories[timeRange as keyof typeof allCategories] || allCategories["6m"];
+  if (!worstCategories) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse">
+        <CardHeader className="pb-4">
+          <div className="h-6 w-40 bg-muted rounded"></div>
+          <div className="h-8 w-32 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-16 bg-muted rounded-lg"></div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const categoriesData = worstCategories.length > 0 ? worstCategories : [];
 
   return (
     <Card className="w-full shadow-none border-none">
@@ -251,7 +279,10 @@ export function WorstPerformingCategories() {
         </div>
       </CardHeader>
       <CardContent className="space-y-2">
-        {worstCategories.map((category) => (
+        {categoriesData.length === 0 ? (
+          <p className="text-muted-foreground text-sm text-center py-4">No category data available</p>
+        ) : (
+          categoriesData.map((category) => (
           <div key={category.category} className="flex items-center justify-between p-2 border rounded-lg border-red-200">
             <div>
               <div className="font-medium text-sm">{category.category}</div>
@@ -261,39 +292,41 @@ export function WorstPerformingCategories() {
             </div>
             <Badge variant="destructive">{category.winRate}% win rate</Badge>
           </div>
-        ))}
+          ))
+        )}
       </CardContent>
     </Card>
   );
 }
 
 export function AvgTenderValueBySector() {
-  const [timeRange, setTimeRange] = React.useState("6m");
+  const { user } = useAuth();
+  const [timeRange, setTimeRange] = React.useState<"3m" | "6m" | "12m">("6m");
 
-  const allSectors: Record<string, SectorDataPoint[]> = {
-    "3m": [
-      { sector: "Healthcare", value: 145000 },
-      { sector: "Education", value: 120000 },
-      { sector: "Infrastructure", value: 280000 },
-    ],
-    "6m": [
-      { sector: "Healthcare", value: 145000 },
-      { sector: "Education", value: 120000 },
-      { sector: "Infrastructure", value: 280000 },
-      { sector: "Technology", value: 95000 },
-      { sector: "Agriculture", value: 75000 },
-    ],
-    "12m": [
-      { sector: "Healthcare", value: 145000 },
-      { sector: "Education", value: 120000 },
-      { sector: "Infrastructure", value: 280000 },
-      { sector: "Technology", value: 95000 },
-      { sector: "Agriculture", value: 75000 },
-      { sector: "Energy", value: 195000 },
-    ],
-  };
+  const sectors = useQuery(
+    api.analytics.getAvgTenderValueBySector,
+    user?.id ? { userId: user.id, timeRange } : "skip"
+  );
 
-  const sectors = allSectors[timeRange as keyof typeof allSectors] || allSectors["6m"];
+  if (!sectors) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse">
+        <CardHeader className="pb-4">
+          <div className="h-6 w-40 bg-muted rounded"></div>
+          <div className="h-8 w-32 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-16 bg-muted rounded-lg"></div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const sectorsData = sectors.length > 0 ? sectors : [];
 
   return (
     <Card className="w-full shadow-none border-none">
@@ -335,12 +368,16 @@ export function AvgTenderValueBySector() {
         </div>
       </CardHeader>
       <CardContent className="space-y-2">
-        {sectors.map((sector) => (
+        {sectorsData.length === 0 ? (
+          <p className="text-muted-foreground text-sm text-center py-4">No sector data available</p>
+        ) : (
+          sectorsData.map((sector) => (
           <div key={sector.sector} className="flex items-center justify-between p-2 border rounded-lg">
             <div className="font-medium text-sm">{sector.sector}</div>
             <div className="text-sm font-bold">${(sector.value / 1000).toFixed(0)}k</div>
           </div>
-        ))}
+          ))
+        )}
       </CardContent>
     </Card>
   );

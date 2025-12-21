@@ -12,6 +12,9 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
 
 const chartConfig = {
   amount: {
@@ -23,51 +26,38 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-type ExpenseSpikeDataPoint = {
-  month: string;
-  amount: number;
-};
-
 export function OperationalEfficiency() {
-  const [timeRange, setTimeRange] = React.useState("6m");
+  const { user } = useAuth();
+  const efficiencyData = useQuery(
+    api.analytics.getOperationalEfficiency,
+    user?.id ? { userId: user.id } : "skip"
+  );
 
-  // Mock data - in real app, this would come from API
-  const averageProjectDelay = 4.5; // days
-  const taskCompletionRate = 87;
-  const activityOverrunFrequency = 12; // percentage
-  const executionSuccessScore = 82;
+  if (!efficiencyData) {
+    return (
+      <Card className="w-full shadow-none border-none h-full animate-pulse">
+        <CardHeader className="pb-3">
+          <div className="h-6 w-48 bg-muted rounded"></div>
+          <div className="h-4 w-64 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-24 bg-muted rounded-lg"></div>
+            <div className="h-24 bg-muted rounded-lg"></div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-24 bg-muted rounded-lg"></div>
+            <div className="h-24 bg-muted rounded-lg"></div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
-  const allExpenseSpikes: Record<string, ExpenseSpikeDataPoint[]> = {
-    "3m": [
-      { month: "Apr", amount: 0 },
-      { month: "May", amount: 8500 },
-      { month: "Jun", amount: 0 },
-    ],
-    "6m": [
-      { month: "Jan", amount: 0 },
-      { month: "Feb", amount: 0 },
-      { month: "Mar", amount: 15000 },
-      { month: "Apr", amount: 0 },
-      { month: "May", amount: 8500 },
-      { month: "Jun", amount: 0 },
-    ],
-    "12m": [
-      { month: "Jul", amount: 0 },
-      { month: "Aug", amount: 12000 },
-      { month: "Sep", amount: 0 },
-      { month: "Oct", amount: 0 },
-      { month: "Nov", amount: 9500 },
-      { month: "Dec", amount: 0 },
-      { month: "Jan", amount: 0 },
-      { month: "Feb", amount: 0 },
-      { month: "Mar", amount: 15000 },
-      { month: "Apr", amount: 0 },
-      { month: "May", amount: 8500 },
-      { month: "Jun", amount: 0 },
-    ],
-  };
-
-  const expenseSpikes = allExpenseSpikes[timeRange as keyof typeof allExpenseSpikes] || allExpenseSpikes["6m"];
+  const averageProjectDelay = efficiencyData.averageProjectDelay;
+  const taskCompletionRate = efficiencyData.taskCompletionRate;
+  const activityOverrunFrequency = efficiencyData.activityOverrunFrequency;
+  const executionSuccessScore = efficiencyData.executionSuccessScore;
 
   return (
     <Card className="w-full shadow-none border-none h-full">
@@ -124,39 +114,29 @@ export function OperationalEfficiency() {
 }
 
 export function ExpenseSpikes() {
-  const [timeRange, setTimeRange] = React.useState("6m");
+  const { user } = useAuth();
+  const [timeRange, setTimeRange] = React.useState<"3m" | "6m" | "12m">("6m");
 
-  const allExpenseSpikes: Record<string, ExpenseSpikeDataPoint[]> = {
-    "3m": [
-      { month: "Apr", amount: 0 },
-      { month: "May", amount: 8500 },
-      { month: "Jun", amount: 0 },
-    ],
-    "6m": [
-      { month: "Jan", amount: 0 },
-      { month: "Feb", amount: 0 },
-      { month: "Mar", amount: 15000 },
-      { month: "Apr", amount: 0 },
-      { month: "May", amount: 8500 },
-      { month: "Jun", amount: 0 },
-    ],
-    "12m": [
-      { month: "Jul", amount: 0 },
-      { month: "Aug", amount: 12000 },
-      { month: "Sep", amount: 0 },
-      { month: "Oct", amount: 0 },
-      { month: "Nov", amount: 9500 },
-      { month: "Dec", amount: 0 },
-      { month: "Jan", amount: 0 },
-      { month: "Feb", amount: 0 },
-      { month: "Mar", amount: 15000 },
-      { month: "Apr", amount: 0 },
-      { month: "May", amount: 8500 },
-      { month: "Jun", amount: 0 },
-    ],
-  };
+  const expenseSpikes = useQuery(
+    api.analytics.getExpenseSpikes,
+    user?.id ? { userId: user.id, timeRange } : "skip"
+  );
 
-  const expenseSpikes = allExpenseSpikes[timeRange as keyof typeof allExpenseSpikes] || allExpenseSpikes["6m"];
+  if (!expenseSpikes) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+          <div className="h-6 w-40 bg-muted rounded"></div>
+          <div className="h-8 w-32 bg-muted rounded"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-[300px] bg-muted rounded"></div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const chartData = expenseSpikes.length > 0 ? expenseSpikes : [];
 
   return (
     <Card className="w-full shadow-none border-none">
@@ -200,7 +180,7 @@ export function ExpenseSpikes() {
         <ChartContainer config={chartConfig} className="h-[300px]">
           <BarChart
             accessibilityLayer
-            data={expenseSpikes}
+            data={chartData}
             margin={{
               top: 20,
             }}

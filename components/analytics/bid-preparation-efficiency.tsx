@@ -3,12 +3,38 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Clock, AlertCircle } from "lucide-react";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
 
 export function BidPreparationEfficiency() {
-  // Mock data - in real app, this would come from API
-  const averageBidPrepTime = 12; // days
-  const timeLostByPoorPlanning = 3.5; // days
-  const bidCompletionRate = 78; // percentage
+  const { user } = useAuth();
+  const efficiencyData = useQuery(
+    api.analytics.getBidPreparationEfficiency,
+    user?.id ? { userId: user.id } : "skip"
+  );
+
+  if (!efficiencyData) {
+    return (
+      <Card className="w-full shadow-none border-none h-full animate-pulse">
+        <CardHeader className="pb-3">
+          <div className="h-6 w-48 bg-muted rounded"></div>
+          <div className="h-4 w-64 bg-muted rounded mt-2"></div>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="h-32 bg-muted rounded-lg"></div>
+            <div className="h-32 bg-muted rounded-lg"></div>
+          </div>
+          <div className="h-24 bg-muted rounded-lg"></div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const averageBidPrepTime = efficiencyData.averageBidPrepTime;
+  const timeLostByPoorPlanning = efficiencyData.timeLostByPoorPlanning;
+  const bidCompletionRate = efficiencyData.bidCompletionRate;
 
   return (
     <Card className="w-full shadow-none border-none h-full">

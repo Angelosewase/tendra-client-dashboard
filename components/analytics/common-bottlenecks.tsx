@@ -17,6 +17,9 @@ import {
 } from "@/components/ui/chart";
 import { Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
 
 const chartConfig = {
   frequency: {
@@ -35,30 +38,29 @@ type BottleneckDataPoint = {
 };
 
 export function CommonBottlenecks() {
-  const [timeRange, setTimeRange] = React.useState("6m");
+  const { user } = useAuth();
+  const [timeRange, setTimeRange] = React.useState<"3m" | "6m" | "12m">("6m");
 
-  // Mock data - in real app, this would come from API
-  const allBottlenecks: Record<string, BottleneckDataPoint[]> = {
-    "3m": [
-      { name: "Budget Creation", frequency: 15, avgDelay: 2.5 },
-      { name: "Missing Info", frequency: 12, avgDelay: 3.0 },
-      { name: "Document Drafting", frequency: 10, avgDelay: 1.8 },
-    ],
-    "6m": [
-      { name: "Budget Creation", frequency: 15, avgDelay: 2.5 },
-      { name: "Missing Info", frequency: 12, avgDelay: 3.0 },
-      { name: "Document Drafting", frequency: 10, avgDelay: 1.8 },
-      { name: "Review Process", frequency: 8, avgDelay: 2.2 },
-    ],
-    "12m": [
-      { name: "Budget Creation", frequency: 15, avgDelay: 2.5 },
-      { name: "Missing Info", frequency: 12, avgDelay: 3.0 },
-      { name: "Document Drafting", frequency: 10, avgDelay: 1.8 },
-      { name: "Review Process", frequency: 8, avgDelay: 2.2 },
-    ],
-  };
+  const commonBottlenecks = useQuery(
+    api.analytics.getCommonBottlenecks,
+    user?.id ? { userId: user.id, timeRange } : "skip"
+  );
 
-  const commonBottlenecks = allBottlenecks[timeRange as keyof typeof allBottlenecks] || allBottlenecks["6m"];
+  if (!commonBottlenecks) {
+    return (
+      <Card className="w-full shadow-none border-none animate-pulse">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+          <div className="h-6 w-48 bg-muted rounded"></div>
+          <div className="h-8 w-32 bg-muted rounded"></div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-[300px] bg-muted rounded"></div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const chartData = commonBottlenecks.length > 0 ? commonBottlenecks : [];
 
   return (
     <Card className="w-full shadow-none border-none">
@@ -104,7 +106,7 @@ export function CommonBottlenecks() {
         <ChartContainer config={chartConfig} className="h-[300px]">
           <BarChart
             accessibilityLayer
-            data={commonBottlenecks}
+            data={chartData}
             layout="vertical"
             margin={{
               right: 16,
