@@ -297,8 +297,7 @@ export default function ProtectedLayout({
   // Enable buttons if there's history to navigate
   // Note: This is an approximation - actual history state is browser-managed
   const canGoBack = historyLength > 1;
-  const canGoForward = true; // Forward state is harder to track, so we enable it
-
+  const canGoForward = true; 
   const breadcrumbs = generateBreadcrumbs(pathname);
 
   return (
