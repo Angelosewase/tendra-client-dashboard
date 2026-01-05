@@ -141,7 +141,7 @@ export function WelcomeSection() {
             <Plus className="w-4 h-4" />
             Create Project
           </Button>
-          <QuickActionsMenu />
+          {/* <QuickActionsMenu /> */}
         </div>
       </div>
 
