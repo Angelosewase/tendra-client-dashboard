@@ -72,6 +72,7 @@ export function AIAnalysis() {
           : "",
       });
     } catch (err: any) {
+      // console.log("AI extraction error:", err);
       setError(err.response?.data?.message || "Failed to extract tender data. Please try again.");
     } finally {
       setIsUploading(false);
